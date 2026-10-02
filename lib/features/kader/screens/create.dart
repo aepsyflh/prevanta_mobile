@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Halaman Tambah Balita — konversi dari create.blade.php
-///
-/// Tampilan statis dengan TextFormField dan validasi.
-/// Belum terhubung API. Data orang tua menggunakan dummy.
 class TambahBalitaScreen extends StatefulWidget {
   const TambahBalitaScreen({super.key});
 
@@ -13,29 +9,22 @@ class TambahBalitaScreen extends StatefulWidget {
 }
 
 class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
-  // ============================================================
-  // FORM KEY & CONTROLLERS
-  // ============================================================
-  final _formKey = GlobalKey<FormState>();
 
+  final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _nikController = TextEditingController();
   final _alamatController = TextEditingController();
   final _ortuSearchController = TextEditingController();
   final _tanggalLahirController = TextEditingController();
 
-  // ============================================================
-  // STATE
-  // ============================================================
-  String? _selectedGender; // 'L' atau 'P'
+  String? _selectedGender; 
   DateTime? _selectedDate;
   bool _sameAddress = false;
 
-  // Orang tua terpilih (statis/dummy)
   Map<String, String>? _selectedOrtu;
   bool _showOrtuDropdown = false;
 
-  // Data dummy orang tua (nanti diganti dari API)
+  // Data dummy ortu
   final List<Map<String, String>> _dummyOrtuList = [
     {
       'id': '1',
@@ -78,11 +67,8 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     super.dispose();
   }
 
-  // ============================================================
-  // METHODS
-  // ============================================================
 
-  /// Filter daftar orang tua berdasarkan keyword pencarian.
+  /// Filter daftar orang tua
   void _filterOrtu() {
     final query = _ortuSearchController.text.toLowerCase();
     setState(() {
@@ -99,7 +85,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       _showOrtuDropdown = false;
       _ortuSearchController.clear();
 
-      // Jika checkbox "sama alamat" aktif, isi alamat otomatis
+  
       if (_sameAddress) {
         _alamatController.text = ortu['alamat'] ?? '';
       }
@@ -120,7 +106,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate ?? now,
-      firstDate: DateTime(now.year - 6), // Balita max 5 tahun
+      firstDate: DateTime(now.year - 6), //max umur 5 tahun
       lastDate: now,
       helpText: 'Pilih Tanggal Lahir',
       cancelText: 'Batal',
@@ -196,8 +182,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
         return;
       }
 
-      // TODO: Kirim data ke API via BalitaService
-      // Untuk sekarang, tampilkan pesan sukses
+      // Tampilan yang muncul kalau berhasil submit
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Data balita berhasil disimpan! (demo)'),
@@ -209,13 +194,12 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     }
   }
 
-  // ============================================================
-  // BUILD
-  // ============================================================
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // --- AppBar ---
+      
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -223,7 +207,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
         ),
         title: const Text('Daftar Balita'),
         actions: [
-          // Chip Posyandu
+    
           Container(
             margin: const EdgeInsets.only(right: 12),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -237,7 +221,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                 Icon(Icons.local_hospital, size: 12, color: Color(0xFF0D7A5F)),
                 SizedBox(width: 4),
                 Text(
-                  'Posyandu Mawar',
+                  'Posyandu Ajung ',
                   style: TextStyle(
                     fontSize: 11,
                     color: Color(0xFF0D7A5F),
@@ -258,15 +242,11 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ============================
               // HEADER FORMULIR
-              // ============================
               _buildFormHeader(),
               const SizedBox(height: 20),
 
-              // ============================
-              // FIELD: NAMA BALITA
-              // ============================
+              // NAMA BALITA
               _buildSectionCard(
                 children: [
                   _buildFieldLabel('NAMA LENGKAP BALITA', isRequired: true),
@@ -297,9 +277,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ============================
-              // FIELD: NIK BALITA
-              // ============================
+             // field nik
               _buildSectionCard(
                 children: [
                   Row(
@@ -346,9 +324,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ============================
-              // FIELD: PILIH ORANG TUA
-              // ============================
+              // field memilih orang tua
               _buildSectionCard(
                 children: [
                   Row(
@@ -456,9 +432,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ============================
-              // FIELD: TANGGAL LAHIR + USIA
-              // ============================
+             // field tanggal lahir dan usia
               _buildSectionCard(
                 children: [
                   _buildFieldLabel('TANGGAL LAHIR', isRequired: true),
@@ -551,9 +525,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ============================
-              // FIELD: JENIS KELAMIN
-              // ============================
+              // field jenis kelamin
               _buildSectionCard(
                 children: [
                   _buildFieldLabel('JENIS KELAMIN', isRequired: true),
@@ -587,9 +559,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ============================
-              // FIELD: ALAMAT DOMISILI
-              // ============================
+              // field alamat domisili
               _buildSectionCard(
                 children: [
                   Row(
@@ -663,9 +633,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
 
               const SizedBox(height: 24),
 
-              // ============================
-              // TOMBOL AKSI
-              // ============================
+              // Button
               Row(
                 children: [
                   // Batal
@@ -694,9 +662,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     );
   }
 
-  // ============================================================
-  // HELPER WIDGETS
-  // ============================================================
+  // Helper widget
 
   /// Header formulir dengan ikon dan deskripsi.
   Widget _buildFormHeader() {
@@ -956,9 +922,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
   }
 }
 
-// ================================================================
 // WIDGET: Gender Toggle Button
-// ================================================================
 
 /// Tombol toggle untuk pemilihan jenis kelamin.
 class _GenderButton extends StatelessWidget {

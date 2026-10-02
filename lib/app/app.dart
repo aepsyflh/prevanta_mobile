@@ -12,19 +12,13 @@ class PrevantaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Prevanta',
       debugShowCheckedModeBanner: false,
-
-      // --- Tema Aplikasi ---
       theme: ThemeData(
-        // Warna utama Prevanta (maroon/merah gelap sesuai website)
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF8B1A1A), // Maroon Prevanta
+          seedColor: const Color(0xFF8B1A1A), 
           brightness: Brightness.light,
         ),
+        scaffoldBackgroundColor: const Color(0xFFFAF6F3), 
 
-        // Scaffold background
-        scaffoldBackgroundColor: const Color(0xFFFAF6F3), // Krem lembut
-
-        // AppBar
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: Color(0xFF1A1A2E),
@@ -32,7 +26,7 @@ class PrevantaApp extends StatelessWidget {
           centerTitle: true,
         ),
 
-        // Input decoration (untuk TextFormField)
+  
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(0xFFF8F8F8),
@@ -65,7 +59,7 @@ class PrevantaApp extends StatelessWidget {
           ),
         ),
 
-        // Elevated Button
+
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF8B1A1A),
@@ -81,7 +75,7 @@ class PrevantaApp extends StatelessWidget {
           ),
         ),
 
-        // Outlined Button
+
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: const Color(0xFF555555),
@@ -93,9 +87,8 @@ class PrevantaApp extends StatelessWidget {
           ),
         ),
 
-        // Font
-        fontFamily: 'Roboto',
 
+        fontFamily: 'Roboto',
         useMaterial3: true,
       ),
 

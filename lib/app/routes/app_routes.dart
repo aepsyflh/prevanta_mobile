@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 // --- Import semua screen ---
 import 'package:prevanta_mobile/features/auth/screens/login.dart';
-import 'package:prevanta_mobile/features/kader/screens/dashboard.dart';
+import 'package:prevanta_mobile/features/kader/screens/dashboard_kader.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
 
 
