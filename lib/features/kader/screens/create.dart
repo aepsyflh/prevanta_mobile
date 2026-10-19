@@ -397,7 +397,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                             : ListView.separated(
                                 shrinkWrap: true,
                                 itemCount: _filteredOrtuList.length,
-                                separatorBuilder: (_, __) =>
+                                separatorBuilder: (_, _) =>
                                     const Divider(height: 1),
                                 itemBuilder: (context, index) {
                                   final ortu = _filteredOrtuList[index];
