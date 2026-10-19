@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+
+class AppColors {
+  // ==========================================
+  // 1. BRAND & PRIMARY COLORS (Wine / Raspberry / Pink)
+  // ==========================================
+  static const Color primaryDark = Color(0xFF7C2740);     // Maroon/Wine tua (Brand utama Kader/Bidan)
+  static const Color primaryDarkDeep = Color(0xFF5E1C31); // Varian lebih gelap
+  static const Color primary = Color(0xFFE2536F);         // Raspberry Pink (Tombol utama, CTA, Orangtua)
+  static const Color primaryStrong = Color(0xFFD63A5C);   // Raspberry Pink pekat / Hover
+  static const Color primaryLight = Color(0xFFFCEEF2);    // Background tint pink sangat muda
+  static const Color primaryTint = Color(0xFFFBE1E7);     // Background badge / pill pink
+  static const Color wine = Color(0xFFC85A7A);            // Soft Wine accent
+
+  // ==========================================
+  // 2. BACKGROUND & SURFACES (Krem Hangat & Netral)
+  // ==========================================
+  static const Color background = Color(0xFFFBF9F6);      // Background halaman (Warm cream / Off-white)
+  static const Color pageBgAlt = Color(0xFFFDF6F2);       // Background halaman alternatif orangtua
+  static const Color card = Color(0xFFFFFFFF);            // Permukaan kartu / dialog / input
+
+  // ==========================================
+  // 3. TEXT & TYPOGRAPHY (Ink tones)
+  // ==========================================
+  static const Color textDark = Color(0xFF2A2420);        // Heading / Teks utama (Ink tebal)
+  static const Color textDarkAlt = Color(0xFF23262B);     // Varian teks utama
+  static const Color textBody = Color(0xFF6B6259);        // Teks isi / paragraf / label sekunder
+  static const Color textMuted = Color(0xFF9C9289);       // Teks placeholder / nonaktif / faint
+
+  // ==========================================
+  // 4. BORDER & DIVIDER
+  // ==========================================
+  static const Color border = Color(0xFFECE3D8);          // Border kartu / divider
+  static const Color borderSoft = Color(0xFFEEF0F2);      // Border abu halus
+
+  // ==========================================
+  // 5. STATUS / INDIKATOR GIZI & KESEHATAN
+  // ==========================================
+  // Normal / Sukses (Hijau)
+  static const Color green = Color(0xFF2FA36B);           // Hijau status Normal
+  static const Color greenDark = Color(0xFF227A49);       // Teks badge hijau
+  static const Color greenTint = Color(0xFFE8F6EE);       // Bg badge / card status hijau
+  static const Color greenBorder = Color(0xFFCDE9D6);
+
+  // Waspada / Warning (Kuning / Amber / Gizi Kurang)
+  static const Color amber = Color(0xFFC9820A);           // Oranye / Amber
+  static const Color yellow = Color(0xFFF4B740);          // Kuning terang
+  static const Color amberTint = Color(0xFFFBF1DE);       // Bg badge waspada
+  static const Color amberBorder = Color(0xFFF0DCAE);
+
+  // Bahaya / Stunting / Risiko (Merah)
+  static const Color red = Color(0xFFE15D6F);             // Merah / Coral alert
+  static const Color redTint = Color(0xFFFDECEF);         // Bg badge bahaya
+  static const Color redBorder = Color(0xFFF7CBD4);
+
+  // Info / Posyandu (Biru)
+  static const Color blue = Color(0xFF3B82C4);            // Biru status
+  static const Color blueTint = Color(0xFFE7F1FA);        // Bg badge info biru
+  static const Color blueBorder = Color(0xFFC6DEF2);
+
+  // ==========================================
+  // 6. GRADIENT HERO BANNER (Khas Prevanta)
+  // ==========================================
+  static const LinearGradient heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFFFFFFF),
+      Color(0xFFFDF1F3),
+      Color(0xFFF7CDD6),
+    ],
+  );
+}

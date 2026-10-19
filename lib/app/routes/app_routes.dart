@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/features/auth/screens/login.dart';
 import 'package:prevanta_mobile/features/kader/screens/dashboard_kader.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
-
-
+import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
+import 'package:prevanta_mobile/features/bidan/screens/dashboard.dart';
 
 /// ```dart
 /// Navigator.pushNamed(context, AppRoutes.login);
@@ -15,7 +17,10 @@ class AppRoutes {
   static const String login = '/login';
   static const String kaderDashboard = '/kader/dashboard';
   static const String kaderTambahBalita = '/kader/tambah-balita';
-
+  static const String kaderJadwal = '/kader/jadwal';
+  static const String ortuAnakku = '/ortu/anakku';
+  static const String ortuEdukasi = '/ortu/edukasi';
+  static const String bidanDashboard = '/bidan/dashboard';
 
   /// Map dari semua route ke widget screen-nya.
   /// Digunakan oleh MaterialApp sebagai parameter `routes`.
@@ -24,6 +29,10 @@ class AppRoutes {
       login: (context) => const LoginScreen(),
       kaderDashboard: (context) => const KaderDashboardScreen(),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
+      kaderJadwal: (context) => const JadwalPage(),
+      ortuAnakku: (context) => const AnakkuScreen(),
+      ortuEdukasi: (context) => const EdukasiPage(),
+      bidanDashboard: (context) => const BidanDashboardScreen(),
     };
   }
 }

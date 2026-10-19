@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
 
 /// Widget root aplikasi Prevanta.
 ///
@@ -14,55 +15,55 @@ class PrevantaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF8B1A1A), 
+          seedColor: AppColors.primaryDark,
+          primary: AppColors.primary,
+          surface: AppColors.card,
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFFAF6F3), 
+        scaffoldBackgroundColor: AppColors.background,
 
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF1A1A2E),
+          backgroundColor: AppColors.card,
+          foregroundColor: AppColors.textDark,
           elevation: 0,
           centerTitle: true,
         ),
 
-  
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: const Color(0xFFF8F8F8),
+          fillColor: AppColors.card,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(
-              color: Color(0xFF8B1A1A),
+              color: AppColors.primary,
               width: 1.5,
             ),
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.red),
+            borderSide: const BorderSide(color: AppColors.red),
           ),
-          hintStyle: TextStyle(
-            color: Colors.grey.shade400,
+          hintStyle: const TextStyle(
+            color: AppColors.textMuted,
             fontSize: 14,
           ),
         ),
 
-
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF8B1A1A),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
@@ -75,20 +76,18 @@ class PrevantaApp extends StatelessWidget {
           ),
         ),
 
-
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF555555),
+            foregroundColor: AppColors.textDark,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            side: const BorderSide(color: Color(0xFFDDDDDD)),
+            side: const BorderSide(color: AppColors.border),
           ),
         ),
 
-
-        fontFamily: 'Roboto',
+        fontFamily: 'Plus Jakarta Sans',
         useMaterial3: true,
       ),
 

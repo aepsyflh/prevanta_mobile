@@ -1,25 +1,6 @@
 import 'package:flutter/material.dart';
-
-/// Data Model untuk Artikel & Panduan
-class ArticleModel {
-  final String id;
-  final String tag;
-  final Color tagColor;
-  final String title;
-  final String description;
-  final String readTime;
-  final String imageUrl;
-
-  const ArticleModel({
-    required this.id,
-    required this.tag,
-    required this.tagColor,
-    required this.title,
-    required this.description,
-    required this.readTime,
-    required this.imageUrl,
-  });
-}
+import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
+import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 
 class EdukasiPage extends StatefulWidget {
   const EdukasiPage({super.key});
@@ -773,60 +754,13 @@ class _EdukasiPageState extends State<EdukasiPage> {
 
   /// Bottom Navigation Bar Widget
   Widget _buildBottomNavigationBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFF1F5F9),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(0, Icons.sentiment_satisfied_alt_rounded, 'Anakku'),
-          _buildNavItem(1, Icons.show_chart_rounded, 'Riwayat'),
-          _buildNavItem(2, Icons.menu_book_rounded, 'Edukasi'),
-          _buildNavItem(3, Icons.person_outline_rounded, 'Profil'),
-        ],
-      ),
-    );
-  }
-
-  /// Item Navigasi Bawah
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = _currentNavIndex == index;
-    const activeColor = Color(0xFFE11D48);
-    const inactiveColor = Color(0xFF94A3B8);
-
-    return InkWell(
-      onTap: () {
+    return AppBottomNavBar.orangTua(
+      currentIndex: _currentNavIndex,
+      onTap: (index) {
         setState(() {
           _currentNavIndex = index;
         });
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            color: isSelected ? activeColor : inactiveColor,
-            size: 22,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? activeColor : inactiveColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

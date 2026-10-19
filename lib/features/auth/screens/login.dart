@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'register.dart';
 
 // import 'dashbard_kader.dart';
@@ -10,6 +10,8 @@ class LoginPage extends StatefulWidget {
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
+
+typedef LoginScreen = LoginPage;
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
@@ -26,8 +28,13 @@ class _LoginPageState extends State<LoginPage> {
 
   void _handleLogin() {
     if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Proses masuk...')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Proses masuk...'),
+          duration: Duration(milliseconds: 800),
+        ),
+      );
+      Navigator.pushNamed(context, AppRoutes.kaderDashboard);
     }
   }
 
