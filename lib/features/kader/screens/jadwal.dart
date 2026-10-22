@@ -1,10 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/core/widgets/app_text_field.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
-import 'package:prevanta_mobile/features/kader/widgets/jadwal_rekomendasi_chips.dart';
+
+class JadwalKegiatanItem {
+  final String id;
+  final String namaKegiatan;
+  final String tanggal;
+  final String lokasi;
+  final String status;
+  final Color statusColor;
+  final Color statusBgColor;
+  final String? keterangan;
+
+  const JadwalKegiatanItem({
+    required this.id,
+    required this.namaKegiatan,
+    required this.tanggal,
+    required this.lokasi,
+    required this.status,
+    required this.statusColor,
+    required this.statusBgColor,
+    this.keterangan,
+  });
+}
 
 class JadwalPage extends StatefulWidget {
   const JadwalPage({super.key});
@@ -17,42 +39,41 @@ class _JadwalPageState extends State<JadwalPage> {
   final _formKey = GlobalKey<FormState>();
 
   // Controllers for TextFormField
-  final TextEditingController _namaKegiatanController = TextEditingController(
-    text: 'Posyandu Balita & Penimbangan Rutin',
-  );
-  final TextEditingController _tanggalController = TextEditingController(
-    text: '05/15/2025',
-  );
-  final TextEditingController _waktuMulaiController = TextEditingController(
-    text: '08:30 AM',
-  );
-  final TextEditingController _waktuSelesaiController = TextEditingController(
-    text: '11:30 AM',
-  );
-  final TextEditingController _lokasiController = TextEditingController(
-    text: 'Balai Warga RW 03 Dusun Melati, Posko Posyandu Melati',
-  );
-  final TextEditingController _keteranganController = TextEditingController(
-    text:
-        'Bawa alat antropometri terstandar (dacin digital & pita LiLA). Ada 4 balita kategori perhatian khusus perlu verifikasi bersama Bidan Dewi.',
-  );
+  final TextEditingController _namaKegiatanController = TextEditingController();
+  final TextEditingController _tanggalController = TextEditingController();
+  final TextEditingController _lokasiController = TextEditingController();
+  final TextEditingController _keteranganController = TextEditingController();
 
   int _selectedNavIndex = 2; // Default tab 'Jadwal'
 
-  // Quick Recommendations list
-  final List<String> _rekomendasiCepat = const [
-    '+ Posyandu Balita',
-    '+ Skrining 2T & Stunting',
-    '+ Home Visit',
-    '+ Edukasi MP-ASI & PMT',
+  // Daftar Agenda Kegiatan Terjadwal (konsisten dengan tema Prevanta)
+  final List<JadwalKegiatanItem> _daftarJadwal = [
+    const JadwalKegiatanItem(
+      id: '1',
+      namaKegiatan: 'Posyandu Balita & Penimbangan Rutin',
+      tanggal: '15 Mei 2025',
+      lokasi: 'Posko RW 03 Dusun Melati',
+      status: 'Mendatang',
+      statusColor: AppColors.primaryDark,
+      statusBgColor: AppColors.primaryLight,
+      keterangan: 'Bawa alat antropometri terstandar & KMS balita.',
+    ),
+    const JadwalKegiatanItem(
+      id: '2',
+      namaKegiatan: 'Skrining 2T & Verifikasi Stunting',
+      tanggal: '22 Mei 2025',
+      lokasi: 'Balai Warga RW 03',
+      status: 'Terjadwal',
+      statusColor: AppColors.greenDark,
+      statusBgColor: AppColors.greenTint,
+      keterangan: 'Verifikasi bersama Bidan Dewi untuk balita sasaran khusus.',
+    ),
   ];
 
   @override
   void dispose() {
     _namaKegiatanController.dispose();
     _tanggalController.dispose();
-    _waktuMulaiController.dispose();
-    _waktuSelesaiController.dispose();
     _lokasiController.dispose();
     _keteranganController.dispose();
     super.dispose();
@@ -87,43 +108,27 @@ class _JadwalPageState extends State<JadwalPage> {
     }
   }
 
-  // Pick Time helper
-  Future<void> _selectTime(
-    BuildContext context,
-    TextEditingController controller,
-  ) async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: controller.text.contains('08:30')
-          ? const TimeOfDay(hour: 8, minute: 30)
-          : const TimeOfDay(hour: 11, minute: 30),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primaryDark,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textDark,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null) {
-      setState(() {
-        final hour = picked.hourOfPeriod == 0 ? 12 : picked.hourOfPeriod;
-        final minute = picked.minute.toString().padLeft(2, '0');
-        final period = picked.period == DayPeriod.am ? 'AM' : 'PM';
-        controller.text =
-            '${hour.toString().padLeft(2, '0')}:$minute $period';
-      });
-    }
-  }
-
   // Handle Form Submission
   void _simpanJadwal() {
     if (_formKey.currentState!.validate()) {
+      setState(() {
+        _daftarJadwal.insert(
+          0,
+          JadwalKegiatanItem(
+            id: DateTime.now().millisecondsSinceEpoch.toString(),
+            namaKegiatan: _namaKegiatanController.text.trim(),
+            tanggal: _tanggalController.text.trim(),
+            lokasi: _lokasiController.text.trim(),
+            status: 'Mendatang',
+            statusColor: AppColors.primaryDark,
+            statusBgColor: AppColors.primaryLight,
+            keterangan: _keteranganController.text.trim().isNotEmpty
+                ? _keteranganController.text.trim()
+                : null,
+          ),
+        );
+      });
+
       showModalBottomSheet(
         context: context,
         backgroundColor: AppColors.card,
@@ -155,7 +160,7 @@ class _JadwalPageState extends State<JadwalPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Kegiatan "${_namaKegiatanController.text}" telah ditambahkan dan dikirim ke Bidan Pendamping.',
+                'Kegiatan "${_namaKegiatanController.text}" telah ditambahkan ke agenda kegiatan.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.bodyRegular,
               ),
@@ -197,304 +202,160 @@ class _JadwalPageState extends State<JadwalPage> {
             // Scrollable Form Content
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 12.0,
+                ),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Tombol Kembali (Terpisah dari Header)
-                      InkWell(
-                        onTap: () => Navigator.pop(context),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.arrow_back,
-                                size: 16,
-                                color: AppColors.textBody,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Kembali',
-                                style: AppTextStyles.captionSemiBold.copyWith(
-                                  fontSize: 13,
-                                  color: AppColors.textDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 8),
+
                       // Page Title
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primaryDark,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'AGENDA & PELAYANAN POSYANDU',
-                            style: AppTextStyles.badge.copyWith(
-                              color: AppColors.primaryDark,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
                       Text(
-                        'Buat Jadwal Baru',
+                        'Jadwal Kegiatan',
                         style: AppTextStyles.h1.copyWith(fontSize: 22),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Tambahkan agenda kegiatan kesehatan rutin, verifikasi balita, dan tentukan bidan pendamping.',
+                        'Kelola dan pantau agenda kegiatan pelayanan posyandu.',
                         style: AppTextStyles.bodyRegular.copyWith(fontSize: 13),
                       ),
                       const SizedBox(height: 20),
 
-                      // FORM FIELD 1: Nama Kegiatan Pelayanan
-                      AppTextField(
-                        controller: _namaKegiatanController,
-                        label: 'Nama Kegiatan Pelayanan',
-                        isRequired: true,
-                        isRequiredText: 'Wajib diisi',
-                        prefixIcon: const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
-                          color: AppColors.textMuted,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Nama kegiatan tidak boleh kosong';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Rekomendasi Cepat Chips
-                      JadwalRekomendasiChips(
-                        items: _rekomendasiCepat,
-                        onSelected: (text) {
-                          setState(() {
-                            _namaKegiatanController.text = text;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // FORM FIELD 2: Tanggal Pelaksanaan
-                      AppTextField(
-                        controller: _tanggalController,
-                        label: 'Tanggal Pelaksanaan',
-                        isRequired: true,
-                        readOnly: true,
-                        onTap: () => _selectDate(context),
-                        prefixIcon: const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
-                          color: AppColors.textMuted,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Tanggal pelaksanaan wajib dipilih';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // FORM FIELD 3: Waktu Pelaksanaan
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          RichText(
-                            text: TextSpan(
-                              style: AppTextStyles.h3.copyWith(fontSize: 13),
-                              children: const [
-                                TextSpan(text: 'Waktu Pelaksanaan '),
-                                TextSpan(
-                                  text: '*',
-                                  style: TextStyle(
-                                    color: AppColors.primaryDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            'Estimasi: 3 Jam',
-                            style: AppTextStyles.captionSemiBold.copyWith(
-                              color: AppColors.primaryDark,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppTextField(
-                              controller: _waktuMulaiController,
-                              readOnly: true,
-                              onTap: () =>
-                                  _selectTime(context, _waktuMulaiController),
-                              prefixIcon: const Icon(
-                                Icons.access_time_outlined,
-                                size: 18,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: AppTextField(
-                              controller: _waktuSelesaiController,
-                              readOnly: true,
-                              onTap: () =>
-                                  _selectTime(context, _waktuSelesaiController),
-                              prefixIcon: const Icon(
-                                Icons.access_time_outlined,
-                                size: 18,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Format Waktu Indonesia Barat (WIB)',
-                        style: AppTextStyles.captionRegular,
-                      ),
-                      const SizedBox(height: 18),
-
-                      // FORM FIELD 4: Lokasi / Tempat Pelaksanaan
-                      AppTextField(
-                        controller: _lokasiController,
-                        label: 'Lokasi / Tempat Pelaksanaan',
-                        isRequired: true,
-                        isRequiredText: 'Fasilitas Desa',
-                        helperText:
-                            'Tentukan lokasi posyandu, balai desa, atau sasaran kunjungan binaan.',
-                        prefixIcon: const Icon(
-                          Icons.location_on_outlined,
-                          size: 18,
-                          color: AppColors.textMuted,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Lokasi pelaksanaan wajib diisi';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // FORM FIELD 5: Keterangan (Opsional)
-                      AppTextField(
-                        controller: _keteranganController,
-                        label: 'Keterangan (Opsional)',
-                        isRequired: false,
-                        maxLines: 4,
-                        minLines: 3,
-                        helperText:
-                            'Catatan ini otomatis tampil di lembar rangkuman kegiatan bidan.',
-                      ),
+                      // Agenda Jadwal Kegiatan yang Sudah Dibuat
+                      _buildAgendaSection(),
                       const SizedBox(height: 24),
 
-                      // Action Buttons: Batal & Simpan & Jadwalkan
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 1,
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: AppColors.card,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                side:
-                                    const BorderSide(color: AppColors.border),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                      // Card Form Tambah Jadwal Baru
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.border.withOpacity(0.6),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Section Header: Buat Jadwal Baru
+                            _buildFormHeader(),
+                            const SizedBox(height: 18),
+
+                            // FORM FIELD 1: Nama Kegiatan Pelayanan
+                            AppTextField(
+                              controller: _namaKegiatanController,
+                              label: 'Nama Kegiatan Pelayanan',
+                              isRequired: true,
+                              isRequiredText: 'Wajib diisi',
+                              prefixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                                color: AppColors.textMuted,
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _namaKegiatanController.clear();
-                                  _tanggalController.clear();
-                                  _waktuMulaiController.clear();
-                                  _waktuSelesaiController.clear();
-                                  _lokasiController.clear();
-                                  _keteranganController.clear();
-                                });
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content:
-                                        Text('Formulir telah dikosongkan.'),
-                                    duration: Duration(seconds: 1),
-                                  ),
-                                );
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Nama kegiatan tidak boleh kosong';
+                                }
+                                return null;
                               },
-                              child: Text(
-                                'Batal',
-                                style: AppTextStyles.button.copyWith(
-                                  color: AppColors.textDark,
+                            ),
+                            const SizedBox(height: 16),
+
+                            // FORM FIELD 2: Tanggal Pelaksanaan
+                            AppTextField(
+                              controller: _tanggalController,
+                              label: 'Tanggal Pelaksanaan',
+                              isRequired: true,
+                              readOnly: true,
+                              onTap: () => _selectDate(context),
+                              prefixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Tanggal pelaksanaan wajib dipilih';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // FORM FIELD 3: Lokasi / Tempat Pelaksanaan
+                            AppTextField(
+                              controller: _lokasiController,
+                              label: 'Lokasi / Tempat Pelaksanaan',
+                              isRequired: true,
+                              isRequiredText: 'Fasilitas Desa',
+                              prefixIcon: const Icon(
+                                Icons.location_on_outlined,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Lokasi pelaksanaan wajib diisi';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // FORM FIELD 4: Keterangan (Opsional)
+                            AppTextField(
+                              controller: _keteranganController,
+                              label: 'Keterangan (Opsional)',
+                              isRequired: false,
+                              maxLines: 4,
+                              minLines: 3,
+                            ),
+                            const SizedBox(height: 22),
+
+                            // Action Button: Simpan & Jadwalkan
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryDarkDeep,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: _simpanJadwal,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.calendar_month_outlined,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Simpan & Jadwalkan',
+                                      style: AppTextStyles.button,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            flex: 2,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryDark,
-                                elevation: 0,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              onPressed: _simpanJadwal,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.calendar_month_outlined,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Simpan & Jadwalkan',
-                                    style: AppTextStyles.button,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 20),
                     ],
@@ -512,6 +373,8 @@ class _JadwalPageState extends State<JadwalPage> {
         onTap: (index) {
           if (index == 0) {
             Navigator.pop(context);
+          } else if (index == 3) {
+            Navigator.pushReplacementNamed(context, AppRoutes.kaderEdukasi);
           } else {
             setState(() {
               _selectedNavIndex = index;
@@ -519,6 +382,237 @@ class _JadwalPageState extends State<JadwalPage> {
           }
         },
       ),
+    );
+  }
+
+  /// Section Agenda Jadwal Kegiatan yang Sudah Dibuat (Scroll Menyamping)
+  Widget _buildAgendaSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.event_note_rounded,
+                    color: AppColors.primaryDark,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Agenda Terjadwal',
+                  style: AppTextStyles.h2.copyWith(fontSize: 16),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${_daftarJadwal.length} Jadwal',
+                style: AppTextStyles.captionSemiBold.copyWith(
+                  color: AppColors.primaryDark,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_daftarJadwal.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: Center(
+              child: Text(
+                'Belum ada agenda jadwal kegiatan.',
+                style: AppTextStyles.bodyRegular.copyWith(
+                  color: AppColors.textMuted,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 155,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _daftarJadwal.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                return _buildAgendaCard(_daftarJadwal[index]);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Kartu Agenda Kegiatan Individual (Kompak & Rapi untuk Horizontal Scroll)
+  Widget _buildAgendaCard(JadwalKegiatanItem item) {
+    return Container(
+      width: 220,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Baris Atas: Tanggal & Badge Status
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_month_outlined,
+                    size: 13,
+                    color: AppColors.primaryDark,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    item.tanggal,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontSize: 11.5,
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: item.statusBgColor,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  item.status,
+                  style: TextStyle(
+                    color: item.statusColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // Nama Kegiatan
+          Text(
+            item.namaKegiatan,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.h3.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+              height: 1.25,
+            ),
+          ),
+
+          // Lokasi Pelaksanaan
+          Row(
+            children: [
+              const Icon(
+                Icons.location_on_outlined,
+                size: 13,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  item.lokasi,
+                  style: AppTextStyles.bodyRegular.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textBody,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+
+          // Keterangan Ringkas
+          if (item.keterangan != null && item.keterangan!.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                item.keterangan!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.captionRegular.copyWith(
+                  fontSize: 10.5,
+                  color: AppColors.textBody,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Section Header Form Buat Jadwal Baru
+  Widget _buildFormHeader() {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Icon(
+            Icons.add_circle_outline_rounded,
+            color: AppColors.primaryDark,
+            size: 18,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Tambah Jadwal Baru',
+          style: AppTextStyles.h2.copyWith(fontSize: 16),
+        ),
+      ],
     );
   }
 }

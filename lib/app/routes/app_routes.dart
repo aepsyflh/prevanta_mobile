@@ -7,6 +7,7 @@ import 'package:prevanta_mobile/features/kader/screens/create.dart';
 import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
+import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/bidan/screens/dashboard.dart';
 
 /// ```dart
@@ -18,6 +19,7 @@ class AppRoutes {
   static const String kaderDashboard = '/kader/dashboard';
   static const String kaderTambahBalita = '/kader/tambah-balita';
   static const String kaderJadwal = '/kader/jadwal';
+  static const String kaderEdukasi = '/kader/edukasi';
   static const String ortuAnakku = '/ortu/anakku';
   static const String ortuEdukasi = '/ortu/edukasi';
   static const String bidanDashboard = '/bidan/dashboard';
@@ -30,6 +32,7 @@ class AppRoutes {
       kaderDashboard: (context) => const KaderDashboardScreen(),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
       kaderJadwal: (context) => const JadwalPage(),
+      kaderEdukasi: (context) => const KaderEdukasiPage(),
       ortuAnakku: (context) => const AnakkuScreen(),
       ortuEdukasi: (context) => const EdukasiPage(),
       bidanDashboard: (context) => const BidanDashboardScreen(),

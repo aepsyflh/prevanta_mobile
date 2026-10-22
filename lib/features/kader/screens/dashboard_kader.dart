@@ -149,6 +149,8 @@ class _DashboardKaderState extends State<DashboardKader> {
         onTap: (index) {
           if (index == 2) {
             Navigator.pushNamed(context, AppRoutes.kaderJadwal);
+          } else if (index == 3) {
+            Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
           } else {
             setState(() {
               _currentNavIndex = index;

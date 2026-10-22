@@ -3,8 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTextStyles {
-  // Base Font Family: Plus Jakarta Sans (Sesuai web Prevanta)
-  static TextStyle get _base => GoogleFonts.plusJakartaSans();
+  // Base Font Family: Poppins
+  static TextStyle get _base => GoogleFonts.poppins();
 
   // ==========================================
   // HEADINGS (Judul Halaman, Hero Banner, Section)

@@ -4,107 +4,129 @@ import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 
 class KaderHeader extends StatelessWidget {
   final double horizontalPadding;
+  final String posyanduName;
+  final String initials;
 
-  const KaderHeader({super.key, required this.horizontalPadding});
+  const KaderHeader({
+    super.key,
+    required this.horizontalPadding,
+    this.posyanduName = 'Posyandu Mawar Melati · RW 03',
+    this.initials = 'S',
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Logo & Posyandu Location Pill
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Logo & Prevanta Title + Alamat di sampingnya
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Image.asset(
-                'assets/images/logo_prevanta.png',
-                height: 55,
-                fit: BoxFit.contain,
-                semanticLabel: 'Prevanta',
-                errorBuilder: (context, error, stackTrace) => Text(
-                  'PREVANTA',
-                  style: AppTextStyles.h2.copyWith(
-                    color: AppColors.primaryDark,
-                    letterSpacing: 1.2,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8.5),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Prevanta',
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(8.5),
+                    ),
+                    child: const Icon(
+                      Icons.child_care,
+                      color: AppColors.primaryDark,
+                      size: 20,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryDark,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Posyandu Jambu 77 - Desa Rowo Indah',
-                  style: AppTextStyles.captionSemiBold.copyWith(
-                    color: Colors.white,
-                    fontSize: 10.5,
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Prevanta',
+                    style: AppTextStyles.h2.copyWith(
+                      color: AppColors.primaryDark,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      height: 1.15,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.location_on,
+                        size: 11.5,
+                        color: Color(0xFF10B981),
+                      ),
+                      const SizedBox(width: 2.5),
+                      Text(
+                        posyanduName,
+                        style: AppTextStyles.captionMedium.copyWith(
+                          color: AppColors.textBody,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
 
-          // Notification & Profile Icons
-          Row(
+          // Profile Avatar dengan Inisial & Indikator Online
+          Stack(
+            clipBehavior: Clip.none,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.textDark,
-                      size: 26,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                    splashRadius: 22,
-                  ),
-                  Positioned(
-                    right: 6,
-                    top: 6,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '3',
-                          style: AppTextStyles.badge.copyWith(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            height: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 4),
               Container(
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 decoration: const BoxDecoration(
-                  color: AppColors.primaryDark,
+                  color: Color(0xFFFDE8E8),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.person,
-                  color: Colors.white,
-                  size: 22,
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: AppTextStyles.h3.copyWith(
+                      color: AppColors.primaryDark,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 8.5,
+                  height: 8.5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
             ],

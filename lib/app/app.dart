@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 
@@ -87,7 +88,7 @@ class PrevantaApp extends StatelessWidget {
           ),
         ),
 
-        fontFamily: 'Plus Jakarta Sans',
+        textTheme: GoogleFonts.poppinsTextTheme(),
         useMaterial3: true,
       ),
 
