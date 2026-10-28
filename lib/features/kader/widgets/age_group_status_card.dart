@@ -26,50 +26,33 @@ class AgeGroupStatusCard extends StatelessWidget {
         children: [
           // Header Kategori Status Balita
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.apartment_rounded,
-                    color: AppColors.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'STATUS BALITA PER USIA',
-                        style: AppTextStyles.h3.copyWith(
-                          fontSize: 13,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Klasifikasi status baku TB/U & BB/U',
-                        style: AppTextStyles.captionRegular.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textBody,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              const Icon(
+                Icons.apartment_rounded,
+                color: AppColors.primary,
+                size: 20,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'WHO Antropometri',
-                  style: AppTextStyles.captionSemiBold.copyWith(
-                    fontSize: 10.5,
-                    color: AppColors.textBody,
-                  ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'STATUS BALITA PER USIA',
+                      style: AppTextStyles.h3.copyWith(
+                        fontSize: 13,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Klasifikasi status baku TB/U & BB/U',
+                      style: AppTextStyles.captionRegular.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textBody,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

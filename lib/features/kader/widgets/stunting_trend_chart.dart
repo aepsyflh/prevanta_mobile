@@ -174,35 +174,6 @@ class StuntingTrendChart extends StatelessWidget {
               );
             },
           ),
-
-          const SizedBox(height: 12),
-
-          // Tag Verifikasi Penurunan
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 15,
-                  color: AppColors.green,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Penurunan stunting 6 bulan berturut-turut terverifikasi',
-                  style: AppTextStyles.captionMedium.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textBody,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

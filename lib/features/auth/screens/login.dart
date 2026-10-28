@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'register.dart';
 
 class LoginPage extends StatefulWidget {
@@ -18,6 +19,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -26,22 +28,61 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _handleLogin() async {
+    if (!_formKey.currentState!.validate() || _isLoading) {
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final authService = AuthService();
+    final result = await authService.login(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result.success && result.user != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Proses masuk...'),
-          duration: Duration(milliseconds: 800),
+        SnackBar(
+          content: Text('Selamat datang, ${result.user!.nama}!'),
+          backgroundColor: AppColors.primaryDark,
         ),
       );
-      Navigator.pushNamed(context, AppRoutes.kaderDashboard);
+
+      final role = result.user!.role.toLowerCase();
+      String targetRoute = AppRoutes.kaderDashboard;
+
+      if (role == 'orang_tua') {
+        targetRoute = AppRoutes.ortuAnakku;
+      } else if (role == 'bidan') {
+        targetRoute = AppRoutes.bidanDashboard;
+      } else if (role == 'kader') {
+        targetRoute = AppRoutes.kaderDashboard;
+      }
+
+      Navigator.pushReplacementNamed(context, targetRoute);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor: AppColors.red,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const headerColor = Color(0xFF8C344E); // Wine/Berry primary palette
-    const fieldBorderColor = Color(0xFF8C344E);
+    const headerColor = AppColors.primaryDarkDeep; // Wine/Berry primary palette
+    const fieldBorderColor = AppColors.primaryDark;
 
     return Scaffold(
       backgroundColor: headerColor,
@@ -217,12 +258,12 @@ class _LoginPageState extends State<LoginPage> {
                                     decoration: InputDecoration(
                                       hintText: 'Masukkan alamat email anda',
                                       hintStyle: const TextStyle(
-                                        color: Color(0xFF9CA3AF),
+                                        color: AppColors.textMuted,
                                         fontSize: 13,
                                       ),
                                       prefixIcon: const Icon(
                                         Icons.mail_outline_rounded,
-                                        color: Color(0xFF6B7280),
+                                        color: AppColors.textBody,
                                         size: 20,
                                       ),
                                       filled: true,
@@ -306,12 +347,12 @@ class _LoginPageState extends State<LoginPage> {
                                     decoration: InputDecoration(
                                       hintText: 'Masukkan kata sandi',
                                       hintStyle: const TextStyle(
-                                        color: Color(0xFF9CA3AF),
+                                        color: AppColors.textMuted,
                                         fontSize: 13,
                                       ),
                                       prefixIcon: const Icon(
                                         Icons.lock_outline_rounded,
-                                        color: Color(0xFF6B7280),
+                                        color: AppColors.textBody,
                                         size: 20,
                                       ),
                                       suffixIcon: IconButton(
@@ -319,7 +360,7 @@ class _LoginPageState extends State<LoginPage> {
                                           _obscurePassword
                                               ? Icons.visibility_off_outlined
                                               : Icons.visibility_outlined,
-                                          color: const Color(0xFF6B7280),
+                                          color: AppColors.textBody,
                                           size: 20,
                                         ),
                                         onPressed: () {
@@ -388,7 +429,7 @@ class _LoginPageState extends State<LoginPage> {
                                     ],
                                   ),
                                   child: ElevatedButton(
-                                    onPressed: _handleLogin,
+                                    onPressed: _isLoading ? null : _handleLogin,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: headerColor,
                                       foregroundColor: Colors.white,
@@ -397,14 +438,23 @@ class _LoginPageState extends State<LoginPage> {
                                         borderRadius: BorderRadius.circular(26),
                                       ),
                                     ),
-                                    child: Text(
-                                      'Masuk',
-                                      style: AppTextStyles.button.copyWith(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
+                                            ),
+                                          )
+                                        : Text(
+                                            'Masuk',
+                                            style: AppTextStyles.button.copyWith(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
                                   ),
                                 ),
                                 const SizedBox(height: 24),
@@ -422,9 +472,9 @@ class _LoginPageState extends State<LoginPage> {
                                     },
                                     child: RichText(
                                       text: TextSpan(
-                                        style: AppTextStyles.bodyRegular.copyWith(
+                                       style: AppTextStyles.bodyRegular.copyWith(
                                           fontSize: 13,
-                                          color: const Color(0xFF4B5563),
+                                          color: AppColors.textBody,
                                         ),
                                         children: [
                                           const TextSpan(text: 'Belum punya akun? '),

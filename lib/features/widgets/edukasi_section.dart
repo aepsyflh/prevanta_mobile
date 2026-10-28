@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/widgets/edukasi_card.dart';
 
@@ -121,70 +122,6 @@ class _EdukasiSectionState extends State<EdukasiSection> {
     );
   }
 
-  // Widget _buildFeaturedBanner() {
-  //   return Container(
-  //     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-  //     decoration: BoxDecoration(
-  //       color: const Color(0xFFFFF1F2),
-  //       borderRadius: BorderRadius.circular(14),
-  //       border: Border.all(
-  //         color: const Color(0xFFFFE4E6),
-  //         width: 1,
-  //       ),
-  //     ),
-  //     child: Row(
-  //       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //       children: [
-  //         Expanded(
-  //           child: Row(
-  //             children: [
-  //               Container(
-  //                 width: 10,
-  //                 height: 10,
-  //                 decoration: const BoxDecoration(
-  //                   color: Color(0xFFE11D48),
-  //                   shape: BoxShape.circle,
-  //                 ),
-  //               ),
-  //               const SizedBox(width: 8),
-  //               const Flexible(
-  //                 child: Text(
-  //                   'Topik Unggulan Minggu Ini:',
-  //                   style: TextStyle(
-  //                     fontSize: 13,
-  //                     fontWeight: FontWeight.bold,
-  //                     color: Color(0xFF1E293B),
-  //                   ),
-  //                   overflow: TextOverflow.ellipsis,
-  //                 ),
-  //               ),
-  //             ],
-  //           ),
-  //         ),
-  //         const SizedBox(width: 8),
-  //         Container(
-  //           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-  //           decoration: BoxDecoration(
-  //             color: Colors.white,
-  //             borderRadius: BorderRadius.circular(20),
-  //             border: Border.all(
-  //               color: const Color(0xFFFECDD3),
-  //               width: 1,
-  //             ),
-  //           ),
-  //           child: const Text(
-  //             'Intervensi Gizi Aktif',
-  //             style: TextStyle(
-  //               color: Color(0xFFE11D48),
-  //               fontSize: 11,
-  //               fontWeight: FontWeight.bold,
-  //             ),
-  //           ),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
 
   Widget _buildCategoryListView() {
     return SizedBox(
@@ -206,12 +143,12 @@ class _EdukasiSectionState extends State<EdukasiSection> {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? const Color(0xFFBE3455)
+                    ? AppColors.primaryDark
                     : Colors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFFBE3455)
+                      ? AppColors.primaryDark
                       : const Color(0xFFE2E8F0),
                   width: 1,
                 ),

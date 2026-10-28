@@ -1,0 +1,133 @@
+class OrangTuaModel {
+  final int? id;
+  final int? usersId;
+  final String? nik;
+  final String? jenisKelamin;
+  final String? hubunganDenganBalita;
+
+  OrangTuaModel({
+    this.id,
+    this.usersId,
+    this.nik,
+    this.jenisKelamin,
+    this.hubunganDenganBalita,
+  });
+
+  factory OrangTuaModel.fromJson(Map<String, dynamic> json) {
+    return OrangTuaModel(
+      id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? ''),
+      usersId: json['users_id'] is int
+          ? json['users_id'] as int
+          : int.tryParse(json['users_id']?.toString() ?? ''),
+      nik: json['nik']?.toString(),
+      jenisKelamin: json['jenis_kelamin']?.toString(),
+      hubunganDenganBalita: json['hubungan_dengan_balita']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'users_id': usersId,
+      'nik': nik,
+      'jenis_kelamin': jenisKelamin,
+      'hubungan_dengan_balita': hubunganDenganBalita,
+    };
+  }
+}
+
+class UserModel {
+  final int id;
+  final String nama;
+  final String email;
+  final String? noHp;
+  final String role;
+  final OrangTuaModel? orangTua;
+
+  UserModel({
+    required this.id,
+    required this.nama,
+    required this.email,
+    this.noHp,
+    required this.role,
+    this.orangTua,
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['id'] is int ? json['id'] as int : int.parse(json['id'].toString()),
+      nama: (json['nama'] ?? json['name'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      noHp: json['no_hp']?.toString(),
+      role: (json['role'] ?? '').toString(),
+      orangTua: json['orang_tua'] != null && json['orang_tua'] is Map<String, dynamic>
+          ? OrangTuaModel.fromJson(json['orang_tua'] as Map<String, dynamic>)
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nama': nama,
+      'email': email,
+      'no_hp': noHp,
+      'role': role,
+      if (orangTua != null) 'orang_tua': orangTua!.toJson(),
+    };
+  }
+}
+
+/// Model pembungkus respon otentikasi
+class AuthResult {
+  final bool success;
+  final String message;
+  final String? token;
+  final UserModel? user;
+  final Map<String, dynamic>? errors;
+
+  AuthResult({
+    required this.success,
+    required this.message,
+    this.token,
+    this.user,
+    this.errors,
+  });
+
+  factory AuthResult.fromJson(Map<String, dynamic> json, {int? statusCode}) {
+    final bool isSuccess = json['success'] == true || (statusCode != null && statusCode >= 200 && statusCode < 300);
+    final data = json['data'];
+
+    UserModel? parsedUser;
+    String? parsedToken;
+
+    if (data is Map<String, dynamic>) {
+      parsedToken = data['token']?.toString();
+      if (data['user'] is Map<String, dynamic>) {
+        parsedUser = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+      }
+    }
+
+    // Tangani jika respon direct objek user
+    if (parsedUser == null && json['user'] is Map<String, dynamic>) {
+      parsedUser = UserModel.fromJson(json['user'] as Map<String, dynamic>);
+    }
+
+    return AuthResult(
+      success: isSuccess,
+      message: (json['message'] ?? (isSuccess ? 'Operasi berhasil' : 'Terjadi kesalahan')).toString(),
+      token: parsedToken,
+      user: parsedUser,
+      errors: json['errors'] is Map<String, dynamic> ? json['errors'] as Map<String, dynamic> : null,
+    );
+  }
+
+  factory AuthResult.failed(String message, {Map<String, dynamic>? errors}) {
+    return AuthResult(
+      success: false,
+      message: message,
+      errors: errors,
+    );
+  }
+}
+

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'login.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -12,6 +13,7 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _isLoading = false;
 
   final TextEditingController _namaController = TextEditingController();
   final TextEditingController _nikController = TextEditingController();
@@ -41,12 +43,86 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  void _handleRegister() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _handleRegister() async {
+    if (!_formKey.currentState!.validate() || _isLoading) {
+      return;
+    }
+
+    if (_selectedJenisKelamin == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Proses pendaftaran...'),
-          duration: Duration(milliseconds: 800),
+          content: Text('Pilih jenis kelamin terlebih dahulu'),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_selectedHubungan == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pilih hubungan dengan balita terlebih dahulu'),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final authService = AuthService();
+    final result = await authService.register(
+      nama: _namaController.text,
+      nik: _nikController.text,
+      email: _emailController.text,
+      noHp: _noHpController.text,
+      jenisKelamin: _selectedJenisKelamin!,
+      hubunganDenganBalita: _selectedHubungan!,
+      password: _passwordController.text,
+      passwordConfirmation: _confirmPasswordController.text,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.message.isNotEmpty
+                ? result.message
+                : 'Registrasi berhasil! Silakan masuk.',
+          ),
+          backgroundColor: AppColors.primaryDark,
+        ),
+      );
+
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+        );
+      }
+    } else {
+      String errorMessage = result.message;
+      if (result.errors != null && result.errors!.isNotEmpty) {
+        final firstError = result.errors!.values.first;
+        if (firstError is List && firstError.isNotEmpty) {
+          errorMessage = firstError.first.toString();
+        }
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: AppColors.red,
         ),
       );
     }
@@ -61,14 +137,14 @@ class _RegisterPageState extends State<RegisterPage> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF9CA3AF),
+        color: AppColors.textMuted,
         fontSize: 13,
       ),
       prefixIcon: prefixIcon == null
           ? null
           : Icon(
               prefixIcon,
-              color: const Color(0xFF6B7280),
+              color: AppColors.textBody,
               size: 20,
             ),
       suffixIcon: suffixIcon,
@@ -148,8 +224,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    const headerColor = Color(0xFF8C344E); // Wine/Berry primary palette konsisten dg login
-    const fieldBorderColor = Color(0xFF8C344E);
+    const headerColor = AppColors.primaryDark; // Wine/Berry primary palette konsisten dg login
+    const fieldBorderColor = AppColors.primaryDark;
 
     return Scaffold(
       backgroundColor: headerColor,
@@ -423,7 +499,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           initialValue: _selectedHubungan,
                           icon: const Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: Color(0xFF6B7280),
+                            color: AppColors.textBody,
                           ),
                           style: const TextStyle(
                             fontSize: 14,
@@ -515,7 +591,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: const Color(0xFF6B7280),
+                                color: AppColors.textBody,
                                 size: 20,
                               ),
                               onPressed: () {
@@ -557,7 +633,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 _obscureConfirmPassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: const Color(0xFF6B7280),
+                                color: AppColors.textBody,
                                 size: 20,
                               ),
                               onPressed: () {
@@ -596,7 +672,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           ],
                         ),
                         child: ElevatedButton(
-                          onPressed: _handleRegister,
+                          onPressed: _isLoading ? null : _handleRegister,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: headerColor,
                             foregroundColor: Colors.white,
@@ -605,14 +681,23 @@ class _RegisterPageState extends State<RegisterPage> {
                               borderRadius: BorderRadius.circular(26),
                             ),
                           ),
-                          child: Text(
-                            'Daftar',
-                            style: AppTextStyles.button.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : Text(
+                                  'Daftar',
+                                  style: AppTextStyles.button.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -636,7 +721,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             text: TextSpan(
                               style: AppTextStyles.bodyRegular.copyWith(
                                 fontSize: 13,
-                                color: const Color(0xFF4B5563),
+                                color: AppColors.textBody,
                               ),
                               children: [
                                 const TextSpan(text: 'Sudah punya akun? '),

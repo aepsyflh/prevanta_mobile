@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
@@ -144,6 +146,8 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
               AppRoutes.kaderDashboard,
               (route) => false,
             );
+          } else if (index == 1) {
+            Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
           } else if (index == 2) {
             Navigator.pushReplacementNamed(context, AppRoutes.kaderJadwal);
           } else {
@@ -159,23 +163,34 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
   Widget _buildTitleSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
+      children: [
+        Text(
+          'KADER POSYANDU',
+          style: AppTextStyles.captionSemiBold.copyWith(
+            fontSize: 11,
+            letterSpacing: 1.4,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF9E385D),
+          ),
+        ),
+        const SizedBox(height: 2),
         Text(
           'Materi Edukasi',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1E293B),
+          style: AppTextStyles.h1.copyWith(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: AppColors.judulhalaman,
             height: 1.2,
           ),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
-          'Panduan edukasi tumbuh kembang balita untuk posyandu.',
-          style: TextStyle(
+          'Panduan dan edukasi tumbuh kembang balita',
+          style: AppTextStyles.bodyRegular.copyWith(
             fontSize: 13,
-            color: Color(0xFF64748B),
-            height: 1.4,
+            color: const Color(0xFF6B5864),
+            height: 1.35,
           ),
         ),
       ],
@@ -199,10 +214,10 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
           ),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF8C344E),
+          backgroundColor: AppColors.primaryDarkDeep,
           foregroundColor: Colors.white,
           elevation: 2,
-          shadowColor: const Color(0xFF8C344E).withValues(alpha: 0.35),
+          shadowColor: AppColors.primaryDarkDeep.withValues(alpha: 0.35),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

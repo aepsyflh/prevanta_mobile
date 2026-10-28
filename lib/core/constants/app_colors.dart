@@ -4,7 +4,9 @@ class AppColors {
   // ==========================================
   // 1. BRAND & PRIMARY COLORS (Wine / Raspberry / Pink)
   // ==========================================
-  static const Color primaryDark = Color(0xFF7C2740);     // Maroon/Wine tua (Brand utama Kader/Bidan)
+  
+  static const Color judulhalaman = Color(0xFF34313A);     // Maroon/Wine tua (Brand utama Kader/Bidan)
+  static const Color primaryDark = Color(0xFFB02A5A);     // Maroon/Wine tua (Brand utama Kader/Bidan)
   static const Color primaryDarkDeep = Color(0xFFBE3455); // Varian lebih gelap
   static const Color primary = Color(0xFFE2536F);         // Raspberry Pink (Tombol utama, CTA, Orangtua)
   static const Color primaryStrong = Color(0xFFD63A5C);   // Raspberry Pink pekat / Hover

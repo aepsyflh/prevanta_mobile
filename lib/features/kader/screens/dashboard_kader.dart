@@ -90,16 +90,20 @@ class _DashboardKaderState extends State<DashboardKader> {
       body: SafeArea(
         top: true,
         bottom: false,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Header Bar
-              KaderHeader(horizontalPadding: horizontalPadding),
+        child: Column(
+          children: [
+            // Top Header Bar (Fixed / Tidak ikut discroll)
+            KaderHeader(horizontalPadding: horizontalPadding),
 
-              const SizedBox(height: 14),
+            // Scrollable Content
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 14),
 
               // Welcome Banner Hero Card
               KaderHeroWelcomeCard(
@@ -144,10 +148,15 @@ class _DashboardKaderState extends State<DashboardKader> {
           ),
         ),
       ),
+    ],
+  ),
+),
       bottomNavigationBar: AppBottomNavBar.kader(
         currentIndex: _currentNavIndex,
         onTap: (index) {
-          if (index == 2) {
+          if (index == 1) {
+            Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
+          } else if (index == 2) {
             Navigator.pushNamed(context, AppRoutes.kaderJadwal);
           } else if (index == 3) {
             Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
