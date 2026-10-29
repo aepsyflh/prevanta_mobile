@@ -43,7 +43,7 @@ class AppBottomNavBar extends StatelessWidget {
     );
   }
 
-  /// Factory helper untuk Navigasi Orang Tua
+  /// Factory helper untuk Navigasi Orang Tua (Sesuai Desain Figma)
   factory AppBottomNavBar.orangTua({
     Key? key,
     required int currentIndex,
@@ -54,10 +54,10 @@ class AppBottomNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       items: const [
-        AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Anakku'),
-        AppNavItem(icon: Icons.show_chart_rounded, label: 'Riwayat'),
+        AppNavItem(icon: Icons.home_rounded, label: 'Dashboard'),
+        AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
+        AppNavItem(icon: Icons.history_rounded, label: 'Riwayat'),
         AppNavItem(icon: Icons.menu_book_rounded, label: 'Edukasi'),
-        AppNavItem(icon: Icons.person_outline_rounded, label: 'Profil'),
       ],
     );
   }
@@ -71,7 +71,7 @@ class AppBottomNavBar extends StatelessWidget {
           top: BorderSide(color: AppColors.borderSoft, width: 1),
         ),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       child: SafeArea(
         top: false,
         child: Row(
@@ -85,7 +85,7 @@ class AppBottomNavBar extends StatelessWidget {
               onTap: () => onTap(index),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -93,7 +93,7 @@ class AppBottomNavBar extends StatelessWidget {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
                         color: isSelected ? AppColors.primaryLight : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(item.icon, color: color, size: 22),
                     ),
