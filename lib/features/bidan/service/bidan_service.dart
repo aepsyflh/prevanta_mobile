@@ -1,0 +1,200 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/bidan/models/balita_verifikasi.dart';
+import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+
+class BidanService {
+  static final BidanService _instance = BidanService._internal();
+  factory BidanService() => _instance;
+  BidanService._internal();
+
+  /// State data balita verifikasi (real data dari database prevanta)
+  final List<BalitaVerifikasi> _balitaList = List.of(realBalitaVerifikasi);
+
+  List<BalitaVerifikasi> get allBalita => List.unmodifiable(_balitaList);
+
+  /// Mengambil data monitoring balita (format BalitaMonitoringItem)
+  List<BalitaMonitoringItem> getMonitoringItems() {
+    return _balitaList.map((b) {
+      String usiaStr;
+      if (b.umurBulan >= 12) {
+        final tahun = b.umurBulan ~/ 12;
+        final sisaBulan = b.umurBulan % 12;
+        usiaStr = sisaBulan == 0 ? '$tahun Tahun' : '$tahun Thn $sisaBulan Bln';
+      } else {
+        usiaStr = '${b.umurBulan} Bulan';
+      }
+
+      String tglLahirStr = '-';
+      switch (b.id) {
+        case '1':
+          tglLahirStr = '09 Sep 2026';
+          break;
+        case '2':
+          tglLahirStr = '24 Sep 2026';
+          break;
+        case '3':
+          tglLahirStr = '06 Agu 2026';
+          break;
+        case '4':
+          tglLahirStr = '11 Jun 2026';
+          break;
+        case '5':
+          tglLahirStr = '01 Feb 2022';
+          break;
+        case '6':
+          tglLahirStr = '12 Apr 2026';
+          break;
+      }
+
+      String statusKey;
+      String highlightLabel;
+      String? referralLabel;
+      Color avatarColor;
+
+      switch (b.status) {
+        case StatusGizi.sangatPendek:
+          statusKey = 'danger';
+          highlightLabel = 'Sangat Pendek (${b.zScoreLabel})';
+          referralLabel = 'Rujukan Puskesmas & PMT';
+          avatarColor = AppColors.red;
+          break;
+        case StatusGizi.pendek:
+          statusKey = 'warning';
+          highlightLabel = 'Pendek (${b.zScoreLabel})';
+          referralLabel = 'Perlu Pemantauan & PMT';
+          avatarColor = AppColors.amber;
+          break;
+        case StatusGizi.normal:
+          statusKey = 'normal';
+          highlightLabel = 'Normal (${b.zScoreLabel})';
+          referralLabel = b.sudahSah ? 'Terverifikasi' : 'Pemantauan Rutin';
+          avatarColor = AppColors.green;
+          break;
+      }
+
+      final ibuStr = b.alamat != null && b.alamat!.isNotEmpty
+          ? '${b.namaIbu} · ${b.alamat}'
+          : b.namaIbu;
+
+      return BalitaMonitoringItem(
+        id: b.id,
+        nama: b.nama,
+        nik: b.nik,
+        usia: usiaStr,
+        tanggalLahir: tglLahirStr,
+        ibu: ibuStr,
+        tanggalUkur: b.tanggalUkur,
+        pbTb: b.pbTb,
+        bb: b.bb,
+        lila: b.lila,
+        statusKey: statusKey,
+        highlightLabel: highlightLabel,
+        referralLabel: referralLabel,
+        initial: b.nama.isNotEmpty ? b.nama[0].toUpperCase() : 'B',
+        avatarColor: avatarColor,
+        jenisKelamin: b.jenisKelamin == JenisKelamin.lakiLaki ? 'L' : 'P',
+      );
+    }).toList();
+  }
+
+  /// Verifikasi data balita oleh Bidan
+  Future<bool> verifikasiBalita({
+    required String balitaId,
+    required StatusGizi status,
+    required String catatan,
+    required Set<String> tindakLanjut,
+  }) async {
+    final index = _balitaList.indexWhere((x) => x.id == balitaId);
+    if (index == -1) return false;
+
+    final target = _balitaList[index];
+    final tindakLanjutStr = tindakLanjut.contains('rujukan') ? 'perlu' : 'tidak_perlu';
+
+    _balitaList[index] = target.copyWith(
+      status: status,
+      sudahSah: true,
+      catatanPenyuluhan: catatan,
+      tindakLanjut: tindakLanjutStr,
+    );
+
+    // Coba kirim ke backend Laravel jika online
+    if (AuthService.currentToken != null && target.pengukuranId != null) {
+      try {
+        final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi/${target.pengukuranId}');
+        await http.post(
+          url,
+          headers: ApiConfig.headers(token: AuthService.currentToken),
+          body: jsonEncode({
+            'status': 'terverifikasi',
+            'tindak_lanjut': tindakLanjutStr,
+            'catatan_penyuluhan': catatan,
+          }),
+        );
+      } catch (_) {
+        // Fallback aman: data lokal sudah terupdate
+      }
+    }
+
+    return true;
+  }
+
+  /// Ringkasan statistik untuk Dasbor Bidan
+  Map<String, dynamic> getSummaryMetrics() {
+    final total = _balitaList.length;
+    final normal = _balitaList.where((b) => b.status == StatusGizi.normal).length;
+    final pendek = _balitaList.where((b) => b.status == StatusGizi.pendek).length;
+    final sangatPendek = _balitaList.where((b) => b.status == StatusGizi.sangatPendek).length;
+    final menunggu = _balitaList.where((b) => !b.sudahSah).length;
+    final terverifikasi = _balitaList.where((b) => b.sudahSah).length;
+
+    final stuntingCount = pendek + sangatPendek;
+    final prevalensi = total > 0 ? ((stuntingCount / total) * 100).toStringAsFixed(1) : '0.0';
+
+    return {
+      'totalBalita': total,
+      'giziNormal': normal,
+      'pendek': pendek,
+      'sangatPendek': sangatPendek,
+      'stuntingCount': stuntingCount,
+      'prevalensi': prevalensi,
+      'menungguVerifikasi': menunggu,
+      'terverifikasi': terverifikasi,
+    };
+  }
+
+  /// Coba sinkronisasi data dari backend API Laravel
+  Future<void> syncWithBackend() async {
+    if (AuthService.currentToken == null) return;
+
+    try {
+      final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi');
+      final res = await http.get(
+        url,
+        headers: ApiConfig.headers(token: AuthService.currentToken),
+      );
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data['data'] is List) {
+          final List list = data['data'];
+          for (final item in list) {
+            final parsed = BalitaVerifikasi.fromJson(item);
+            final idx = _balitaList.indexWhere((b) => b.id == parsed.id);
+            if (idx != -1) {
+              _balitaList[idx] = parsed;
+            } else {
+              _balitaList.add(parsed);
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Offline fallback: tetap gunakan data riil SQL
+    }
+  }
+}

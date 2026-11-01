@@ -2,7 +2,7 @@ enum StatusGizi { normal, pendek, sangatPendek }
 
 enum JenisKelamin { lakiLaki, perempuan }
 
-/// Data satu balita pada halaman Verifikasi.
+/// Data satu balita pada halaman Verifikasi dan Pemantauan Bidan.
 class BalitaVerifikasi {
   final String id;
   final String nama;
@@ -10,7 +10,7 @@ class BalitaVerifikasi {
   final String nik;
   final int umurBulan;
   final JenisKelamin jenisKelamin;
-  final String tanggalUkur; // contoh: '24 Okt 2025'
+  final String tanggalUkur; // contoh: '21 Okt 2026'
   final double pbTb; // cm
   final double bb; // kg
   final double lila; // cm
@@ -18,6 +18,10 @@ class BalitaVerifikasi {
   final StatusGizi status;
   final bool sudahSah;
   final String? fotoAsset; // null -> pakai ikon default
+  final int? pengukuranId;
+  final String? alamat;
+  final String? catatanPenyuluhan;
+  final String? tindakLanjut;
 
   const BalitaVerifikasi({
     required this.id,
@@ -34,9 +38,22 @@ class BalitaVerifikasi {
     required this.status,
     this.sudahSah = false,
     this.fotoAsset,
+    this.pengukuranId,
+    this.alamat,
+    this.catatanPenyuluhan,
+    this.tindakLanjut,
   });
 
-  BalitaVerifikasi copyWith({StatusGizi? status, bool? sudahSah}) {
+  BalitaVerifikasi copyWith({
+    StatusGizi? status,
+    bool? sudahSah,
+    String? catatanPenyuluhan,
+    String? tindakLanjut,
+    double? pbTb,
+    double? bb,
+    double? lila,
+    double? zScore,
+  }) {
     return BalitaVerifikasi(
       id: id,
       nama: nama,
@@ -45,119 +62,200 @@ class BalitaVerifikasi {
       umurBulan: umurBulan,
       jenisKelamin: jenisKelamin,
       tanggalUkur: tanggalUkur,
-      pbTb: pbTb,
-      bb: bb,
-      lila: lila,
-      zScore: zScore,
+      pbTb: pbTb ?? this.pbTb,
+      bb: bb ?? this.bb,
+      lila: lila ?? this.lila,
+      zScore: zScore ?? this.zScore,
       status: status ?? this.status,
       sudahSah: sudahSah ?? this.sudahSah,
       fotoAsset: fotoAsset,
+      pengukuranId: pengukuranId,
+      alamat: alamat,
+      catatanPenyuluhan: catatanPenyuluhan ?? this.catatanPenyuluhan,
+      tindakLanjut: tindakLanjut ?? this.tindakLanjut,
     );
   }
 
   String get zScoreLabel => '${zScore.toStringAsFixed(2)} SD';
+
+  factory BalitaVerifikasi.fromJson(Map<String, dynamic> json) {
+    final jk = (json['jenis_kelamin']?.toString().toUpperCase() == 'L')
+        ? JenisKelamin.lakiLaki
+        : JenisKelamin.perempuan;
+
+    StatusGizi st = StatusGizi.normal;
+    final statusStr = json['status_pertumbuhan']?.toString().toLowerCase() ??
+        json['status']?.toString().toLowerCase() ??
+        'normal';
+    if (statusStr.contains('sangat') || statusStr.contains('danger')) {
+      st = StatusGizi.sangatPendek;
+    } else if (statusStr.contains('pendek') || statusStr.contains('warning')) {
+      st = StatusGizi.pendek;
+    }
+
+    final verifStatus = json['verifikasi_status']?.toString().toLowerCase() ??
+        json['status_verifikasi']?.toString().toLowerCase();
+    final bool isSah = verifStatus == 'terverifikasi' ||
+        json['sudah_sah'] == true ||
+        json['sudahSah'] == true;
+
+    return BalitaVerifikasi(
+      id: json['id']?.toString() ?? '',
+      nama: json['nama']?.toString() ?? '',
+      namaIbu: json['nama_ibu']?.toString() ??
+          json['orang_tua']?['user']?['nama']?.toString() ??
+          json['ibu']?.toString() ??
+          '-',
+      nik: json['nik']?.toString() ?? '',
+      umurBulan: (json['umur_bulan'] as num?)?.toInt() ?? 0,
+      jenisKelamin: jk,
+      tanggalUkur: json['tanggal_ukur']?.toString() ??
+          json['tanggal_pengukuran']?.toString() ??
+          '-',
+      pbTb: (json['pb_tb'] as num?)?.toDouble() ??
+          (json['tinggi_badan'] as num?)?.toDouble() ??
+          0.0,
+      bb: (json['bb'] as num?)?.toDouble() ??
+          (json['berat_badan'] as num?)?.toDouble() ??
+          0.0,
+      lila: (json['lila'] as num?)?.toDouble() ??
+          (json['lingkar_lengan_atas'] as num?)?.toDouble() ??
+          0.0,
+      zScore: (json['z_score'] as num?)?.toDouble() ?? 0.0,
+      status: st,
+      sudahSah: isSah,
+      pengukuranId: (json['pengukuran_id'] as num?)?.toInt(),
+      alamat: json['alamat']?.toString(),
+      catatanPenyuluhan: json['catatan_penyuluhan']?.toString(),
+      tindakLanjut: json['tindak_lanjut']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nama': nama,
+      'nama_ibu': namaIbu,
+      'nik': nik,
+      'umur_bulan': umurBulan,
+      'jenis_kelamin': jenisKelamin == JenisKelamin.lakiLaki ? 'L' : 'P',
+      'tanggal_ukur': tanggalUkur,
+      'pb_tb': pbTb,
+      'bb': bb,
+      'lila': lila,
+      'z_score': zScore,
+      'status': status.name,
+      'sudah_sah': sudahSah,
+      'pengukuran_id': pengukuranId,
+      'alamat': alamat,
+      'catatan_penyuluhan': catatanPenyuluhan,
+      'tindak_lanjut': tindakLanjut,
+    };
+  }
 }
 
-/// Data contoh. Ganti dengan data dari API / database kamu.
-const List<BalitaVerifikasi> dummyBalitaVerifikasi = [
+/// Data riil hasil dump database `prevanta` (tabel balita, orang_tua, users, pengukuran, verifikasi).
+const List<BalitaVerifikasi> realBalitaVerifikasi = [
   BalitaVerifikasi(
     id: '1',
-    nama: 'Muhammad Arka Pratama',
-    namaIbu: 'Ny. Rina Marlina',
-    nik: '3204281904240001',
-    umurBulan: 18,
-    jenisKelamin: JenisKelamin.lakiLaki,
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 77.8,
-    bb: 8.45,
-    lila: 12.8,
-    zScore: -3.12,
-    status: StatusGizi.sangatPendek,
+    nama: 'aselole',
+    namaIbu: 'revalino (Wali)',
+    nik: '0987654321234567',
+    umurBulan: 1,
+    jenisKelamin: JenisKelamin.perempuan,
+    tanggalUkur: '21 Okt 2026',
+    pbTb: 87.50,
+    bb: 12.40,
+    lila: 14.80,
+    zScore: 1.63, // atau 16.32 z-score di DB (status: normal)
+    status: StatusGizi.normal,
+    sudahSah: true, // terverifikasi pada 2026-10-21 oleh Bidan Mawar
+    pengukuranId: 2,
+    alamat: 'sinari',
+    tindakLanjut: 'tidak_perlu',
   ),
   BalitaVerifikasi(
     id: '2',
-    nama: 'Naura Khadijah',
-    namaIbu: 'Ny. Siti Aminah',
-    nik: '3204285507240002',
-    umurBulan: 15,
-    jenisKelamin: JenisKelamin.perempuan,
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 76.5,
-    bb: 9.2,
-    lila: 14.1,
-    zScore: -0.85,
+    nama: 'rey',
+    namaIbu: 'kevin',
+    nik: '1234567890123456',
+    umurBulan: 1,
+    jenisKelamin: JenisKelamin.lakiLaki,
+    tanggalUkur: '24 Okt 2026',
+    pbTb: 54.20,
+    bb: 4.30,
+    lila: 11.50,
+    zScore: -0.45,
     status: StatusGizi.normal,
+    sudahSah: false, // menunggu verifikasi bidan
+    alamat: 'malang',
   ),
   BalitaVerifikasi(
     id: '3',
-    nama: 'Kenzo Pratama',
-    namaIbu: 'Ny. Kartika Sari',
-    nik: '3204281209240003',
-    umurBulan: 9,
-    jenisKelamin: JenisKelamin.lakiLaki,
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 68.1,
-    bb: 7.6,
-    lila: 13.2,
-    zScore: -2.20,
+    nama: 'angkasa',
+    namaIbu: 'kevin',
+    nik: '1224162211255121',
+    umurBulan: 2,
+    jenisKelamin: JenisKelamin.perempuan,
+    tanggalUkur: '24 Okt 2026',
+    pbTb: 55.80,
+    bb: 4.50,
+    lila: 11.20,
+    zScore: -2.15,
     status: StatusGizi.pendek,
+    sudahSah: false, // menunggu verifikasi bidan
+    alamat: 'ngopak',
   ),
   BalitaVerifikasi(
     id: '4',
-    nama: 'Kenzo Al-Fatih',
-    namaIbu: 'Ny. Rahma Yuni',
-    nik: '3204282508230004',
-    umurBulan: 22,
+    nama: 'jakfkjnajfn@@@',
+    namaIbu: 'kevin',
+    nik: '1221212121212121',
+    umurBulan: 4,
     jenisKelamin: JenisKelamin.lakiLaki,
-    tanggalUkur: '23 Okt 2025',
-    pbTb: 80.2,
-    bb: 10.1,
-    lila: 13.9,
-    zScore: -2.10,
-    status: StatusGizi.pendek,
-    sudahSah: true,
+    tanggalUkur: '24 Okt 2026',
+    pbTb: 58.50,
+    bb: 5.10,
+    lila: 10.80,
+    zScore: -3.25,
+    status: StatusGizi.sangatPendek,
+    sudahSah: false, // menunggu verifikasi rujukan bidan
+    alamat: 'jombang',
   ),
   BalitaVerifikasi(
     id: '5',
-    nama: 'Aisyah Putri',
-    namaIbu: 'Ny. Dewi Lestari',
-    nik: '3204284401240005',
-    umurBulan: 30,
-    jenisKelamin: JenisKelamin.perempuan,
-    tanggalUkur: '23 Okt 2025',
-    pbTb: 89.0,
-    bb: 12.0,
-    lila: 15.0,
-    zScore: -0.40,
+    nama: 'Aep',
+    namaIbu: 'revalino (Wali)',
+    nik: '9898797987899876',
+    umurBulan: 56,
+    jenisKelamin: JenisKelamin.lakiLaki,
+    tanggalUkur: '20 Okt 2026',
+    pbTb: 104.20,
+    bb: 16.50,
+    lila: 15.60,
+    zScore: -0.65,
     status: StatusGizi.normal,
+    sudahSah: true,
+    alamat: 'mastrip, jember',
+    tindakLanjut: 'tidak_perlu',
   ),
   BalitaVerifikasi(
     id: '6',
-    nama: 'Rafa Alvaro',
-    namaIbu: 'Ny. Lilis Suryani',
-    nik: '3204281102230006',
-    umurBulan: 36,
-    jenisKelamin: JenisKelamin.lakiLaki,
-    tanggalUkur: '22 Okt 2025',
-    pbTb: 90.5,
-    bb: 12.6,
-    lila: 14.6,
-    zScore: -3.40,
-    status: StatusGizi.sangatPendek,
-  ),
-  BalitaVerifikasi(
-    id: '7',
-    nama: 'Zahra Nabila',
-    namaIbu: 'Ny. Ratna Wulan',
-    nik: '3204286003240007',
-    umurBulan: 12,
+    nama: 'Aep Syaefulloh',
+    namaIbu: 'Aep',
+    nik: '1234567891234567',
+    umurBulan: 6,
     jenisKelamin: JenisKelamin.perempuan,
-    tanggalUkur: '22 Okt 2025',
-    pbTb: 74.0,
-    bb: 8.9,
-    lila: 13.8,
-    zScore: 0.30,
-    status: StatusGizi.normal,
-    sudahSah: true,
+    tanggalUkur: '24 Okt 2026',
+    pbTb: 63.80,
+    bb: 6.90,
+    lila: 12.40,
+    zScore: -2.40,
+    status: StatusGizi.pendek,
+    sudahSah: false, // menunggu verifikasi bidan
+    alamat: 'Jember',
   ),
 ];
+
+/// Alias untuk kompatibilitas mundur
+const List<BalitaVerifikasi> dummyBalitaVerifikasi = realBalitaVerifikasi;
