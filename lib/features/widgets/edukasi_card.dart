@@ -13,10 +13,19 @@ class EdukasiCard extends StatelessWidget {
     this.onTap,
   });
 
+  void _showDetail(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _EdukasiDetailSheet(article: article),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: onTap ?? () => _showDetail(context),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -140,47 +149,28 @@ class EdukasiCard extends StatelessWidget {
                         ],
                       ),
 
-                      // Waktu Baca & Tombol Baca
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.access_time_rounded,
-                                size: 11,
-                                color: Color(0xFF94A3B8),
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                article.readTime,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Color(0xFF94A3B8),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Row(
-                            children: [
-                              Text(
-                                'Baca',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: Color(0xFFE11D48),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(width: 1),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 11,
+                      // Tombol Baca
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Text(
+                              'Baca',
+                              style: TextStyle(
+                                fontSize: 10.5,
                                 color: Color(0xFFE11D48),
+                                fontWeight: FontWeight.bold,
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                            SizedBox(width: 1),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 11,
+                              color: Color(0xFFE11D48),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -189,6 +179,183 @@ class EdukasiCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet detail artikel edukasi
+class _EdukasiDetailSheet extends StatelessWidget {
+  final ArticleModel article;
+
+  const _EdukasiDetailSheet({required this.article});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return Container(
+      height: screenHeight * 0.88,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+
+          // Konten scrollable
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Gambar hero
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(24),
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Image.network(
+                            article.imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: const Color(0xFFF1F5F9),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.image_not_supported_rounded,
+                                  color: Color(0xFFCBD5E1),
+                                  size: 40,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Gradient overlay bawah
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: 60,
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Colors.white, Colors.transparent],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Tombol tutup
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.4),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Body konten
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Tag badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: article.tagColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: article.tagColor.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            article.tag,
+                            style: TextStyle(
+                              color: article.tagColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Judul
+                        Text(
+                          article.title,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E293B),
+                            height: 1.3,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Divider tipis
+                        Container(
+                          height: 1,
+                          color: const Color(0xFFF1F5F9),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Isi konten
+                        Text(
+                          article.konten,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            color: Color(0xFF334155),
+                            height: 1.75,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

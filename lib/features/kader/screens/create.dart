@@ -1,5 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
 class TambahBalitaScreen extends StatefulWidget {
   const TambahBalitaScreen({super.key});
@@ -9,7 +17,6 @@ class TambahBalitaScreen extends StatefulWidget {
 }
 
 class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
-
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _nikController = TextEditingController();
@@ -17,42 +24,23 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
   final _ortuSearchController = TextEditingController();
   final _tanggalLahirController = TextEditingController();
 
-  String? _selectedGender; 
+  String? _selectedGender;
   DateTime? _selectedDate;
   bool _sameAddress = false;
 
   Map<String, String>? _selectedOrtu;
   bool _showOrtuDropdown = false;
 
-  // Data dummy ortu
-  final List<Map<String, String>> _dummyOrtuList = [
-    {
-      'id': '1',
-      'nama': 'Ny. Siti Aminah',
-      'alamat': 'RT 04 / RW 02 Dusun Melati, Desa Sukamaju',
-      'telepon': '0812-8899-2311',
-    },
-    {
-      'id': '2',
-      'nama': 'Ny. Dewi Lestari',
-      'alamat': 'RT 01 / RW 03 Dusun Anggrek, Desa Sukamaju',
-      'telepon': '0856-1234-5678',
-    },
-    {
-      'id': '3',
-      'nama': 'Tn. Ahmad Naufal',
-      'alamat': 'RT 02 / RW 01 Dusun Mawar, Desa Sukamaju',
-      'telepon': '0878-9012-3456',
-    },
-  ];
-
+  // List orang tua dari API
+  List<Map<String, String>> _ortuList = [];
   List<Map<String, String>> _filteredOrtuList = [];
+  bool _isLoadingOrtu = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    _filteredOrtuList = _dummyOrtuList;
-
+    _loadOrtuList();
     _ortuSearchController.addListener(_filterOrtu);
     _nikController.addListener(() => setState(() {}));
   }
@@ -67,12 +55,48 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     super.dispose();
   }
 
+  /// Ambil daftar orang tua dari API.
+  Future<void> _loadOrtuList() async {
+    setState(() => _isLoadingOrtu = true);
+    try {
+      final token = AuthService.currentToken;
+      final response = await http.get(
+        Uri.parse(ApiConfig.orangTua),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final List<dynamic> data = body['data'] ?? [];
+        setState(() {
+          _ortuList = data
+              .map<Map<String, String>>(
+                (e) => {
+                  'id': e['id'].toString(),
+                  'nama': e['nama']?.toString() ?? '',
+                  'nik': e['nik']?.toString() ?? '',
+                  'hubungan': e['hubungan_dengan_balita']?.toString() ?? '',
+                  'no_hp': e['no_hp']?.toString() ?? '',
+                },
+              )
+              .toList();
+          _filteredOrtuList = _ortuList;
+        });
+      }
+    } catch (_) {
+      // Gagal load ortu — biarkan list kosong, user bisa retry
+    } finally {
+      if (mounted) setState(() => _isLoadingOrtu = false);
+    }
+  }
 
-  /// Filter daftar orang tua
+  /// Filter daftar orang tua berdasarkan query.
   void _filterOrtu() {
     final query = _ortuSearchController.text.toLowerCase();
     setState(() {
-      _filteredOrtuList = _dummyOrtuList
+      _filteredOrtuList = _ortuList
           .where((o) => o['nama']!.toLowerCase().contains(query))
           .toList();
     });
@@ -84,11 +108,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       _selectedOrtu = ortu;
       _showOrtuDropdown = false;
       _ortuSearchController.clear();
-
-  
-      if (_sameAddress) {
-        _alamatController.text = ortu['alamat'] ?? '';
-      }
     });
   }
 
@@ -106,7 +125,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate ?? now,
-      firstDate: DateTime(now.year - 6), //max umur 5 tahun
+      firstDate: DateTime(now.year - 6),
       lastDate: now,
       helpText: 'Pilih Tanggal Lahir',
       cancelText: 'Batal',
@@ -115,7 +134,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: const Color(0xFF8B1A1A),
+                  primary: AppColors.primaryDark,
                 ),
           ),
           child: child!,
@@ -157,203 +176,257 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     return 'Di atas usia balita';
   }
 
-  /// Handler tombol Simpan
-  void _handleSubmit() {
-    if (_formKey.currentState!.validate()) {
-      // Validasi tambahan: orang tua harus dipilih
-      if (_selectedOrtu == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Silakan pilih orang tua terlebih dahulu'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
+  /// Handler tombol Simpan — POST ke API.
+  Future<void> _handleSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
 
-      // Validasi tambahan: jenis kelamin harus dipilih
-      if (_selectedGender == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Silakan pilih jenis kelamin'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      // Tampilan yang muncul kalau berhasil submit
+    if (_selectedOrtu == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Data balita berhasil disimpan! (demo)'),
-          backgroundColor: Color(0xFF0D7A5F),
+          content: Text('Silakan pilih orang tua terlebih dahulu'),
+          backgroundColor: AppColors.red,
         ),
       );
+      return;
+    }
 
-      Navigator.pop(context);
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Silakan pilih jenis kelamin'),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      final token = AuthService.currentToken;
+      final tanggalLahir =
+          '${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}';
+
+      final response = await http.post(
+        Uri.parse(ApiConfig.balita),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'orang_tua_id': _selectedOrtu!['id'],
+          'nama': _namaController.text.trim(),
+          'nik': _nikController.text.trim(),
+          'tanggal_lahir': tanggalLahir,
+          'jenis_kelamin': _selectedGender,
+          'alamat': _alamatController.text.trim(),
+        }),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data balita berhasil disimpan!'),
+            backgroundColor: AppColors.green,
+          ),
+        );
+        Navigator.pop(context, true);
+      } else if (response.statusCode == 422) {
+        final body = jsonDecode(response.body);
+        final errors = body['errors'] as Map<String, dynamic>?;
+        final firstError = errors?.values.first is List
+            ? (errors!.values.first as List).first.toString()
+            : body['message']?.toString() ?? 'Validasi gagal';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(firstError), backgroundColor: AppColors.red),
+        );
+      } else {
+        final body = jsonDecode(response.body);
+        final msg = body['message']?.toString() ?? 'Gagal menyimpan data';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: AppColors.red),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal terhubung ke server'),
+            backgroundColor: AppColors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
-
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Daftar Balita'),
-        actions: [
-    
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0D7A5F).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.local_hospital, size: 12, color: Color(0xFF0D7A5F)),
-                SizedBox(width: 4),
-                Text(
-                  'Posyandu Ajung ',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF0D7A5F),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header Konsisten Kader (Tetap Diam di Atas)
+            const KaderHeader(horizontalPadding: 16),
 
-      // --- Body ---
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // HEADER FORMULIR
-              _buildFormHeader(),
-              const SizedBox(height: 20),
-
-              // NAMA BALITA
-              _buildSectionCard(
-                children: [
-                  _buildFieldLabel('NAMA LENGKAP BALITA', isRequired: true),
-                  const SizedBox(height: 4),
-                  _buildFieldHintTop('Sesuai Dokumen Resmi'),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _namaController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      hintText: 'Contoh: Muhammad Rayyan Al-Ghifari',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Nama balita wajib diisi';
-                      }
-                      if (value.trim().length < 3) {
-                        return 'Nama minimal 3 karakter';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 6),
-                  _buildHintRow(
-                    'Nama sesuai dengan akta kelahiran atau KK.',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-             // field nik
-              _buildSectionCard(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Scrollable Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildFieldLabel('NIK BALITA', isRequired: true),
-                      Text(
-                        '${_nikController.text.length}/16 digit',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade500,
+                      // Tombol Kembali (Bisa Ikut Terdorong Scroll)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 13,
+                                  color: AppColors.textDark,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Kembali',
+                                  style: AppTextStyles.captionSemiBold.copyWith(
+                                    color: AppColors.textDark,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _nikController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 16,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
-                    decoration: const InputDecoration(
-                      hintText: 'Masukkan 16 digit NIK balita',
-                      counterText: '', // Sembunyikan counter bawaan
-                      prefixIcon: Icon(Icons.credit_card_outlined),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'NIK wajib diisi';
-                      }
-                      if (value.length != 16) {
-                        return 'NIK harus 16 digit';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 6),
-                  _buildHintRow(
-                    'Bila belum memiliki NIK, gunakan NIK Kepala Keluarga sementara.',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                      const SizedBox(height: 12),
 
-              // field memilih orang tua
-              _buildSectionCard(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildFieldLabel('PILIH ORANG TUA', isRequired: true),
-                      GestureDetector(
-                        onTap: () {
-                          // TODO: Navigasi ke halaman daftarkan orang tua baru
-                        },
-                        child: const Row(
-                          children: [
-                            Icon(Icons.person_add_alt_1,
-                                size: 14, color: Color(0xFF8B1A1A)),
-                            SizedBox(width: 4),
-                            Text(
-                              'Daftarkan Baru',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF8B1A1A),
-                                fontWeight: FontWeight.w600,
+                      // HEADER FORMULIR
+                      _buildFormHeader(),
+                      const SizedBox(height: 20),
+
+                      // NAMA BALITA
+                      _buildSectionCard(
+                        children: [
+                          _buildFieldLabel(
+                            'Nama Lengkap Balita',
+                            isRequired: true,
+                            trailing: _buildFieldHintTop('Sesuai Dokumen Resmi'),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _namaController,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(
+                              hintText: 'Contoh: Muhammad Rayyan Al-Ghifari',
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Nama balita wajib diisi';
+                              }
+                              if (value.trim().length < 3) {
+                                return 'Nama minimal 3 karakter';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          _buildHintRow(
+                            'Nama sesuai dengan akta kelahiran atau KK.',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // NIK BALITA
+                      _buildSectionCard(
+                        children: [
+                          _buildFieldLabel(
+                            'NIK Balita',
+                            isRequired: true,
+                            trailing: Text(
+                              '${_nikController.text.length}/16 digit',
+                              style: AppTextStyles.captionRegular.copyWith(
+                                color: AppColors.textMuted,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _nikController,
+                            keyboardType: TextInputType.number,
+                            maxLength: 16,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            decoration: const InputDecoration(
+                              hintText: 'Masukkan 16 digit NIK balita',
+                              counterText: '',
+                              prefixIcon: Icon(Icons.credit_card_outlined),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'NIK wajib diisi';
+                              }
+                              if (value.length != 16) {
+                                return 'NIK harus 16 digit';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          _buildHintRow(
+                            'Bila belum memiliki NIK, gunakan NIK Kepala Keluarga sementara.',
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
+                      const SizedBox(height: 12),
+
+                      // PILIH ORANG TUA
+                      _buildSectionCard(
+                        children: [
+                          _buildFieldLabel(
+                            'Pilih Orang Tua',
+                            isRequired: true,
+                            trailing: GestureDetector(
+                              onTap: () {
+                                // TODO: Navigasi ke halaman daftarkan orang tua baru
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.person_add_alt_1,
+                                      size: 14, color: AppColors.primaryDark),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Daftarkan Baru',
+                                    style: AppTextStyles.captionSemiBold.copyWith(
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
 
                   // Search Box
                   if (_selectedOrtu == null) ...[
@@ -361,7 +434,17 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                       controller: _ortuSearchController,
                       decoration: InputDecoration(
                         hintText: 'Cari nama orang tua...',
-                        prefixIcon: const Icon(Icons.search),
+                        prefixIcon: _isLoadingOrtu
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                ),
+                              )
+                            : const Icon(Icons.search),
                         suffixIcon: _ortuSearchController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.close, size: 18),
@@ -384,41 +467,48 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE8E8E8)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: _filteredOrtuList.isEmpty
-                            ? const Padding(
-                                padding: EdgeInsets.all(16),
+                            ? Padding(
+                                padding: const EdgeInsets.all(16),
                                 child: Text(
-                                  'Tidak ditemukan',
-                                  style: TextStyle(color: Colors.grey),
+                                  _isLoadingOrtu
+                                      ? 'Memuat daftar orang tua...'
+                                      : 'Tidak ditemukan',
+                                  style: AppTextStyles.captionRegular.copyWith(
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
                               )
                             : ListView.separated(
                                 shrinkWrap: true,
                                 itemCount: _filteredOrtuList.length,
-                                separatorBuilder: (_, _) =>
-                                    const Divider(height: 1),
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1, color: AppColors.borderSoft),
                                 itemBuilder: (context, index) {
                                   final ortu = _filteredOrtuList[index];
                                   return ListTile(
                                     leading: CircleAvatar(
-                                      backgroundColor: const Color(0xFF8B1A1A)
-                                          .withValues(alpha: 0.1),
+                                      backgroundColor: AppColors.primaryLight,
                                       child: Text(
                                         ortu['nama']![0].toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Color(0xFF8B1A1A),
+                                        style: TextStyle(
+                                          color: AppColors.primaryDark,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
                                     title: Text(
                                       ortu['nama']!,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppTextStyles.bodyMedium,
                                     ),
+                                    subtitle: ortu['hubungan']!.isNotEmpty
+                                        ? Text(
+                                            ortu['hubungan']!,
+                                            style: AppTextStyles.captionRegular,
+                                          )
+                                        : null,
                                     onTap: () => _selectOrtu(ortu),
                                   );
                                 },
@@ -432,10 +522,14 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-             // field tanggal lahir dan usia
+              // TANGGAL LAHIR
               _buildSectionCard(
                 children: [
-                  _buildFieldLabel('TANGGAL LAHIR', isRequired: true),
+                  _buildFieldLabel(
+                    'Tanggal Lahir',
+                    isRequired: true,
+                    isRequiredText: 'Wajib diisi',
+                  ),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _tanggalLahirController,
@@ -462,34 +556,29 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE8E8E8)),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'KALKULATOR USIA POSYANDU',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF555555),
-                            letterSpacing: 0.5,
+                        Text(
+                          'Kalkulator Usia Posyandu',
+                          style: AppTextStyles.captionSemiBold.copyWith(
+                            color: AppColors.textDark,
+                            fontSize: 12,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             const Icon(Icons.cake_outlined,
-                                size: 16, color: Color(0xFF8B1A1A)),
+                                size: 16, color: AppColors.primaryDark),
                             const SizedBox(width: 6),
                             Text(
                               'Usia: ${_hitungUsia()}',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: AppTextStyles.bodySemiBold,
                             ),
                             const Spacer(),
                             if (_selectedDate != null)
@@ -499,16 +588,14 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color:
-                                      const Color(0xFF8B1A1A).withValues(alpha: 0.1),
+                                  color: AppColors.primaryLight,
                                   borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.borderSoft),
                                 ),
                                 child: Text(
                                   _kategoriaUsia(),
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF8B1A1A),
-                                    fontWeight: FontWeight.w600,
+                                  style: AppTextStyles.badge.copyWith(
+                                    color: AppColors.primaryDark,
                                   ),
                                 ),
                               ),
@@ -525,14 +612,17 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // field jenis kelamin
+              // JENIS KELAMIN
               _buildSectionCard(
                 children: [
-                  _buildFieldLabel('JENIS KELAMIN', isRequired: true),
+                  _buildFieldLabel(
+                    'Jenis Kelamin',
+                    isRequired: true,
+                    isRequiredText: 'Wajib diisi',
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      // Laki-laki
                       Expanded(
                         child: _GenderButton(
                           icon: Icons.male_rounded,
@@ -543,7 +633,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      // Perempuan
                       Expanded(
                         child: _GenderButton(
                           icon: Icons.female_rounded,
@@ -559,55 +648,44 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               ),
               const SizedBox(height: 12),
 
-              // field alamat domisili
+              // ALAMAT DOMISILI
               _buildSectionCard(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildFieldLabel('ALAMAT DOMISILI', isRequired: true),
-                      // Checkbox sama dengan orang tua
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _sameAddress = !_sameAddress;
-                            if (_sameAddress && _selectedOrtu != null) {
-                              _alamatController.text =
-                                  _selectedOrtu!['alamat'] ?? '';
-                            }
-                          });
-                        },
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: Checkbox(
-                                value: _sameAddress,
-                                onChanged: (val) {
-                                  setState(() {
-                                    _sameAddress = val ?? false;
-                                    if (_sameAddress &&
-                                        _selectedOrtu != null) {
-                                      _alamatController.text =
-                                          _selectedOrtu!['alamat'] ?? '';
-                                    }
-                                  });
-                                },
-                                activeColor: const Color(0xFF8B1A1A),
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                              ),
+                  _buildFieldLabel(
+                    'Alamat Domisili',
+                    isRequired: true,
+                    trailing: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _sameAddress = !_sameAddress;
+                        });
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: Checkbox(
+                              value: _sameAddress,
+                              onChanged: (val) {
+                                setState(() {
+                                  _sameAddress = val ?? false;
+                                });
+                              },
+                              activeColor: AppColors.primaryDark,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
                             ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'Sama Orang Tua',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Sama Orang Tua',
+                            style: AppTextStyles.captionMedium,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
@@ -633,24 +711,52 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
 
               const SizedBox(height: 24),
 
-              // Button
+              // TOMBOL AKSI
               Row(
                 children: [
-                  // Batal
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Batal'),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.border),
+                        foregroundColor: AppColors.textBody,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed:
+                          _isSubmitting ? null : () => Navigator.pop(context),
+                      child: Text('Batal', style: AppTextStyles.button.copyWith(color: AppColors.textBody)),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  // Simpan
                   Expanded(
                     flex: 2,
                     child: ElevatedButton.icon(
-                      onPressed: _handleSubmit,
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: const Text('Simpan Balita'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryDark,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: _isSubmitting ? null : _handleSubmit,
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.check_circle_outline, size: 18),
+                      label: Text(
+                        _isSubmitting ? 'Menyimpan...' : 'Simpan Balita',
+                        style: AppTextStyles.button,
+                      ),
                     ),
                   ),
                 ],
@@ -659,10 +765,14 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ],
+),
+),
+);
+}
 
-  // Helper widget
+  // ── Helper Widgets ──────────────────────────────────────────────────────────
 
   /// Header formulir dengan ikon dan deskripsi.
   Widget _buildFormHeader() {
@@ -671,7 +781,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF0E8E8)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -679,35 +789,29 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFF8B1A1A).withValues(alpha: 0.1),
+            decoration: const BoxDecoration(
+              color: AppColors.primaryLight,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.child_care,
-              color: Color(0xFF8B1A1A),
+              color: AppColors.primaryDark,
               size: 22,
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Formulir Balita Baru',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1A2E),
-                  ),
+                  style: AppTextStyles.h3,
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Lengkapi identitas anak akurat untuk integrasi KMS digital dan pemantauan gizi Posyandu.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF777777),
+                  style: AppTextStyles.captionRegular.copyWith(
                     height: 1.4,
                   ),
                 ),
@@ -726,7 +830,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF0EDED)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -735,26 +839,44 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     );
   }
 
-  /// Label field dengan tanda wajib (*).
-  Widget _buildFieldLabel(String text, {bool isRequired = false}) {
+  /// Label field elegan konsisten dengan halaman jadwal.
+  Widget _buildFieldLabel(
+    String text, {
+    bool isRequired = false,
+    String? isRequiredText,
+    Widget? trailing,
+  }) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF444444),
-            letterSpacing: 0.8,
+        RichText(
+          text: TextSpan(
+            style: AppTextStyles.h3.copyWith(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textDark,
+            ),
+            children: [
+              TextSpan(text: text),
+              if (isRequired)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(
+                    color: AppColors.primaryDark,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+            ],
           ),
         ),
-        if (isRequired)
-          const Text(
-            ' *',
-            style: TextStyle(
+        if (trailing != null)
+          trailing
+        else if (isRequiredText != null)
+          Text(
+            isRequiredText,
+            style: AppTextStyles.captionSemiBold.copyWith(
+              color: AppColors.primaryDark,
               fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF8B1A1A),
             ),
           ),
       ],
@@ -767,9 +889,8 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       alignment: Alignment.centerRight,
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 11,
-          color: Colors.grey.shade500,
+        style: AppTextStyles.captionRegular.copyWith(
+          color: AppColors.textMuted,
           fontStyle: FontStyle.italic,
         ),
       ),
@@ -781,14 +902,13 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.help_outline, size: 13, color: Colors.grey.shade400),
+        const Icon(Icons.help_outline, size: 13, color: AppColors.textMuted),
         const SizedBox(width: 5),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey.shade500,
+            style: AppTextStyles.captionRegular.copyWith(
+              color: AppColors.textMuted,
               height: 1.3,
             ),
           ),
@@ -802,9 +922,9 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF6F3),
+        color: AppColors.primaryLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE8DDD8)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
@@ -813,8 +933,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               // Avatar
               CircleAvatar(
                 radius: 22,
-                backgroundColor:
-                    const Color(0xFF8B1A1A).withValues(alpha: 0.12),
+                backgroundColor: AppColors.primaryTint,
                 child: Text(
                   _selectedOrtu!['nama']![0].toUpperCase() +
                       (_selectedOrtu!['nama']!.split(' ').length > 1
@@ -822,14 +941,14 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                               .toUpperCase()
                           : ''),
                   style: const TextStyle(
-                    color: Color(0xFF8B1A1A),
+                    color: AppColors.primaryDark,
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              // Info
+              // Info nama + badge
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -839,10 +958,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                         Flexible(
                           child: Text(
                             _selectedOrtu!['nama']!,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
+                            style: AppTextStyles.bodySemiBold,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -852,21 +968,21 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0D7A5F).withValues(alpha: 0.1),
+                            color: AppColors.greenTint,
                             borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.greenBorder),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check_circle,
-                                  size: 11, color: Color(0xFF0D7A5F)),
-                              SizedBox(width: 3),
+                              const Icon(Icons.check_circle,
+                                  size: 11, color: AppColors.greenDark),
+                              const SizedBox(width: 3),
                               Text(
                                 'Terpilih',
-                                style: TextStyle(
+                                style: AppTextStyles.badge.copyWith(
                                   fontSize: 10,
-                                  color: Color(0xFF0D7A5F),
-                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.greenDark,
                                 ),
                               ),
                             ],
@@ -874,6 +990,13 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                         ),
                       ],
                     ),
+                    if ((_selectedOrtu!['hubungan'] ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        _selectedOrtu!['hubungan']!,
+                        style: AppTextStyles.captionRegular,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -881,38 +1004,46 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               TextButton.icon(
                 onPressed: _resetOrtu,
                 icon: const Icon(Icons.swap_horiz, size: 14),
-                label: const Text('Ganti', style: TextStyle(fontSize: 12)),
+                label: Text(
+                  'Ganti',
+                  style: AppTextStyles.captionSemiBold.copyWith(
+                    color: AppColors.primaryDark,
+                  ),
+                ),
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF8B1A1A),
+                  foregroundColor: AppColors.primaryDark,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          // Alamat & Telepon
-          Row(
-            children: [
-              Icon(Icons.location_on_outlined,
-                  size: 13, color: Colors.grey.shade500),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  _selectedOrtu!['alamat'] ?? '-',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          // NIK
+          if ((_selectedOrtu!['nik'] ?? '').isNotEmpty)
+            Row(
+              children: [
+                const Icon(Icons.credit_card_outlined,
+                    size: 13, color: AppColors.textMuted),
+                const SizedBox(width: 4),
+                Text(
+                  'NIK: ${_selectedOrtu!['nik']}',
+                  style: AppTextStyles.captionRegular,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
+              ],
+            ),
+          if ((_selectedOrtu!['nik'] ?? '').isNotEmpty)
+            const SizedBox(height: 4),
+          // No HP
           Row(
             children: [
-              Icon(Icons.phone_outlined,
-                  size: 13, color: Colors.grey.shade500),
+              const Icon(Icons.phone_outlined,
+                  size: 13, color: AppColors.textMuted),
               const SizedBox(width: 4),
               Text(
-                _selectedOrtu!['telepon'] ?? '-',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                (_selectedOrtu!['no_hp'] ?? '').isNotEmpty
+                    ? _selectedOrtu!['no_hp']!
+                    : '-',
+                style: AppTextStyles.captionRegular,
               ),
             ],
           ),
@@ -947,14 +1078,12 @@ class _GenderButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF8B1A1A)
-              : Colors.white,
+          color: isSelected ? AppColors.primaryDark : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF8B1A1A)
-                : const Color(0xFFDDDDDD),
+                ? AppColors.primaryDark
+                : AppColors.border,
           ),
         ),
         child: Row(
@@ -963,15 +1092,14 @@ class _GenderButton extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: isSelected ? Colors.white : const Color(0xFF777777),
+              color: isSelected ? Colors.white : AppColors.textBody,
             ),
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF777777),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: isSelected ? Colors.white : AppColors.textBody,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ],

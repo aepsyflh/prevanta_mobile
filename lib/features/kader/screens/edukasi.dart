@@ -3,6 +3,7 @@ import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
+import 'package:prevanta_mobile/features/kader/service/edukasi_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/widgets/edukasi_section.dart';
@@ -17,77 +18,31 @@ class KaderEdukasiPage extends StatefulWidget {
 class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
   int _currentNavIndex = 3; // Tab Edukasi aktif
 
-  static const List<String> _categories = [
-    'Semua Topik',
-    'Gizi & MP-ASI',
-    'Imunisasi & Vaksin',
-    'Stimulasi Balita',
-    'Sanitasi & Higienitas',
-    'Pola Istirahat',
-  ];
+  final EdukasiService _edukasiService = EdukasiService();
+  List<String> _categories = const ['Semua Topik'];
+  List<ArticleModel> _articles = [];
+  bool _isLoading = true;
 
-  static const List<ArticleModel> _articles = [
-    ArticleModel(
-      id: '1',
-      tag: 'Imunisasi & Vaksin',
-      tagColor: Color(0xFFE11D48),
-      title: 'Pentingnya Imunisasi untuk Anak',
-      description: 'Melindungi anak dari penyakit infeksi berbahaya dan...',
-      readTime: '2 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500',
-    ),
-    ArticleModel(
-      id: '2',
-      tag: 'Gizi & MP-ASI',
-      tagColor: Color(0xFFD97706),
-      title: 'Pentingnya Gizi Seimbang & Protein untuk Balita',
-      description: 'Asupan makanan bernutrisi tinggi mendukung laju...',
-      readTime: '4 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500',
-    ),
-    ArticleModel(
-      id: '3',
-      tag: 'Stimulasi Balita',
-      tagColor: Color(0xFF0D9488),
-      title: 'Stimulasi Tumbuh Kembang Sesuai Usia',
-      description: 'Mengasah perkembangan motorik halus, kemampuan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?w=500',
-    ),
-    ArticleModel(
-      id: '4',
-      tag: 'Pola Istirahat',
-      tagColor: Color(0xFF6366F1),
-      title: 'Pentingnya Tidur yang Cukup bagi Balita',
-      description: 'Memicu hormon pertumbuhan (HGH) untuk regenerasi dan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1519689680058-324335c77eba?w=500',
-    ),
-    ArticleModel(
-      id: '5',
-      tag: 'Sanitasi & Higienitas',
-      tagColor: Color(0xFF059669),
-      title: 'Menjaga Kebersihan untuk Cegah Diare',
-      description: 'Praktik cuci tangan & higienitas peralatan efektif...',
-      readTime: '2 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500',
-    ),
-    ArticleModel(
-      id: '6',
-      tag: 'Gizi & MP-ASI',
-      tagColor: Color(0xFFEA580C),
-      title: 'Mengatasi Gerakan Tutup Mulut (GTM)',
-      description: 'Kenali sinyal lapar dan ciptakan suasana makan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1596464716127-f2a82984de30?w=500',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadEdukasi();
+  }
+
+  /// Mengambil data kategori dan artikel edukasi dari API
+  Future<void> _loadEdukasi() async {
+    setState(() => _isLoading = true);
+    final result = await _edukasiService.getEdukasi();
+    if (!mounted) return;
+
+    setState(() {
+      if (result.success) {
+        _categories = result.categories;
+        _articles = result.articles;
+      }
+      _isLoading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,34 +57,49 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
             // Kader Header
             KaderHeader(horizontalPadding: horizontalPadding),
 
-            // Konten Scrollable
+            // Konten Scrollable dengan Pull to Refresh
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: horizontalPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 20),
+              child: RefreshIndicator(
+                onRefresh: _loadEdukasi,
+                color: AppColors.primaryDark,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Padding(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 20),
 
-                      // Title Section
-                      _buildTitleSection(),
-                      const SizedBox(height: 16),
+                        // Title Section
+                        _buildTitleSection(),
+                        const SizedBox(height: 16),
 
-                      // Button Input Materi (Hanya Button)
-                      _buildInputMateriButton(),
-                      const SizedBox(height: 20),
+                        // Button Input Materi (Hanya Button)
+                        _buildInputMateriButton(),
+                        const SizedBox(height: 20),
 
-                      // Shared EdukasiSection
-                      const EdukasiSection(
-                        articles: _articles,
-                        categories: _categories,
-                      ),
+                        // State Loading / Konten EdukasiSection
+                        if (_isLoading)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 40),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          )
+                        else
+                          EdukasiSection(
+                            articles: _articles,
+                            categories: _categories,
+                          ),
 
-                      const SizedBox(height: 32),
-                    ],
+                        const SizedBox(height: 32),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -197,13 +167,18 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
     );
   }
 
-  /// Button Input Materi Elegan & Profesional (Tanpa form input)
+  /// Button Input Materi Elegan & Profesional
   Widget _buildInputMateriButton() {
     return SizedBox(
       width: double.infinity,
       height: 48,
       child: ElevatedButton.icon(
-        onPressed: () {},
+        onPressed: () async {
+          final refresh = await Navigator.pushNamed(context, AppRoutes.kaderCreateEdukasi);
+          if (refresh == true) {
+            _loadEdukasi();
+          }
+        },
         icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
         label: const Text(
           'Input Materi',

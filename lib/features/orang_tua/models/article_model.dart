@@ -7,6 +7,10 @@ class ArticleModel {
   final String title;
   final String description;
   final String readTime;
+
+  /// Konten lengkap artikel — diisi oleh kader API; kosong pada data statis orang tua.
+  final String konten;
+
   final String imageUrl;
 
   const ArticleModel({
@@ -16,6 +20,7 @@ class ArticleModel {
     required this.title,
     required this.description,
     required this.readTime,
+    this.konten = '',
     required this.imageUrl,
   });
 }
