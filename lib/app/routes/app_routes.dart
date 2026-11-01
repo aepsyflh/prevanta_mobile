@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 // --- Import semua screen ---
 import 'package:prevanta_mobile/features/auth/screens/login.dart';
-import 'package:prevanta_mobile/features/kader/screens/dashboard_kader.dart';
+import 'package:prevanta_mobile/shared/screens/dashboard.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
 import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
-import 'package:prevanta_mobile/features/bidan/screens/dashboard.dart';
+import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/monitoring.dart';
 import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
 
@@ -22,6 +22,7 @@ class AppRoutes {
   static const String kaderTambahBalita = '/kader/tambah-balita';
   static const String kaderJadwal = '/kader/jadwal';
   static const String kaderEdukasi = '/kader/edukasi';
+  static const String kaderCreateEdukasi = '/kader/create-edukasi';
   static const String ortuAnakku = '/ortu/anakku';
   static const String ortuEdukasi = '/ortu/edukasi';
   static const String bidanDashboard = '/bidan/dashboard';
@@ -33,13 +34,14 @@ class AppRoutes {
   static Map<String, WidgetBuilder> get routes {
     return {
       login: (context) => const LoginScreen(),
-      kaderDashboard: (context) => const KaderDashboardScreen(),
+      kaderDashboard: (context) => const SharedDashboardScreen(role: 'kader'),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
       kaderJadwal: (context) => const JadwalPage(),
       kaderEdukasi: (context) => const KaderEdukasiPage(),
+      kaderCreateEdukasi: (context) => const CreateEdukasiPage(),
       ortuAnakku: (context) => const AnakkuScreen(),
       ortuEdukasi: (context) => const EdukasiPage(),
-      bidanDashboard: (context) => const BidanDashboardScreen(),
+      bidanDashboard: (context) => const SharedDashboardScreen(role: 'bidan'),
       kaderMonitoring: (context) => const KaderMonitoringPage(),
       bidanMonitoring: (context) => const BidanMonitoringPage(),
     };

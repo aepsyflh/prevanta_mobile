@@ -12,6 +12,18 @@ class ApiConfig {
   static const String logout = '$baseUrl/logout';
   static const String me = '$baseUrl/me';
 
+  // --- Endpoints Dashboard ---
+  static const String dashboard = '$baseUrl/dashboard';
+
+  // --- Endpoints Balita & Monitoring ---
+  static const String monitoringBalita = '$baseUrl/monitoring-balita';
+  static const String balita = '$baseUrl/balita';
+  static const String orangTua = '$baseUrl/orang-tua';
+
+  // --- Endpoints Jadwal & Edukasi ---
+  static const String jadwal = '$baseUrl/jadwal';
+  static const String edukasi = '$baseUrl/edukasi';
+
   // --- Helper Headers ---
   static Map<String, String> headers({String? token}) {
     final Map<String, String> map = {
