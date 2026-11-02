@@ -1,12 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/shared/models/dashboard_model.dart';
 
 class AgeGroupStatusCard extends StatelessWidget {
-  const AgeGroupStatusCard({super.key});
+  final AgeGroupStat? stat023;
+  final AgeGroupStat? stat2459;
+  final int? totalDiukurHariIni;
+  final int? totalBalita;
+
+  const AgeGroupStatusCard({
+    super.key,
+    this.stat023,
+    this.stat2459,
+    this.totalDiukurHariIni,
+    this.totalBalita,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final String s023Total = stat023?.total.toString() ?? '24';
+    final String s023Normal = '${stat023?.normal ?? 18} Anak';
+    final String s023Pendek = '${stat023?.pendek ?? 4} Anak';
+    final String s023Sangat = '${stat023?.sangat ?? 2} Anak';
+
+    final String s2459Total = stat2459?.total.toString() ?? '18';
+    final String s2459Normal = '${stat2459?.normal ?? 12} Anak';
+    final String s2459Pendek = '${stat2459?.pendek ?? 3} Anak';
+    final String s2459Sangat = '${stat2459?.sangat ?? 3} Anak';
+
+    final String diukurText = totalDiukurHariIni != null
+        ? (totalBalita != null ? '$totalDiukurHariIni / $totalBalita Anak' : '$totalDiukurHariIni Anak')
+        : '42 / 68 Anak';
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -65,10 +91,10 @@ class AgeGroupStatusCard extends StatelessWidget {
             indicatorColor: AppColors.primary,
             ageRange: '0 – 23 Bulan',
             tag: '1000 HPK',
-            total: '24',
-            normalCount: '18 Anak',
-            pendekCount: '4 Anak',
-            sangatPendekCount: '2 Anak',
+            total: s023Total,
+            normalCount: s023Normal,
+            pendekCount: s023Pendek,
+            sangatPendekCount: s023Sangat,
           ),
 
           const SizedBox(height: 12),
@@ -77,10 +103,10 @@ class AgeGroupStatusCard extends StatelessWidget {
           _buildAgeCategoryGroup(
             indicatorColor: AppColors.textBody,
             ageRange: '24 – 59 Bulan',
-            total: '18',
-            normalCount: '12 Anak',
-            pendekCount: '3 Anak',
-            sangatPendekCount: '3 Anak',
+            total: s2459Total,
+            normalCount: s2459Normal,
+            pendekCount: s2459Pendek,
+            sangatPendekCount: s2459Sangat,
           ),
 
           const SizedBox(height: 14),
@@ -101,7 +127,7 @@ class AgeGroupStatusCard extends StatelessWidget {
                   style: AppTextStyles.bodySemiBold.copyWith(fontSize: 12.5),
                 ),
                 Text(
-                  '42 / 68 Anak',
+                  diukurText,
                   style: AppTextStyles.h3.copyWith(fontSize: 13),
                 ),
               ],

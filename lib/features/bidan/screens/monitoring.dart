@@ -1,69 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
+import 'package:prevanta_mobile/features/bidan/widgets/verifikasi_widgets.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 
 // ─────────────────────────────────────────────
-// DATA DUMMY (Bidan - view only)
-// ─────────────────────────────────────────────
-final List<BalitaMonitoringItem> _bidanDummyData = [
-  const BalitaMonitoringItem(
-    id: '1',
-    nama: 'Muhammad Arka Pratama',
-    nik: '3204281904240003',
-    usia: '18 Bulan',
-    tanggalLahir: '24 Apr 2024',
-    ibu: 'Ny. Siti Rahayu · RW 03',
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 77.8,
-    bb: 8.45,
-    lila: 12.8,
-    statusKey: 'danger',
-    highlightLabel: 'Sangat Pendek (-3.12 SD)',
-    referralLabel: 'Rujukan Puskesmas & PMT',
-    initial: 'M',
-    avatarColor: AppColors.red,
-    jenisKelamin: 'L',
-  ),
-  const BalitaMonitoringItem(
-    id: '2',
-    nama: 'Kenzo Pratama Wijaya',
-    nik: '3204281201250001',
-    usia: '9 Bulan',
-    tanggalLahir: '12 Jan 2025',
-    ibu: 'Ny. Kartika Dewi · RT02/RW03',
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 77.8,
-    bb: 8.45,
-    lila: 12.8,
-    statusKey: 'warning',
-    highlightLabel: 'Pendek (-2.20 SD)',
-    referralLabel: 'Perlu Pemantauan',
-    initial: 'K',
-    avatarColor: AppColors.amber,
-    jenisKelamin: 'L',
-  ),
-  const BalitaMonitoringItem(
-    id: '3',
-    nama: 'Naura Khadijah',
-    nik: '3204285507240004',
-    usia: '15 Bulan',
-    tanggalLahir: '10 Jul 2024',
-    ibu: 'Ny. Siti Aminah',
-    tanggalUkur: '24 Okt 2025',
-    pbTb: 78.2,
-    bb: 9.8,
-    lila: 14.2,
-    statusKey: 'normal',
-    highlightLabel: 'Normal (-0.85 SD)',
-    initial: 'N',
-    avatarColor: AppColors.green,
-    jenisKelamin: 'P',
-  ),
-];
-
-// ─────────────────────────────────────────────
 // SCREEN BIDAN MONITORING BALITA (View Only)
+// Menggunakan data riil dari database Prevanta
 // ─────────────────────────────────────────────
 class BidanMonitoringPage extends StatefulWidget {
   const BidanMonitoringPage({super.key});
@@ -73,6 +18,7 @@ class BidanMonitoringPage extends StatefulWidget {
 }
 
 class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
+  final BidanService _bidanService = BidanService();
   String _searchQuery = '';
   String _filterStatus = 'Semua';
 
@@ -83,11 +29,25 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
     (label: 'Sangat Pendek', key: 'danger', color: AppColors.red),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _bidanService.syncWithBackend().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  List<BalitaMonitoringItem> get _items => _bidanService.getMonitoringItems();
+
   List<BalitaMonitoringItem> get _filtered {
-    return _bidanDummyData.where((item) {
-      final matchSearch = item.nama.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          item.nik.contains(_searchQuery);
-      final matchStatus = _filterStatus == 'Semua' || item.statusKey == _filterStatus;
+    return _items.where((item) {
+      final q = _searchQuery.toLowerCase();
+      final matchSearch = q.isEmpty ||
+          item.nama.toLowerCase().contains(q) ||
+          item.nik.contains(q) ||
+          item.ibu.toLowerCase().contains(q);
+      final matchStatus =
+          _filterStatus == 'Semua' || item.statusKey == _filterStatus;
       return matchSearch && matchStatus;
     }).toList();
   }
@@ -95,6 +55,7 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filtered;
+    final totalBalita = _items.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -111,31 +72,43 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textDark),
-                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                            size: 18, color: AppColors.textDark),
+                        onPressed: () {
+                          if (Navigator.canPop(context)) {
+                            Navigator.pop(context);
+                          } else {
+                            Navigator.pushReplacementNamed(
+                                context, AppRoutes.bidanDashboard);
+                          }
+                        },
                         padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         'Monitoring Balita',
-                        style: AppTextStyles.h3.copyWith(fontSize: 16, color: AppColors.textDark),
+                        style: AppTextStyles.h3.copyWith(
+                            fontSize: 16, color: AppColors.textDark),
                       ),
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.medical_services_outlined, size: 14, color: AppColors.primaryDark),
+                        const Icon(Icons.medical_services_outlined,
+                            size: 14, color: AppColors.primaryDark),
                         const SizedBox(width: 5),
                         Text(
                           'Mode Bidan',
-                          style: AppTextStyles.captionSemiBold.copyWith(fontSize: 11, color: AppColors.primaryDark),
+                          style: AppTextStyles.captionSemiBold.copyWith(
+                              fontSize: 11, color: AppColors.primaryDark),
                         ),
                       ],
                     ),
@@ -146,7 +119,8 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
 
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -156,7 +130,10 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [AppColors.primaryDark, AppColors.primaryDarkDeep],
+                          colors: [
+                            AppColors.primaryDark,
+                            AppColors.primaryDarkDeep
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -177,7 +154,8 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                               color: Colors.white.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.monitor_heart_outlined, color: Colors.white, size: 24),
+                            child: const Icon(Icons.monitor_heart_outlined,
+                                color: Colors.white, size: 24),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -186,29 +164,19 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                               children: [
                                 Text(
                                   'Monitoring Balita',
-                                  style: AppTextStyles.h2.copyWith(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+                                  style: AppTextStyles.h2.copyWith(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Pantau data gizi & verifikasi rujukan kader',
-                                  style: AppTextStyles.bodyRegular.copyWith(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                                  'Data riil stunting & verifikasi antropometri posyandu',
+                                  style: AppTextStyles.bodyRegular.copyWith(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.8),
+                                      fontSize: 12),
                                 ),
-                              ],
-                            ),
-                          ),
-                          // Unduh Rekap
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.download_outlined, color: Colors.white, size: 14),
-                                const SizedBox(width: 5),
-                                Text('Rekap', style: AppTextStyles.captionSemiBold.copyWith(color: Colors.white, fontSize: 11)),
                               ],
                             ),
                           ),
@@ -227,13 +195,17 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                       ),
                       child: TextField(
                         onChanged: (v) => setState(() => _searchQuery = v),
-                        style: AppTextStyles.bodyRegular.copyWith(fontSize: 13, color: AppColors.textDark),
+                        style: AppTextStyles.bodyRegular.copyWith(
+                            fontSize: 13, color: AppColors.textDark),
                         decoration: InputDecoration(
-                          hintText: 'Cari nama balita atau NIK...',
-                          hintStyle: AppTextStyles.bodyRegular.copyWith(fontSize: 13, color: AppColors.textMuted),
-                          prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textMuted),
+                          hintText: 'Cari nama balita, NIK, atau orang tua...',
+                          hintStyle: AppTextStyles.bodyRegular.copyWith(
+                              fontSize: 13, color: AppColors.textMuted),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              size: 18, color: AppColors.textMuted),
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),
@@ -248,20 +220,27 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                           final isSelected = _filterStatus == tab.key ||
                               (_filterStatus == 'Semua' && tab.key == 'semua');
                           return GestureDetector(
-                            onTap: () => setState(() => _filterStatus = tab.key == 'semua' ? 'Semua' : tab.key),
+                            onTap: () => setState(() => _filterStatus =
+                                tab.key == 'semua' ? 'Semua' : tab.key),
                             child: Container(
                               margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 7),
                               decoration: BoxDecoration(
                                 color: isSelected ? tab.color : AppColors.card,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: isSelected ? tab.color : AppColors.border),
+                                border: Border.all(
+                                    color: isSelected
+                                        ? tab.color
+                                        : AppColors.border),
                               ),
                               child: Text(
                                 tab.label,
                                 style: AppTextStyles.captionSemiBold.copyWith(
                                   fontSize: 12,
-                                  color: isSelected ? Colors.white : AppColors.textBody,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.textBody,
                                 ),
                               ),
                             ),
@@ -283,24 +262,28 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(Icons.list_alt_rounded, color: AppColors.primaryDark, size: 16),
+                              child: const Icon(Icons.list_alt_rounded,
+                                  color: AppColors.primaryDark, size: 16),
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Daftar Hasil Pengukuran Antropometri',
-                              style: AppTextStyles.h3.copyWith(fontSize: 13, color: AppColors.textDark),
+                              'Hasil Pengukuran Antropometri',
+                              style: AppTextStyles.h3.copyWith(
+                                  fontSize: 13, color: AppColors.textDark),
                             ),
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
                             color: AppColors.primaryLight,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${filtered.length} Balita',
-                            style: AppTextStyles.captionSemiBold.copyWith(fontSize: 11, color: AppColors.primaryDark),
+                            style: AppTextStyles.captionSemiBold.copyWith(
+                                fontSize: 11, color: AppColors.primaryDark),
                           ),
                         ),
                       ],
@@ -320,11 +303,13 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                         child: Center(
                           child: Column(
                             children: [
-                              const Icon(Icons.search_off_rounded, size: 40, color: AppColors.textMuted),
+                              const Icon(Icons.search_off_rounded,
+                                  size: 40, color: AppColors.textMuted),
                               const SizedBox(height: 8),
                               Text(
-                                'Tidak ada data ditemukan',
-                                style: AppTextStyles.bodyRegular.copyWith(color: AppColors.textMuted, fontSize: 13),
+                                'Tidak ada data balita ditemukan',
+                                style: AppTextStyles.bodyRegular.copyWith(
+                                    color: AppColors.textMuted, fontSize: 13),
                               ),
                             ],
                           ),
@@ -342,8 +327,9 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                     const SizedBox(height: 8),
                     Center(
                       child: Text(
-                        'Menampilkan 1–${filtered.length} dari ${_bidanDummyData.length} Balita',
-                        style: AppTextStyles.captionRegular.copyWith(fontSize: 12, color: AppColors.textMuted),
+                        'Menampilkan ${filtered.length} dari $totalBalita Balita Terdaftar',
+                        style: AppTextStyles.captionRegular.copyWith(
+                            fontSize: 12, color: AppColors.textMuted),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -354,7 +340,16 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
           ],
         ),
       ),
+      bottomNavigationBar: PrevantaBottomNav(
+        currentIndex: 1,
+        onTap: (i) {
+          if (i == 0) {
+            Navigator.pushReplacementNamed(context, AppRoutes.bidanDashboard);
+          } else if (i == 2) {
+            Navigator.pushReplacementNamed(context, AppRoutes.bidanVerifikasi);
+          }
+        },
+      ),
     );
   }
 }
-

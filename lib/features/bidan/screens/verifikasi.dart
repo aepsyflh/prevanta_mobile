@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 
 import '../models/balita_verifikasi.dart';
 import '../widgets/pemeriksaan_sheet.dart';
 import '../widgets/verifikasi_widgets.dart';
-
-
 
 class VerifikasiScreen extends StatefulWidget {
   const VerifikasiScreen({super.key});
@@ -16,16 +17,21 @@ class VerifikasiScreen extends StatefulWidget {
 
 class _VerifikasiScreenState extends State<VerifikasiScreen> {
   static const int _perPage = 4;
-
-  // Ganti dengan data dari API / database
-  final List<BalitaVerifikasi> _all = List.of(dummyBalitaVerifikasi);
+  final BidanService _bidanService = BidanService();
 
   final TextEditingController _searchCtrl = TextEditingController();
   JenisKelamin? _gender;
   StatusGizi? _status;
   int _page = 1;
   String? _expandedId; // hanya 1 kartu terbuka dalam satu waktu (accordion)
-  int _navIndex = 2; // 2 = Verifikasi
+
+  @override
+  void initState() {
+    super.initState();
+    _bidanService.syncWithBackend().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -34,6 +40,8 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   }
 
   // ---------- DATA ----------
+  List<BalitaVerifikasi> get _all => _bidanService.allBalita;
+
   List<BalitaVerifikasi> get _filtered {
     final q = _searchCtrl.text.trim().toLowerCase();
     return _all.where((b) {
@@ -76,18 +84,25 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
     final hasil = await showPemeriksaanSheet(context, b);
     if (hasil == null || !mounted) return;
 
-    setState(() {
-      final i = _all.indexWhere((x) => x.id == b.id);
-      if (i != -1) {
-        _all[i] = b.copyWith(status: hasil.status, sudahSah: true);
-      }
-      _expandedId = null;
-    });
-
-    // TODO: kirim hasil.catatan & hasil.tindakLanjut ke API / database
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Data ${b.nama} sudah disahkan')),
+    await _bidanService.verifikasiBalita(
+      balitaId: b.id,
+      status: hasil.status,
+      catatan: hasil.catatan,
+      tindakLanjut: hasil.tindakLanjut,
     );
+
+    if (mounted) {
+      setState(() {
+        _expandedId = null;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Data pengukuran ${b.nama} berhasil disahkan & diverifikasi'),
+          backgroundColor: VColors.primaryDark,
+        ),
+      );
+    }
   }
 
   // ---------- UI ----------
@@ -114,8 +129,8 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               BidanHeader(
-                posyanduLabel: 'Posyandu Jambu 77 - Desa Rowo Indah',
-                notifCount: 3,
+                posyanduLabel: 'Posyandu Mawar - Wilayah Puskesmas',
+                notifCount: menunggu,
                 horizontalPadding: hp,
               ),
               const SizedBox(height: 4),
@@ -198,10 +213,14 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
               VerifikasiFooterPanel(
                 horizontalPadding: hp,
                 onModeKader: () {
-                  // TODO: pindah ke mode kader
+                  Navigator.pushNamed(context, AppRoutes.kaderDashboard);
                 },
-                onKeluar: () {
-                  // TODO: logout
+                onKeluar: () async {
+                  await AuthService().logout();
+                  if (context.mounted) {
+                    Navigator.pushNamedAndRemoveUntil(
+                        context, AppRoutes.login, (r) => false);
+                  }
                 },
               ),
             ],
@@ -209,10 +228,13 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
         ),
       ),
       bottomNavigationBar: PrevantaBottomNav(
-        currentIndex: _navIndex,
+        currentIndex: 2,
         onTap: (i) {
-          setState(() => _navIndex = i);
-          // TODO: i == 0 -> DashboardBidan, i == 1 -> Monitoring
+          if (i == 0) {
+            Navigator.pushReplacementNamed(context, AppRoutes.bidanDashboard);
+          } else if (i == 1) {
+            Navigator.pushReplacementNamed(context, AppRoutes.bidanMonitoring);
+          }
         },
       ),
     );

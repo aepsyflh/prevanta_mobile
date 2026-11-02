@@ -702,7 +702,7 @@ class BalitaVerifikasiCard extends StatelessWidget {
                 ? Image.asset(
                     b.fotoAsset!,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _avatarFallback(),
+                    errorBuilder: (context, error, stackTrace) => _avatarFallback(),
                   )
                 : _avatarFallback(),
           ),

@@ -3,80 +3,120 @@ import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/kader/models/summary_metric_item.dart';
 import 'package:prevanta_mobile/features/kader/widgets/age_group_status_card.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 import 'package:prevanta_mobile/features/kader/widgets/stunting_trend_chart.dart';
 import 'package:prevanta_mobile/features/kader/widgets/summary_metric_card.dart';
+import 'package:prevanta_mobile/shared/models/dashboard_model.dart';
+import 'package:prevanta_mobile/shared/service/dashboard_service.dart';
 
-class DashboardKader extends StatefulWidget {
-  const DashboardKader({super.key});
+class SharedDashboardScreen extends StatefulWidget {
+  final String? role;
+
+  const SharedDashboardScreen({super.key, this.role});
 
   @override
-  State<DashboardKader> createState() => _DashboardKaderState();
+  State<SharedDashboardScreen> createState() => _SharedDashboardScreenState();
 }
 
-typedef KaderDashboardScreen = DashboardKader;
+typedef DashboardScreen = SharedDashboardScreen;
+typedef DashboardKader = SharedDashboardScreen;
+typedef KaderDashboardScreen = SharedDashboardScreen;
+typedef BidanDashboardScreen = SharedDashboardScreen;
 
-class _DashboardKaderState extends State<DashboardKader> {
+class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
   int _currentNavIndex = 0;
+  final DashboardService _dashboardService = DashboardService();
 
-  // Daftar 6 kartu metrik RINGKASAN HARI INI
-  static const List<SummaryMetricItem> _summaryMetrics = [
-    SummaryMetricItem(
-      title: 'Total Balita',
-      value: '68',
-      unit: 'Jiwa',
-      icon: Icons.groups_rounded,
-      iconColor: AppColors.primary,
-      iconBgColor: AppColors.primaryLight,
-    ),
-    SummaryMetricItem(
-      title: 'Hadir Ditimbang',
-      value: '42',
-      unit: '/ 68 Balita',
-      icon: Icons.scale_rounded,
-      iconColor: Color(0xFF9333EA),
-      iconBgColor: Color(0xFFF3E8FF),
-    ),
-    SummaryMetricItem(
-      title: 'Prevalensi',
-      value: '21.9%',
-      titleColor: AppColors.primaryDark,
-      valueColor: AppColors.primaryDark,
-      icon: Icons.insert_chart_rounded,
-      iconColor: Colors.white,
-      iconBgColor: AppColors.primaryDark,
-      borderColor: AppColors.primaryTint,
-    ),
-    SummaryMetricItem(
-      title: 'Gizi Baik',
-      value: '30',
-      unit: 'Balita',
-      valueColor: AppColors.greenDark,
-      icon: Icons.check_circle_rounded,
-      iconColor: AppColors.green,
-      iconBgColor: AppColors.greenTint,
-    ),
-    SummaryMetricItem(
-      title: 'Kondisi Pendek',
-      value: '7',
-      unit: 'Balita',
-      valueColor: AppColors.amber,
-      icon: Icons.sort_rounded,
-      iconColor: AppColors.amber,
-      iconBgColor: AppColors.amberTint,
-    ),
-    SummaryMetricItem(
-      title: 'Sangat Pendek',
-      value: '5',
-      unit: 'Balita',
-      valueColor: AppColors.red,
-      icon: Icons.error_rounded,
-      iconColor: AppColors.red,
-      iconBgColor: AppColors.redTint,
-    ),
-  ];
+  DashboardDataModel? _dashboardData;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    final data = await _dashboardService.getDashboardData();
+
+    if (!mounted) return;
+
+    setState(() {
+      _dashboardData = data;
+      _isLoading = false;
+    });
+  }
+
+  List<SummaryMetricItem> _getSummaryMetrics() {
+    final data = _dashboardData;
+
+    final String totalBalitaStr = data != null ? data.totalBalita.toString() : '68';
+    final String hadirStr = data != null ? data.hadirDitimbang.toString() : '42';
+    final String unitHadir = '/ $totalBalitaStr Balita';
+    final String prevalensiStr = data != null ? '${data.prevalensi.toStringAsFixed(1)}%' : '21.9%';
+    final String giziNormalStr = data != null ? data.giziNormal.toString() : '30';
+    final String pendekStr = data != null ? data.pendek.toString() : '7';
+    final String sangatPendekStr = data != null ? data.sangatPendek.toString() : '5';
+
+    return [
+      SummaryMetricItem(
+        title: 'Total Balita',
+        value: totalBalitaStr,
+        unit: 'Jiwa',
+        icon: Icons.groups_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primaryLight,
+      ),
+      SummaryMetricItem(
+        title: 'Hadir Ditimbang',
+        value: hadirStr,
+        unit: unitHadir,
+        icon: Icons.scale_rounded,
+        iconColor: const Color(0xFF9333EA),
+        iconBgColor: const Color(0xFFF3E8FF),
+      ),
+      SummaryMetricItem(
+        title: 'Prevalensi',
+        value: prevalensiStr,
+        titleColor: AppColors.primaryDark,
+        valueColor: AppColors.primaryDark,
+        icon: Icons.insert_chart_rounded,
+        iconColor: Colors.white,
+        iconBgColor: AppColors.primaryDark,
+        borderColor: AppColors.primaryTint,
+      ),
+      SummaryMetricItem(
+        title: 'Gizi Baik',
+        value: giziNormalStr,
+        unit: 'Balita',
+        valueColor: AppColors.greenDark,
+        icon: Icons.check_circle_rounded,
+        iconColor: AppColors.green,
+        iconBgColor: AppColors.greenTint,
+      ),
+      SummaryMetricItem(
+        title: 'Kondisi Pendek',
+        value: pendekStr,
+        unit: 'Balita',
+        valueColor: AppColors.amber,
+        icon: Icons.sort_rounded,
+        iconColor: AppColors.amber,
+        iconBgColor: AppColors.amberTint,
+      ),
+      SummaryMetricItem(
+        title: 'Sangat Pendek',
+        value: sangatPendekStr,
+        unit: 'Balita',
+        valueColor: AppColors.red,
+        icon: Icons.error_rounded,
+        iconColor: AppColors.red,
+        iconBgColor: AppColors.redTint,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +124,9 @@ class _DashboardKaderState extends State<DashboardKader> {
     final screenWidth = mediaQuery.size.width;
     final isCompact = screenWidth < 380;
     final double horizontalPadding = isCompact ? 12.0 : 16.0;
+
+    final effectiveRole = (widget.role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
+    final summaryMetrics = _getSummaryMetrics();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -95,67 +138,88 @@ class _DashboardKaderState extends State<DashboardKader> {
             // Top Header Bar (Fixed / Tidak ikut discroll)
             KaderHeader(horizontalPadding: horizontalPadding),
 
-            // Scrollable Content
+            // Scrollable Content dengan Pull to Refresh
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 14),
+              child: RefreshIndicator(
+                onRefresh: _loadDashboardData,
+                color: AppColors.primaryDark,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 14),
 
-              // Welcome Banner Hero Card
-              KaderHeroWelcomeCard(
-                horizontalPadding: horizontalPadding,
-                isCompact: isCompact,
+                      // Welcome Banner Hero Card
+                      KaderHeroWelcomeCard(
+                        horizontalPadding: horizontalPadding,
+                        isCompact: isCompact,
+                        userRole: effectiveRole,
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Ringkasan Hari Ini Section Header
+                      _buildSectionHeader(
+                        title: 'RINGKASAN HARI INI',
+                        actionText: effectiveRole == 'bidan' ? 'Puskesmas Sukamaju' : 'Posko RW 03',
+                        padding: horizontalPadding,
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Ringkasan Hari Ini Grid
+                      _buildSummaryGrid(horizontalPadding, summaryMetrics),
+
+                      const SizedBox(height: 20),
+
+                      // Analisis Longitudinal (Tren Prevalensi Stunting & Chart)
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                        child: StuntingTrendChart(
+                          labels: _dashboardData?.trenLabels,
+                          values: _dashboardData?.trenValues,
+                          latestPrevalence: _dashboardData?.prevalensi,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Status Balita Per Usia
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                        child: AgeGroupStatusCard(
+                          stat023: _dashboardData?.stat023,
+                          stat2459: _dashboardData?.stat2459,
+                          totalDiukurHariIni: _dashboardData?.totalDiukurHariIni,
+                          totalBalita: _dashboardData?.totalBalita,
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Footer Info
+                      _buildFooter(),
+                    ],
+                  ),
+                ),
               ),
-
-              const SizedBox(height: 20),
-
-              // Ringkasan Hari Ini Section Header
-              _buildSectionHeader(
-                title: 'RINGKASAN HARI INI',
-                actionText: 'Posko RW 03',
-                padding: horizontalPadding,
-              ),
-              const SizedBox(height: 10),
-
-              // Ringkasan Hari Ini Grid
-              _buildSummaryGrid(horizontalPadding),
-
-              const SizedBox(height: 20),
-
-              // Analisis Longitudinal (Tren Prevalensi Stunting & Chart)
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                child: const StuntingTrendChart(),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Status Balita Per Usia
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                child: const AgeGroupStatusCard(),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Footer Info
-              _buildFooter(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    ],
-  ),
-),
       bottomNavigationBar: AppBottomNavBar.kader(
         currentIndex: _currentNavIndex,
         onTap: (index) {
           if (index == 1) {
-            Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
+            Navigator.pushNamed(
+              context,
+              effectiveRole == 'bidan'
+                  ? AppRoutes.bidanMonitoring
+                  : AppRoutes.kaderMonitoring,
+            );
           } else if (index == 2) {
             Navigator.pushNamed(context, AppRoutes.kaderJadwal);
           } else if (index == 3) {
@@ -200,7 +264,7 @@ class _DashboardKaderState extends State<DashboardKader> {
     );
   }
 
-  Widget _buildSummaryGrid(double horizontalPadding) {
+  Widget _buildSummaryGrid(double horizontalPadding, List<SummaryMetricItem> metrics) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: LayoutBuilder(
@@ -215,7 +279,7 @@ class _DashboardKaderState extends State<DashboardKader> {
           final childAspectRatio = itemWidth / itemHeight;
 
           return GridView.builder(
-            itemCount: _summaryMetrics.length,
+            itemCount: metrics.length,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -225,7 +289,7 @@ class _DashboardKaderState extends State<DashboardKader> {
               childAspectRatio: childAspectRatio,
             ),
             itemBuilder: (context, index) {
-              return SummaryMetricCard(item: _summaryMetrics[index]);
+              return SummaryMetricCard(item: metrics[index]);
             },
           );
         },

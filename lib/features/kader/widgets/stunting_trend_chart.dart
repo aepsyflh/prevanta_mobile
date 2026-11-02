@@ -3,10 +3,35 @@ import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 
 class StuntingTrendChart extends StatelessWidget {
-  const StuntingTrendChart({super.key});
+  final List<String>? labels;
+  final List<double>? values;
+  final double? latestPrevalence;
+
+  const StuntingTrendChart({
+    super.key,
+    this.labels,
+    this.values,
+    this.latestPrevalence,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final List<String> displayLabels = (labels != null && labels!.isNotEmpty)
+        ? labels!
+        : const ['Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt'];
+
+    final List<double> displayValues = (values != null && values!.isNotEmpty)
+        ? values!
+        : const [26.5, 25.2, 24.1, 23.3, 22.4, 21.9];
+
+    final double firstVal = displayValues.first;
+    final double lastVal = latestPrevalence ?? displayValues.last;
+    final bool isImproving = lastVal <= firstVal;
+
+    final String periodText = displayLabels.length >= 2
+        ? 'Periode ${displayLabels.first} – ${displayLabels.last}'
+        : 'Periode 6 Bulan Terakhir';
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -61,7 +86,7 @@ class StuntingTrendChart extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Periode Mei – Oktober 2025',
+                      periodText,
                       style: AppTextStyles.captionRegular.copyWith(
                         fontSize: 11.5,
                         color: AppColors.textBody,
@@ -91,14 +116,14 @@ class StuntingTrendChart extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.check_rounded,
+                        Icon(
+                          isImproving ? Icons.check_rounded : Icons.info_outline_rounded,
                           size: 15,
-                          color: AppColors.primary,
+                          color: isImproving ? AppColors.primary : AppColors.amber,
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Evaluasi Kinerja 6 Bulan',
+                          'Evaluasi Kinerja ${displayValues.length} Bulan',
                           style: AppTextStyles.bodySemiBold.copyWith(
                             fontSize: 12,
                             color: AppColors.textDark,
@@ -112,14 +137,14 @@ class StuntingTrendChart extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.greenTint,
+                        color: isImproving ? AppColors.greenTint : AppColors.amberTint,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'Tren Membaik',
+                        isImproving ? 'Tren Membaik' : 'Perlu Perhatian',
                         style: AppTextStyles.badge.copyWith(
                           fontSize: 10.5,
-                          color: AppColors.greenDark,
+                          color: isImproving ? AppColors.greenDark : AppColors.amber,
                         ),
                       ),
                     ),
@@ -133,25 +158,31 @@ class StuntingTrendChart extends StatelessWidget {
                       color: AppColors.textBody,
                       height: 1.4,
                     ),
-                    children: const [
-                      TextSpan(text: 'Prevalensi turun konsisten dari '),
+                    children: [
                       TextSpan(
-                        text: '26.5%',
-                        style: TextStyle(
+                        text: isImproving
+                            ? 'Prevalensi stunting '
+                            : 'Prevalensi stunting berubah dari ',
+                      ),
+                      TextSpan(
+                        text: '${firstVal.toStringAsFixed(1)}%',
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDark,
                         ),
                       ),
-                      TextSpan(text: ' ke '),
+                      const TextSpan(text: ' ke '),
                       TextSpan(
-                        text: '21.9%',
-                        style: TextStyle(
+                        text: '${lastVal.toStringAsFixed(1)}%',
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDark,
                         ),
                       ),
                       TextSpan(
-                        text: ' didukung intervensi PMT protein hewani.',
+                        text: isImproving
+                            ? ' didukung intervensi pemantauan gizi.'
+                            : ' evaluasi lebih lanjut disarankan.',
                       ),
                     ],
                   ),
@@ -169,7 +200,10 @@ class StuntingTrendChart extends StatelessWidget {
                 height: 180,
                 width: chartConstraints.maxWidth,
                 child: CustomPaint(
-                  painter: _StuntingPrevalenceChartPainter(),
+                  painter: _StuntingPrevalenceChartPainter(
+                    months: displayLabels,
+                    values: displayValues,
+                  ),
                 ),
               );
             },
@@ -181,11 +215,18 @@ class StuntingTrendChart extends StatelessWidget {
 }
 
 class _StuntingPrevalenceChartPainter extends CustomPainter {
-  final List<String> months = const ['Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt'];
-  final List<double> values = const [26.5, 25.2, 24.1, 23.3, 22.4, 21.9];
+  final List<String> months;
+  final List<double> values;
+
+  const _StuntingPrevalenceChartPainter({
+    required this.months,
+    required this.values,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+
     const double leftPadding = 30.0;
     const double rightPadding = 16.0;
     const double topPadding = 20.0;
@@ -194,11 +235,22 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
     final double chartWidth = size.width - leftPadding - rightPadding;
     final double chartHeight = size.height - topPadding - bottomPadding;
 
-    const double minY = 18.0;
-    const double maxY = 30.0;
+    final double calculatedMin = values.reduce((a, b) => a < b ? a : b);
+    final double calculatedMax = values.reduce((a, b) => a > b ? a : b);
+    final double minY = (calculatedMin - 3).clamp(0.0, 100.0).floorToDouble();
+    final double maxY = ((calculatedMax + 3) > minY ? (calculatedMax + 3) : minY + 10)
+        .clamp(0.0, 100.0)
+        .ceilToDouble();
 
     // Grid garis horizontal & label sumbu Y
-    final List<double> yLabels = [18.0, 22.0, 26.0, 30.0];
+    final double step = (maxY - minY) / 3;
+    final List<double> yLabels = [
+      minY,
+      minY + step,
+      minY + (step * 2),
+      maxY,
+    ];
+
     final Paint gridPaint = Paint()
       ..color = AppColors.borderSoft
       ..strokeWidth = 1.0;
@@ -231,99 +283,109 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
 
     // Koordinat titik
     final List<Offset> points = [];
-    for (int i = 0; i < values.length; i++) {
-      final double x = leftPadding + (i / (values.length - 1)) * chartWidth;
+    final int count = values.length;
+    for (int i = 0; i < count; i++) {
+      final double x = count > 1
+          ? leftPadding + (i / (count - 1)) * chartWidth
+          : leftPadding + chartWidth / 2;
       final double normalizedY = (values[i] - minY) / (maxY - minY);
       final double y = topPadding + (1 - normalizedY) * chartHeight;
       points.add(Offset(x, y));
     }
 
-    // Garis putus-putus Target Nasional
+    // Garis putus-putus Target Nasional (19.5% jika berada di range)
     const double targetVal = 19.5;
-    final double targetY =
-        topPadding + (1 - ((targetVal - minY) / (maxY - minY))) * chartHeight;
+    if (targetVal >= minY && targetVal <= maxY) {
+      final double targetY =
+          topPadding + (1 - ((targetVal - minY) / (maxY - minY))) * chartHeight;
 
-    final Paint targetPaint = Paint()
-      ..color = AppColors.green
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
+      final Paint targetPaint = Paint()
+        ..color = AppColors.green
+        ..strokeWidth = 1.2
+        ..style = PaintingStyle.stroke;
 
-    const double dashWidth = 4.0;
-    const double dashSpace = 4.0;
-    double startX = leftPadding - 10;
-    final double endX = size.width - 10;
+      const double dashWidth = 4.0;
+      const double dashSpace = 4.0;
+      double startX = leftPadding - 10;
+      final double endX = size.width - 10;
 
-    while (startX < endX) {
-      canvas.drawLine(
-        Offset(startX, targetY),
-        Offset(startX + dashWidth > endX ? endX : startX + dashWidth, targetY),
-        targetPaint,
-      );
-      startX += dashWidth + dashSpace;
-    }
+      while (startX < endX) {
+        canvas.drawLine(
+          Offset(startX, targetY),
+          Offset(startX + dashWidth > endX ? endX : startX + dashWidth, targetY),
+          targetPaint,
+        );
+        startX += dashWidth + dashSpace;
+      }
 
-    // Teks Label Target Nasional
-    const TextSpan targetSpan = TextSpan(
-      text: 'Target Nasional',
-      style: TextStyle(
-        color: AppColors.greenDark,
-        fontSize: 9.5,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-    final TextPainter targetTp = TextPainter(
-      text: targetSpan,
-      textDirection: TextDirection.ltr,
-    );
-    targetTp.layout();
-    targetTp.paint(
-      canvas,
-      Offset(size.width - targetTp.width - 6, targetY - targetTp.height - 3),
-    );
-
-    // Gradien Area di Bawah Garis
-    final Path areaPath = Path();
-    areaPath.moveTo(points.first.dx, targetY);
-    areaPath.lineTo(points.first.dx, points.first.dy);
-
-    for (int i = 1; i < points.length; i++) {
-      areaPath.lineTo(points[i].dx, points[i].dy);
-    }
-    areaPath.lineTo(points.last.dx, targetY);
-    areaPath.close();
-
-    final Paint fillPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [
-          Color(0x33E2536F),
-          Color(0x03E2536F),
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(
-        Rect.fromPoints(
-          const Offset(0, topPadding),
-          Offset(0, targetY),
+      // Teks Label Target Nasional
+      const TextSpan targetSpan = TextSpan(
+        text: 'Target 19.5%',
+        style: TextStyle(
+          color: AppColors.greenDark,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
         ),
       );
-
-    canvas.drawPath(areaPath, fillPaint);
-
-    // Garis Tren
-    final Path linePath = Path();
-    linePath.moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      linePath.lineTo(points[i].dx, points[i].dy);
+      final TextPainter targetTp = TextPainter(
+        text: targetSpan,
+        textDirection: TextDirection.ltr,
+      );
+      targetTp.layout();
+      targetTp.paint(
+        canvas,
+        Offset(size.width - targetTp.width - 6, targetY - targetTp.height - 3),
+      );
     }
 
-    final Paint linePaint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = 2.4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    // Gradien Area di Bawah Garis
+    if (points.isNotEmpty) {
+      final double bottomY = topPadding + chartHeight;
+      final Path areaPath = Path();
+      areaPath.moveTo(points.first.dx, bottomY);
+      areaPath.lineTo(points.first.dx, points.first.dy);
 
-    canvas.drawPath(linePath, linePaint);
+      for (int i = 1; i < points.length; i++) {
+        areaPath.lineTo(points[i].dx, points[i].dy);
+      }
+      areaPath.lineTo(points.last.dx, bottomY);
+      areaPath.close();
+
+      final Paint fillPaint = Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0x33E2536F),
+            Color(0x03E2536F),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(
+          Rect.fromPoints(
+            const Offset(0, topPadding),
+            Offset(0, bottomY),
+          ),
+        );
+
+      canvas.drawPath(areaPath, fillPaint);
+    }
+
+    // Garis Tren
+    if (points.length > 1) {
+      final Path linePath = Path();
+      linePath.moveTo(points.first.dx, points.first.dy);
+      for (int i = 1; i < points.length; i++) {
+        linePath.lineTo(points[i].dx, points[i].dy);
+      }
+
+      final Paint linePaint = Paint()
+        ..color = AppColors.primary
+        ..strokeWidth = 2.4
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+
+      canvas.drawPath(linePath, linePaint);
+    }
 
     // Titik dan Label Nilai Persentase
     final Paint dotPaint = Paint()
@@ -355,15 +417,15 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
           Offset(pt.dx - valTp.width / 2, pt.dy - valTp.height - 4),
         );
       } else {
-        // Badge Titik Terakhir (21.9%)
-        const String text = '21.9%';
+        // Badge Titik Terakhir
+        final String text = '${values.last.toStringAsFixed(1)}%';
         const TextStyle badgeStyle = TextStyle(
           color: Colors.white,
           fontSize: 9.5,
           fontWeight: FontWeight.bold,
         );
         final TextPainter badgeTp = TextPainter(
-          text: const TextSpan(text: text, style: badgeStyle),
+          text: TextSpan(text: text, style: badgeStyle),
           textDirection: TextDirection.ltr,
         );
         badgeTp.layout();
@@ -394,27 +456,36 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       }
 
       // Label Bulan pada Sumbu X
-      final bool isCurrent = i == months.length - 1;
-      final TextSpan monthSpan = TextSpan(
-        text: months[i],
-        style: TextStyle(
-          color: isCurrent ? AppColors.primaryDark : AppColors.textMuted,
-          fontSize: 10,
-          fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
-        ),
-      );
-      final TextPainter monthTp = TextPainter(
-        text: monthSpan,
-        textDirection: TextDirection.ltr,
-      );
-      monthTp.layout();
-      monthTp.paint(
-        canvas,
-        Offset(pt.dx - monthTp.width / 2, size.height - bottomPadding + 14),
-      );
+      if (i < months.length) {
+        final bool isCurrent = i == months.length - 1;
+        // Ambil nama pendek jika format 'May 2025'
+        final String shortLabel = months[i].length > 8
+            ? months[i].substring(0, 3)
+            : months[i];
+
+        final TextSpan monthSpan = TextSpan(
+          text: shortLabel,
+          style: TextStyle(
+            color: isCurrent ? AppColors.primaryDark : AppColors.textMuted,
+            fontSize: 10,
+            fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
+          ),
+        );
+        final TextPainter monthTp = TextPainter(
+          text: monthSpan,
+          textDirection: TextDirection.ltr,
+        );
+        monthTp.layout();
+        monthTp.paint(
+          canvas,
+          Offset(pt.dx - monthTp.width / 2, size.height - bottomPadding + 14),
+        );
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _StuntingPrevalenceChartPainter oldDelegate) {
+    return oldDelegate.months != months || oldDelegate.values != values;
+  }
 }
