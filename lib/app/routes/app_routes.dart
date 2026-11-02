@@ -43,6 +43,9 @@ class AppRoutes {
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
       kaderJadwal: (context) => const JadwalPage(),
       kaderEdukasi: (context) => const KaderEdukasiPage(),
+      // ortuAnakku: (context) => const BerandaOrangTuaScreen(),
+      // ortuEdukasi: (context) => const EdukasiPage(),
+      bidanDashboard: (context) => const BidanDashboardScreen(),
       kaderMonitoring: (context) => const KaderMonitoringPage(),
 
       // Orang Tua
