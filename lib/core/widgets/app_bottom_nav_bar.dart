@@ -43,6 +43,24 @@ class AppBottomNavBar extends StatelessWidget {
     );
   }
 
+  /// Factory helper untuk Navigasi Bidan
+  factory AppBottomNavBar.bidan({
+    Key? key,
+    required int currentIndex,
+    required ValueChanged<int> onTap,
+  }) {
+    return AppBottomNavBar(
+      key: key,
+      currentIndex: currentIndex,
+      onTap: onTap,
+      items: const [
+        AppNavItem(icon: Icons.grid_view_rounded, label: 'Dasbor'),
+        AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
+        AppNavItem(icon: Icons.verified_outlined, label: 'Verifikasi'),
+      ],
+    );
+  }
+
   /// Factory helper untuk Navigasi Orang Tua (Sesuai Desain Figma)
   factory AppBottomNavBar.orangTua({
     Key? key,

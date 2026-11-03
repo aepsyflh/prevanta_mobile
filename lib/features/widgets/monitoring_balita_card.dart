@@ -46,9 +46,9 @@ class BalitaMonitoringItem {
 }
 
 // ─────────────────────────────────────────────
-// SHARED BALITA MONITORING CARD (PRECISE LAYOUT)
+// SHARED BALITA MONITORING CARD (DROPDOWN EXPANDABLE)
 // ─────────────────────────────────────────────
-class BalitaMonitoringCard extends StatelessWidget {
+class BalitaMonitoringCard extends StatefulWidget {
   final BalitaMonitoringItem item;
 
   /// true = mode Kader (tampilkan icon edit). false = mode Bidan (view only).
@@ -56,6 +56,7 @@ class BalitaMonitoringCard extends StatelessWidget {
 
   final VoidCallback? onLihatKms;
   final VoidCallback? onEdit;
+  final bool initiallyExpanded;
 
   const BalitaMonitoringCard({
     super.key,
@@ -63,10 +64,24 @@ class BalitaMonitoringCard extends StatelessWidget {
     this.showActions = false,
     this.onLihatKms,
     this.onEdit,
+    this.initiallyExpanded = false,
   });
 
+  @override
+  State<BalitaMonitoringCard> createState() => _BalitaMonitoringCardState();
+}
+
+class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
+  late bool _isExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.initiallyExpanded;
+  }
+
   ({Color accent, Color bg, Color border, Color text, IconData icon}) get _statusStyle {
-    switch (item.statusKey) {
+    switch (widget.item.statusKey) {
       case 'danger':
         return (
           accent: const Color(0xFFDC2626),
@@ -111,7 +126,7 @@ class BalitaMonitoringCard extends StatelessWidget {
   }
 
   ({Color bg, Color text, IconData icon}) get _referralStyle {
-    switch (item.statusKey) {
+    switch (widget.item.statusKey) {
       case 'warning':
         return (
           bg: const Color(0xFFFFFBEB),
@@ -142,6 +157,7 @@ class BalitaMonitoringCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final st = _statusStyle;
     final ref = _referralStyle;
     final isLakiLaki = item.jenisKelamin.toUpperCase() == 'L';
@@ -180,330 +196,377 @@ class BalitaMonitoringCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. HEADER ROW: Avatar + Nama/NIK/Usia/Lahir + Tanggal Ukur
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Avatar dengan badge gender di pojok kanan bawah
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: item.avatarColor.withValues(alpha: 0.12),
-                              image: item.photoUrl != null && item.photoUrl!.isNotEmpty
-                                  ? DecorationImage(
-                                      image: item.photoUrl!.startsWith('assets/')
-                                          ? AssetImage(item.photoUrl!) as ImageProvider
-                                          : NetworkImage(item.photoUrl!),
-                                      fit: BoxFit.cover,
+                // 1. HEADER ROW (Bagian Atas Divider): Bisa diklik untuk toggle dropdown
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _isExpanded = !_isExpanded;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Avatar dengan badge gender di pojok kanan bawah
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: item.avatarColor.withValues(alpha: 0.12),
+                                image: item.photoUrl != null && item.photoUrl!.isNotEmpty
+                                    ? DecorationImage(
+                                        image: item.photoUrl!.startsWith('assets/')
+                                            ? AssetImage(item.photoUrl!) as ImageProvider
+                                            : NetworkImage(item.photoUrl!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: (item.photoUrl == null || item.photoUrl!.isEmpty)
+                                  ? Center(
+                                      child: Text(
+                                        item.initial,
+                                        style: AppTextStyles.h3.copyWith(
+                                          fontSize: 18,
+                                          color: item.avatarColor,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                     )
                                   : null,
                             ),
-                            child: (item.photoUrl == null || item.photoUrl!.isEmpty)
-                                ? Center(
-                                    child: Text(
-                                      item.initial,
-                                      style: AppTextStyles.h3.copyWith(
-                                        fontSize: 18,
-                                        color: item.avatarColor,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          Positioned(
-                            right: -1,
-                            bottom: -1,
-                            child: Container(
-                              width: 17,
-                              height: 17,
-                              decoration: BoxDecoration(
-                                color: isLakiLaki
-                                    ? const Color(0xFF2563EB)
-                                    : const Color(0xFFEC4899),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  isLakiLaki ? 'L' : 'P',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.0,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-
-                    // Nama, NIK, Usia & Tanggal Lahir
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.nama,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1E293B),
-                              height: 1.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'NIK: ${item.nik}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: Color(0xFF8C95A6),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              // Usia Pill Badge
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            Positioned(
+                              right: -1,
+                              bottom: -1,
+                              child: Container(
+                                width: 17,
+                                height: 17,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: isLakiLaki
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFFEC4899),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
                                 ),
-                                child: Text(
-                                  item.usia,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF334155),
+                                child: Center(
+                                  child: Text(
+                                    isLakiLaki ? 'L' : 'P',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.0,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Text(
-                                '•',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF94A3B8),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Lahir: ${item.tanggalLahir}',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w400,
-                                    color: Color(0xFF64748B),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-
-                    // Tanggal Ukur di pojok kanan atas
-                    Text(
-                      item.tanggalUkur,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w400,
-                        color: Color(0xFF8C95A6),
-                      ),
-                    ),
-                  ],
-                ),
-
-                // 2. DIVIDER LINE
-                const SizedBox(height: 14),
-                const _DividerLine(color: Color(0xFFE2E8F0)),
-                const SizedBox(height: 14),
-
-                // 3. METRIC ANTROPOMETRI (3 BOXES: PB/TB, BB, LILA)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricCard(
-                        label: 'PB / TB',
-                        value: '${item.pbTb}',
-                        unit: 'cm',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _MetricCard(
-                        label: 'BB',
-                        value: '${item.bb}',
-                        unit: 'kg',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _MetricCard(
-                        label: 'LILA',
-                        value: '${item.lila}',
-                        unit: 'cm',
-                      ),
-                    ),
-                  ],
-                ),
-
-                // 4. STATUS & RUJUKAN BADGES
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    if (item.referralLabel != null && item.referralLabel!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: ref.bg,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              ref.icon,
-                              size: 13,
-                              color: ref.text,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              item.referralLabel!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: ref.text,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: st.bg,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: st.border, width: 1),
+                      const SizedBox(width: 12),
+
+                      // Nama, NIK, Usia & Tanggal Lahir
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.nama,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B),
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'NIK: ${item.nik}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                                color: Color(0xFF8C95A6),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                // Usia Pill Badge
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    item.usia,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '•',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Lahir: ${item.tanggalLahir}',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w400,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      const SizedBox(width: 8),
+
+                      // Tanggal Ukur & Tombol Chevron Dropdown
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Icon(
-                            st.icon,
-                            size: 13,
-                            color: st.text,
-                          ),
-                          const SizedBox(width: 5),
                           Text(
-                            item.highlightLabel,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: st.text,
+                            item.tanggalUkur,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF8C95A6),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          AnimatedRotation(
+                            turns: _isExpanded ? 0.5 : 0.0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: _isExpanded
+                                    ? AppColors.primaryLight
+                                    : const Color(0xFFF1F5F9),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: _isExpanded
+                                    ? AppColors.primaryDark
+                                    : const Color(0xFF64748B),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
-                // 5. DIVIDER SEBELUM ACTION ROW
-                const SizedBox(height: 14),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Color(0xFFF1F3F5),
-                ),
-                const SizedBox(height: 12),
+                // 2. KONTEN DETAIL BAWAH DIVIDER (DROPDOWN EXPAND/COLLAPSE)
+                AnimatedCrossFade(
+                  firstChild: const SizedBox.shrink(),
+                  secondChild: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // DIVIDER LINE
+                      const SizedBox(height: 14),
+                      const _DividerLine(color: Color(0xFFE2E8F0)),
+                      const SizedBox(height: 14),
 
-                // 6. ACTION ROW (Lihat KMS + Icon Edit)
-                Row(
-                  children: [
-                    // Tombol Lihat KMS
-                    Material(
-                      color: AppColors.primaryDarkDeep,
-                      borderRadius: BorderRadius.circular(8),
-                      child: InkWell(
-                        onTap: onLihatKms,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.show_chart_rounded,
-                                size: 16,
-                                color: Colors.white,
+                      // METRIC ANTROPOMETRI (3 BOXES: PB/TB, BB, LILA)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'PB / TB',
+                              value: '${item.pbTb}',
+                              unit: 'cm',
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'BB',
+                              value: '${item.bb}',
+                              unit: 'kg',
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _MetricCard(
+                              label: 'LILA',
+                              value: '${item.lila}',
+                              unit: 'cm',
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // STATUS & RUJUKAN BADGES
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (item.referralLabel != null && item.referralLabel!.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: ref.bg,
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Lihat KMS',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    ref.icon,
+                                    size: 13,
+                                    color: ref.text,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    item.referralLabel!,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: ref.text,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: st.bg,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: st.border, width: 1),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  st.icon,
+                                  size: 13,
+                                  color: st.text,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  item.highlightLabel,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: st.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // DIVIDER SEBELUM ACTION ROW
+                      const SizedBox(height: 14),
+                      const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Color(0xFFF1F3F5),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // ACTION ROW (Lihat KMS + Icon Edit)
+                      Row(
+                        children: [
+                          // Tombol Lihat KMS
+                          Material(
+                            color: AppColors.primaryDarkDeep,
+                            borderRadius: BorderRadius.circular(8),
+                            child: InkWell(
+                              onTap: widget.onLihatKms,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.show_chart_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Lihat KMS',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const Spacer(),
-
-                    // Tombol Edit (Kader Mode)
-                    if (showActions)
-                      Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        child: InkWell(
-                          onTap: onEdit,
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.edit_note_rounded,
-                                size: 18,
-                                color: Color(0xFF64748B),
+                          ),
+
+                          const Spacer(),
+
+                          // Tombol Edit (Kader Mode)
+                          if (widget.showActions)
+                            Material(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              child: InkWell(
+                                onTap: widget.onEdit,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.edit_note_rounded,
+                                      size: 18,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
-                  ],
+                    ],
+                  ),
+                  crossFadeState: _isExpanded
+                      ? CrossFadeState.showSecond
+                      : CrossFadeState.showFirst,
+                  duration: const Duration(milliseconds: 250),
                 ),
               ],
             ),
@@ -603,4 +666,3 @@ class _MetricCard extends StatelessWidget {
     );
   }
 }
-

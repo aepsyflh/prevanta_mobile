@@ -209,18 +209,18 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(Icons.list_alt_rounded, color: AppColors.primaryDark, size: 16),
-                              ),
-                              const SizedBox(width: 8),
+                              // Container(
+                              //   padding: const EdgeInsets.all(6),
+                              //   decoration: BoxDecoration(
+                              //     color: AppColors.primaryLight,
+                              //     borderRadius: BorderRadius.circular(8),
+                              //   ),
+                              //   child: const Icon(Icons.list_alt_rounded, color: AppColors.primaryDark, size: 16),
+                              // ),
+                              // const SizedBox(width: 8),
                               Text(
                                 'Daftar Balita',
-                                style: AppTextStyles.h3.copyWith(fontSize: 13, color: AppColors.textDark),
+                                style: AppTextStyles.h3.copyWith(fontSize: 16, color: AppColors.textDark),
                               ),
                             ],
                           ),
