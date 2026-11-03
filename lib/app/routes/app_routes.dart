@@ -36,11 +36,11 @@ class AppRoutes {
   static const String ortuAnakku = '/ortu/anakku';
   static const String ortuMonitoring = '/ortu/monitoring';
   static const String ortuRiwayat = '/ortu/riwayat';
-  // static const String ortuEdukasi = '/ortu/edukasi';
+  static const String ortuEdukasi = '/ortu/edukasi';
 
   // Route Role Bidan
   // static const String bidanDashboard = '/bidan/dashboard';
-  static const String bidanMonitoring = '/bidan/monitoring';
+  // static const String bidanMonitoring = '/bidan/monitoring';
 
   /// Map dari semua route ke widget screen-nya.
   static Map<String, WidgetBuilder> get routes {
