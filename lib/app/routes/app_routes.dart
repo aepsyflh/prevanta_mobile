@@ -7,6 +7,7 @@ import 'package:prevanta_mobile/features/kader/screens/create.dart';
 import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
 import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/bidan/screens/dashboard.dart';
 import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
@@ -35,7 +36,11 @@ class AppRoutes {
   static const String ortuAnakku = '/ortu/anakku';
   static const String ortuMonitoring = '/ortu/monitoring';
   static const String ortuRiwayat = '/ortu/riwayat';
-  static const String ortuEdukasi = '/ortu/edukasi';
+  // static const String ortuEdukasi = '/ortu/edukasi';
+
+  // Route Role Bidan
+  // static const String bidanDashboard = '/bidan/dashboard';
+  static const String bidanMonitoring = '/bidan/monitoring';
 
   /// Map dari semua route ke widget screen-nya.
   static Map<String, WidgetBuilder> get routes {
@@ -58,7 +63,8 @@ class AppRoutes {
       // Orang Tua
       ortuAnakku: (context) => const AnakkuScreen(),
       ortuMonitoring: (context) => const AnakkuScreen(),
-      ortuRiwayat: (context) => const AnakkuScreen(),
+      // ortuRiwayat: (context) => const AnakkuScreen(),
+      ortuRiwayat: (context) => const RiwayatScreen(),
       ortuEdukasi: (context) => const EdukasiPage(),
     };
   }
