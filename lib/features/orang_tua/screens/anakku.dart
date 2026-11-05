@@ -5,6 +5,7 @@ import '../service/anakku_service.dart'; // berisi AnakkuService
 
 import '../models/anakku_model.dart';
 import '../widgets/anakku_widgets.dart';
+import '../widgets/bottom_nav_orangTua.dart';
 
 class AnakkuScreen extends StatefulWidget {
   const AnakkuScreen({super.key});
@@ -53,38 +54,17 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     Navigator.pushReplacementNamed(context, AppRoutes.ortuMonitoring, arguments: balitaId);
   }
 
-  @override
+   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AnakkuColors.background,
       body: SafeArea(child: _buildBody()),
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: BottomNav(
         currentIndex: _currentNavIndex,
         onTap: _handleBottomNavTap,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: AnakkuColors.primary,
-        unselectedItemColor: AnakkuColors.textMuted,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        //icon di nav
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Beranda',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.history_rounded),
-            label: 'Riwayat',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            label: 'Edukasi',
-          ),
-        ],
       ),
     );
   }
-
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(

@@ -40,7 +40,7 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
   }
 
   Future<void> _loadDashboardData() async {
-    final data = await _dashboardService.getDashboardData();
+    final data = await _dashboardService.getDashboardData(role: widget.role);
 
     if (!mounted) return;
 
@@ -210,27 +210,37 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: AppBottomNavBar.kader(
-        currentIndex: _currentNavIndex,
-        onTap: (index) {
-          if (index == 1) {
-            Navigator.pushNamed(
-              context,
-              effectiveRole == 'bidan'
-                  ? AppRoutes.bidanMonitoring
-                  : AppRoutes.kaderMonitoring,
-            );
-          } else if (index == 2) {
-            Navigator.pushNamed(context, AppRoutes.kaderJadwal);
-          } else if (index == 3) {
-            Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
-          } else {
-            setState(() {
-              _currentNavIndex = index;
-            });
-          }
-        },
-      ),
+      bottomNavigationBar: effectiveRole == 'bidan'
+          ? AppBottomNavBar.bidan(
+              currentIndex: _currentNavIndex,
+              onTap: (index) {
+                if (index == 1) {
+                  Navigator.pushNamed(context, AppRoutes.bidanMonitoring);
+                } else if (index == 2) {
+                  Navigator.pushNamed(context, AppRoutes.bidanVerifikasi);
+                } else {
+                  setState(() {
+                    _currentNavIndex = index;
+                  });
+                }
+              },
+            )
+          : AppBottomNavBar.kader(
+              currentIndex: _currentNavIndex,
+              onTap: (index) {
+                if (index == 1) {
+                  Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
+                } else if (index == 2) {
+                  Navigator.pushNamed(context, AppRoutes.kaderJadwal);
+                } else if (index == 3) {
+                  Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
+                } else {
+                  setState(() {
+                    _currentNavIndex = index;
+                  });
+                }
+              },
+            ),
     );
   }
 

@@ -224,7 +224,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    const headerColor = AppColors.primaryDark; // Wine/Berry primary palette konsisten dg login
+    const headerColor = AppColors.primaryDarkDeep; // Wine/Berry primary palette konsisten dg login
     const fieldBorderColor = AppColors.primaryDark;
 
     return Scaffold(

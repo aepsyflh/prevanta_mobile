@@ -5,9 +5,11 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/shared/models/dashboard_model.dart';
 
 class DashboardService {
-  /// Mengambil data dashboard ringkasan stunting dari backend Laravel
-  Future<DashboardDataModel?> getDashboardData() async {
-    final url = Uri.parse(ApiConfig.dashboard);
+  /// Mengambil data dashboard ringkasan stunting dari backend Laravel sesuai role
+  Future<DashboardDataModel?> getDashboardData({String? role}) async {
+    final effectiveRole = (role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
+    final endpoint = effectiveRole == 'bidan' ? ApiConfig.bidanDashboard : ApiConfig.kaderDashboard;
+    final url = Uri.parse(endpoint);
 
     try {
       final response = await http.get(
@@ -28,4 +30,3 @@ class DashboardService {
     }
   }
 }
-

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/anakku_model.dart';
 
+import '../models/anakku_model.dart';
 
 class AnakkuColors {
   AnakkuColors._();
@@ -75,7 +75,6 @@ class LevelStyle {
   }
 }
 
-
 class PrevantaAppBar extends StatelessWidget {
   final String namaPosyandu;
   final int jumlahNotifikasi;
@@ -101,24 +100,34 @@ class PrevantaAppBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.favorite_rounded,
-                        color: AnakkuColors.primary, size: 26),
-                  ],
-                ),
-                const Text(
-                  'Prevanta',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AnakkuColors.primaryDark,
+                Image.asset(
+                  'assets/images/logo_prevanta.png',
+                  height: 40,
+                  errorBuilder: (_, __, ___) => const Row(
+                    children: [
+                      Icon(
+                        Icons.favorite_rounded,
+                        color: AnakkuColors.primary,
+                        size: 26,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Prevanta',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AnakkuColors.primaryDark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 6),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AnakkuColors.primaryDark,
                     borderRadius: BorderRadius.circular(20),
@@ -142,8 +151,11 @@ class PrevantaAppBar extends StatelessWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 6, right: 4),
-                  child: Icon(Icons.notifications_none_rounded,
-                      size: 26, color: AnakkuColors.textDark),
+                  child: Icon(
+                    Icons.notifications_none_rounded,
+                    size: 26,
+                    color: AnakkuColors.textDark,
+                  ),
                 ),
                 if (jumlahNotifikasi > 0)
                   Positioned(
@@ -180,8 +192,11 @@ class PrevantaAppBar extends StatelessWidget {
                 color: AnakkuColors.primaryDark,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.person_outline_rounded,
-                  color: Colors.white, size: 22),
+              child: const Icon(
+                Icons.person_outline_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
           ),
         ],
@@ -189,7 +204,6 @@ class PrevantaAppBar extends StatelessWidget {
     );
   }
 }
-
 
 class WelcomeBanner extends StatelessWidget {
   final String tanggal;
@@ -254,8 +268,11 @@ class WelcomeBanner extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.calendar_month_outlined,
-                    size: 14, color: AnakkuColors.textDark),
+                const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 14,
+                  color: AnakkuColors.textDark,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   tanggal,
@@ -272,7 +289,6 @@ class WelcomeBanner extends StatelessWidget {
     );
   }
 }
-
 
 class SectionHeader extends StatelessWidget {
   final String judul;
@@ -353,7 +369,6 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-
 class AgendaCard extends StatelessWidget {
   final AgendaPosyanduModel agenda;
   final double width;
@@ -384,8 +399,10 @@ class AgendaCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AnakkuColors.primarySoft,
                   border: Border.all(color: AnakkuColors.primaryBorder),
@@ -401,8 +418,10 @@ class AgendaCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1EEEE),
                   borderRadius: BorderRadius.circular(10),
@@ -506,7 +525,6 @@ class AgendaCard extends StatelessWidget {
   }
 }
 
-
 /// Kotak hasil pengukuran terakhir (PB/TB, BB, LILA).
 class PengukuranBox extends StatelessWidget {
   final BalitaAnakkuModel anak;
@@ -531,8 +549,11 @@ class PengukuranBox extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.calendar_month_outlined,
-                      size: 14, color: style.aksen),
+                  Icon(
+                    Icons.calendar_month_outlined,
+                    size: 14,
+                    color: style.aksen,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     anak.tanggalUkur,
@@ -546,8 +567,10 @@ class PengukuranBox extends StatelessWidget {
               Flexible(
                 child: Container(
                   margin: const EdgeInsets.only(left: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: style.chipBg,
                     borderRadius: BorderRadius.circular(8),
@@ -638,10 +661,7 @@ class _TileUkur extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AnakkuColors.textMuted,
-            ),
+            style: const TextStyle(fontSize: 10, color: AnakkuColors.textMuted),
           ),
           const SizedBox(height: 2),
           Text.rich(
@@ -671,7 +691,6 @@ class _TileUkur extends StatelessWidget {
   }
 }
 
-
 class PeringatanChip extends StatelessWidget {
   final String teks;
   final String? keterangan;
@@ -688,8 +707,9 @@ class PeringatanChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final warnaTeks = bahaya ? AnakkuColors.primaryDark : AnakkuColors.amber;
     final bg = bahaya ? AnakkuColors.primarySoft : AnakkuColors.amberSoft;
-    final border =
-        bahaya ? AnakkuColors.primaryBorder : AnakkuColors.amberBorder;
+    final border = bahaya
+        ? AnakkuColors.primaryBorder
+        : AnakkuColors.amberBorder;
 
     return Container(
       width: double.infinity,
@@ -741,18 +761,12 @@ class PeringatanChip extends StatelessWidget {
   }
 }
 
-
 class AnakCard extends StatelessWidget {
   final BalitaAnakkuModel anak;
   final VoidCallback? onTap;
   final VoidCallback? onLihatKms;
 
-  const AnakCard({
-    super.key,
-    required this.anak,
-    this.onTap,
-    this.onLihatKms,
-  });
+  const AnakCard({super.key, required this.anak, this.onTap, this.onLihatKms});
 
   bool get _normal => anak.level == 'ok';
 
@@ -887,7 +901,9 @@ class AnakCard extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1EEEE),
                         borderRadius: BorderRadius.circular(6),
@@ -917,8 +933,10 @@ class AnakCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded,
-              color: AnakkuColors.textMuted),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AnakkuColors.textMuted,
+          ),
         ],
       ),
     );
@@ -936,8 +954,11 @@ class AnakCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.person_outline_rounded,
-              size: 16, color: AnakkuColors.textMuted),
+          const Icon(
+            Icons.person_outline_rounded,
+            size: 16,
+            color: AnakkuColors.textMuted,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
