@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-// Ganti import ini sesuai halaman yang ingin lu preview
-import 'package:prevanta_mobile/features/kader/screens/dashboard_kader.dart';
+// Ganti import ini sesuai halaman yang ingin di-preview
+import 'package:prevanta_mobile/shared/screens/dashboard.dart';
 
 void main() {
   runApp(const PreviewApp());
@@ -12,10 +12,10 @@ class PreviewApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Prevanta Preview',
-      home: const KaderDashboardScreen(),
+      home: SharedDashboardScreen(role: 'kader'),
     );
   }
 }
