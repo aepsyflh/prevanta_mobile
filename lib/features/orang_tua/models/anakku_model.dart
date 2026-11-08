@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+
 class AgendaPosyanduModel {
   final String prioritasLabel;
   final String hariLagiLabel;
@@ -131,6 +134,44 @@ class BalitaAnakkuModel {
           json['z_score'] != null ? 'Z-Score terakhir: $rawZScore SD' : null,
       tindakLanjutLabel: json['tindak_lanjut_label']?.toString(),
       catatanPenyuluhan: json['catatan_penyuluhan']?.toString(),
+    );
+  }
+
+  BalitaMonitoringItem toMonitoringItem() {
+    String statusKey = 'normal';
+    final String lvl = level.toLowerCase();
+    if (lvl == 'danger') {
+      statusKey = 'danger';
+    } else if (lvl == 'warning') {
+      statusKey = 'warning';
+    } else if (lvl == 'info') {
+      statusKey = 'info';
+    }
+
+    final String rawNama = nama;
+    final String initial =
+        rawNama.isNotEmpty ? rawNama.trim()[0].toUpperCase() : 'A';
+    final Color avatarColor = jenisKelamin.toUpperCase() == 'L'
+        ? const Color(0xFF2563EB)
+        : const Color(0xFFEC4899);
+
+    return BalitaMonitoringItem(
+      id: id.toString(),
+      nama: nama,
+      nik: nik,
+      usia: usiaLabel,
+      tanggalLahir: tanggalLahir,
+      ibu: namaOrangTua,
+      tanggalUkur: tanggalUkur,
+      pbTb: pbTb,
+      bb: bb,
+      lila: lila,
+      statusKey: statusKey,
+      highlightLabel: statusPertumbuhan,
+      referralLabel: tindakLanjutLabel,
+      initial: initial,
+      avatarColor: avatarColor,
+      jenisKelamin: jenisKelamin,
     );
   }
 }

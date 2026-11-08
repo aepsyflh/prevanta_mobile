@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import '../models/anakku_model.dart';
 
 class AnakkuColors {
@@ -386,7 +387,7 @@ class AgendaCard extends StatelessWidget {
         border: Border.all(color: AnakkuColors.primaryBorder, width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: AnakkuColors.primary.withOpacity(0.08),
+            color: AnakkuColors.primary.withValues(alpha: 0.08),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -500,6 +501,8 @@ class AgendaCard extends StatelessWidget {
                   children: [
                     Text(
                       agenda.waktuLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -509,6 +512,8 @@ class AgendaCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       agenda.lokasi,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
                         color: AnakkuColors.textMuted,
@@ -765,265 +770,23 @@ class AnakCard extends StatelessWidget {
   final BalitaAnakkuModel anak;
   final VoidCallback? onTap;
   final VoidCallback? onLihatKms;
+  final bool initiallyExpanded;
 
-  const AnakCard({super.key, required this.anak, this.onTap, this.onLihatKms});
-
-  bool get _normal => anak.level == 'ok';
+  const AnakCard({
+    super.key,
+    required this.anak,
+    this.onTap,
+    this.onLihatKms,
+    this.initiallyExpanded = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final warnaAksen = LevelStyle.dari(anak.level).aksen;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 7, color: warnaAksen),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildProfil(),
-                    const SizedBox(height: 12),
-                    _buildInfoIbu(),
-                    const SizedBox(height: 12),
-                    PengukuranBox(anak: anak),
-                    if (!_normal) ...[
-                      const SizedBox(height: 8),
-                      PeringatanChip(
-                        teks: anak.statusPertumbuhan,
-                        keterangan: anak.zScoreTerakhirNote,
-                        bahaya: anak.level == 'danger',
-                      ),
-                    ],
-                    if (anak.tindakLanjutLabel != null &&
-                        anak.tindakLanjutLabel!.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      PeringatanChip(
-                        teks: anak.tindakLanjutLabel!,
-                        keterangan: anak.catatanPenyuluhan,
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    _buildTombolKms(),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfil() {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 60,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: anak.jenisKelamin == 'L'
-                      ? AnakkuColors.avatarLaki
-                      : AnakkuColors.avatarPerempuan,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              ),
-              Positioned(
-                right: -4,
-                bottom: -4,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AnakkuColors.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: Text(
-                    anak.jenisKelamin,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  anak.nama,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AnakkuColors.textDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'NIK: ${anak.nik}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AnakkuColors.textHint,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1EEEE),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        anak.usiaLabel,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AnakkuColors.textDark,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '•  Lahir: ${anak.tanggalLahir}',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AnakkuColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: AnakkuColors.textMuted,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoIbu() {
-    final alamat = anak.alamat;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F6F6),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AnakkuColors.divider),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.person_outline_rounded,
-            size: 16,
-            color: AnakkuColors.textMuted,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              alamat != null && alamat.isNotEmpty
-                  ? '${anak.namaOrangTua}\n$alamat'
-                  : anak.namaOrangTua,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AnakkuColors.textDark,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTombolKms() {
-    final isi = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.bar_chart_rounded,
-          size: 18,
-          color: _normal ? AnakkuColors.primary : Colors.white,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          'Lihat Buku KMS & Grafik WHO',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: _normal ? AnakkuColors.primary : Colors.white,
-          ),
-        ),
-      ],
-    );
-
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-    );
-
-    return SizedBox(
-      width: double.infinity,
-      height: 46,
-      child: _normal
-          ? OutlinedButton(
-              onPressed: onLihatKms,
-              style: OutlinedButton.styleFrom(
-                shape: shape,
-                side: const BorderSide(color: AnakkuColors.primaryBorder),
-                backgroundColor: Colors.white,
-              ),
-              child: isi,
-            )
-          : ElevatedButton(
-              onPressed: onLihatKms,
-              style: ElevatedButton.styleFrom(
-                shape: shape,
-                elevation: 0,
-                backgroundColor: AnakkuColors.primary,
-              ),
-              child: isi,
-            ),
+    return BalitaMonitoringCard(
+      item: anak.toMonitoringItem(),
+      showActions: false,
+      onLihatKms: onLihatKms ?? onTap,
+      initiallyExpanded: initiallyExpanded,
     );
   }
 }

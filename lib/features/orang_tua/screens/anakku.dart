@@ -143,7 +143,7 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
             else
               SizedBox(
-                height: 205,
+                height: 210,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
@@ -151,7 +151,7 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (_, i) => AgendaCard(
                     agenda: data.agendaList[i],
-                    width: lebarLayar * 0.86,
+                    width: (lebarLayar * 0.65).clamp(240.0, 275.0),
                   ),
                 ),
               ),
@@ -183,21 +183,17 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
               )
 
             else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: data.anakList.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (_, i) {
-                final anak = data.anakList[i];
-                return AnakCard(
-                  anak: anak,
-                  onTap: () => _bukaKms(anak.id),
-                  onLihatKms: () => _bukaKms(anak.id),
-                );
-              },
-            ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: data.anakList.map((anak) {
+                    return AnakCard(
+                      anak: anak,
+                      onLihatKms: () => _bukaKms(anak.id),
+                    );
+                  }).toList(),
+                ),
+              ),
             
 
           ],
