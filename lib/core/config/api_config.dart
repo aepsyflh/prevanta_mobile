@@ -40,9 +40,9 @@ class ApiConfig {
   // --- Endpoints Orang Tua (/api/orangtua/...) ---
   static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
   static const String ortuEdukasiKategori = '$baseUrl/orangtua/edukasi/kategori';
-  static const String ortuDashboard = '$baseUrl/orangtua/dashboard';
-  static const String ortuMonitoring = '$baseUrl/orangtua/monitoring';
-  static const String ortuRiwayat = '$baseUrl/orangtua/riwayat';
+  static const String ortuDashboard = '$baseUrl/ortu/dashboard';
+  static const String ortuMonitoring = '$baseUrl/ortu/monitoring';
+  static const String ortuRiwayat = '$baseUrl/ortu/riwayat';
 
   // --- Helper Headers ---
   static Map<String, String> headers({String? token}) {

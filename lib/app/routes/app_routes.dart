@@ -10,11 +10,11 @@ import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
 import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
-import 'package:prevanta_mobile/features/bidan/screens/dashboard.dart';
-import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/monitoring.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
 import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
+import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
 
 class AppRoutes {
   // --- Auth ---
@@ -40,14 +40,13 @@ class AppRoutes {
   static const String ortuRiwayat = '/ortu/riwayat';
   static const String ortuEdukasi = '/ortu/edukasi';
 
-  // Route Role Bidan
-  // static const String bidanDashboard = '/bidan/dashboard';
-  // static const String bidanMonitoring = '/bidan/monitoring';
+
 
   /// Map dari semua route ke widget screen-nya.
   static Map<String, WidgetBuilder> get routes {
     return {
       splash: (context) => const SplashScreen(),
+      // Auth
       login: (context) => const LoginScreen(),
 
       // Kader
@@ -58,17 +57,16 @@ class AppRoutes {
       kaderEdukasi: (context) => const KaderEdukasiPage(),
       kaderCreateEdukasi: (context) => const CreateEdukasiPage(),
 
+      // Orang Tua
+      ortuAnakku: (context) => const AnakkuScreen(),
+      ortuMonitoring: (context) => const KmsScreen(),
+      ortuRiwayat: (context) => const RiwayatScreen(),
+      ortuEdukasi: (context) => const EdukasiPage(),
+
       // Bidan
       bidanDashboard: (context) => const SharedDashboardScreen(role: 'bidan'),
       bidanMonitoring: (context) => const BidanMonitoringPage(),
       bidanVerifikasi: (context) => const VerifikasiScreen(),
-
-      // Orang Tua
-      ortuAnakku: (context) => const AnakkuScreen(),
-      ortuMonitoring: (context) => const AnakkuScreen(),
-      // ortuRiwayat: (context) => const AnakkuScreen(),
-      ortuRiwayat: (context) => const RiwayatScreen(),
-      ortuEdukasi: (context) => const EdukasiPage(),
     };
   }
 }

@@ -26,6 +26,7 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     _loadDashboard();
   }
 
+  //fetch data
   Future<void> _loadDashboard() async {
     setState(() => _isLoading = true);
     final data = await _service.getDashboardData();
@@ -36,6 +37,7 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     });
   }
 
+  //nav bawah
   void _handleBottomNavTap(int index) {
     if (index == _currentNavIndex) return;
 
@@ -48,8 +50,8 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     }
   }
 
-  void _bukaKms() {
-    Navigator.pushReplacementNamed(context, AppRoutes.ortuMonitoring);
+  void _bukaKms(int balitaId) {
+    Navigator.pushReplacementNamed(context, AppRoutes.ortuMonitoring, arguments: balitaId);
   }
 
    @override
@@ -116,6 +118,8 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
             ),
             const SizedBox(height: 28),
 
+
+
             // ---- Agenda terdekat ----
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -125,18 +129,18 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                 denganGarisAksen: true,
               ),
             ),
+
+
             const SizedBox(height: 12),
             if (data.agendaList.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   'Belum ada agenda posyandu.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AnakkuColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
                 ),
               )
+
             else
               SizedBox(
                 height: 205,
@@ -153,43 +157,49 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
               ),
             const SizedBox(height: 24),
 
+
+
             // ---- Daftar anak ----
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SectionHeader(
                 judul: 'Daftar Anak Saya',
                 badge: '${data.anakList.length} Anak Aktif',
-                subjudul:
-                    'Pilih balita untuk cek buku KMS WHO interaktif, grafik kurva Z-score, dan riwayat intervensi.',
+                subjudul: 'Pilih balita untuk cek buku KMS WHO interaktif, grafik kurva Z-score, dan riwayat intervensi.',
                 badgeBackground: AnakkuColors.primarySoft,
                 badgeColor: AnakkuColors.primary,
               ),
             ),
+
+
             const SizedBox(height: 14),
             if (data.anakList.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   'Belum ada data anak.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AnakkuColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
                 ),
               )
+
             else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: data.anakList.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 16),
-                itemBuilder: (_, i) => AnakCard(
-                  anak: data.anakList[i],
-                  onTap: _bukaKms,
-                  onLihatKms: _bukaKms,
-                ),
-              ),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: data.anakList.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 16),
+              itemBuilder: (_, i) {
+                final anak = data.anakList[i];
+                return AnakCard(
+                  anak: anak,
+                  onTap: () => _bukaKms(anak.id),
+                  onLihatKms: () => _bukaKms(anak.id),
+                );
+              },
+            ),
+            
+
           ],
         ),
       ),
