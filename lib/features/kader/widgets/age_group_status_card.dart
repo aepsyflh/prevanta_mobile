@@ -64,11 +64,8 @@ class AgeGroupStatusCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'STATUS BALITA PER USIA',
-                      style: AppTextStyles.h3.copyWith(
-                        fontSize: 13,
-                        letterSpacing: 0.3,
-                      ),
+                      'Status Balita Per Usia',
+                      style: AppTextStyles.h2.copyWith(fontSize: 16),
                     ),
                     const SizedBox(height: 2),
                     Text(
