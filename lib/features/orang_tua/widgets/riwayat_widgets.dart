@@ -104,7 +104,7 @@ class AnakSelectorCard extends StatelessWidget {
         border: Border.all(color: AnakkuColors.divider),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -345,7 +345,7 @@ class _Segmen extends StatelessWidget {
   }
 }
 
-// Antropometri: pemeriksaan terbaru
+// Antropometri: pemeriksaan terbaru (kompak & elegan)
 
 class PemeriksaanTerbaruCard extends StatelessWidget {
   final PemeriksaanModel data;
@@ -354,33 +354,37 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF5F6),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AnakkuColors.primaryBorder, width: 1.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AnakkuColors.primaryBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: AnakkuColors.primary.withOpacity(0.10),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: AnakkuColors.primary.withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header Row
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: const Color(0xFFE11D48),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.event_note_outlined,
-                    color: Colors.white, size: 20),
+                child: const Icon(
+                  Icons.event_note_outlined,
+                  color: Colors.white,
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -394,7 +398,7 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
                             data.judul,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               color: AnakkuColors.textDark,
                             ),
@@ -404,15 +408,17 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFE0E6),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(5),
                             ),
                             child: const Text(
                               'Terbaru',
                               style: TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 9,
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFFDC2646),
                               ),
@@ -425,7 +431,7 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
                     Text(
                       data.tanggalLokasi,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         color: AnakkuColors.textMuted,
                       ),
                     ),
@@ -434,25 +440,30 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
+
+          // Verifikasi Bar Kompak
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: AnakkuColors.greenSoft,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AnakkuColors.greenBorder),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
-                    size: 16, color: AnakkuColors.green),
-                const SizedBox(width: 8),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: AnakkuColors.green,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 10.5,
                         color: AnakkuColors.textDark,
                       ),
                       children: [
@@ -471,55 +482,51 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _MetrikBesar(
-                    label: 'TINGGI (TB)',
-                    ikon: Icons.straighten_rounded,
-                    ikonWarna: AnakkuColors.textMuted,
-                    metrik: data.tb,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetrikBesar(
-                    label: 'BERAT (BB)',
-                    ikon: Icons.balance_rounded,
-                    ikonWarna: AnakkuColors.green,
-                    metrik: data.bb,
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _MetrikBesar(
-                    label: 'LILA',
-                    ikon: Icons.radio_button_unchecked_rounded,
-                    ikonWarna: const Color(0xFFF59E0B),
-                    metrik: data.lila,
-                  ),
+
+          // 4 Metrik Kompak (2 Baris x 2 Kolom)
+          Row(
+            children: [
+              Expanded(
+                child: _MetrikKompak(
+                  label: 'TB',
+                  ikon: Icons.straighten_rounded,
+                  ikonWarna: AnakkuColors.textMuted,
+                  metrik: data.tb,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _MetrikBesar(
-                    label: 'L. KEPALA (LK)',
-                    ikon: Icons.psychology_alt_outlined,
-                    ikonWarna: const Color(0xFFDB2777),
-                    metrik: data.lk,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _MetrikKompak(
+                  label: 'BB',
+                  ikon: Icons.balance_rounded,
+                  ikonWarna: AnakkuColors.green,
+                  metrik: data.bb,
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _MetrikKompak(
+                  label: 'LiLA',
+                  ikon: Icons.radio_button_unchecked_rounded,
+                  ikonWarna: const Color(0xFFF59E0B),
+                  metrik: data.lila,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _MetrikKompak(
+                  label: 'LK',
+                  ikon: Icons.psychology_alt_outlined,
+                  ikonWarna: const Color(0xFFDB2777),
+                  metrik: data.lk,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -527,13 +534,13 @@ class PemeriksaanTerbaruCard extends StatelessWidget {
   }
 }
 
-class _MetrikBesar extends StatelessWidget {
+class _MetrikKompak extends StatelessWidget {
   final String label;
   final IconData ikon;
   final Color ikonWarna;
   final MetrikModel metrik;
 
-  const _MetrikBesar({
+  const _MetrikKompak({
     required this.label,
     required this.ikon,
     required this.ikonWarna,
@@ -544,10 +551,10 @@ class _MetrikBesar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = _Tone.dari(metrik.level);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AnakkuColors.divider),
       ),
       child: Column(
@@ -555,84 +562,74 @@ class _MetrikBesar extends StatelessWidget {
         children: [
           Row(
             children: [
+              Icon(ikon, size: 13, color: ikonWarna),
+              const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
                     color: AnakkuColors.textMuted,
                   ),
                 ),
               ),
-              Icon(ikon, size: 16, color: ikonWarna),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: tone.bg,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  metrik.badge,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: tone.fg,
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: metrik.nilaiTeks,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AnakkuColors.textDark,
-                  ),
-                ),
-                TextSpan(
-                  text: ' ${metrik.unit}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AnakkuColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, color: AnakkuColors.divider),
-          ),
+          const SizedBox(height: 5),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Expanded(
-                child: Text(
-                  metrik.footerLabel,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AnakkuColors.textMuted,
-                  ),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: metrik.nilaiTeks,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AnakkuColors.textDark,
+                      ),
+                    ),
+                    TextSpan(
+                      text: ' ${metrik.unit}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AnakkuColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Text(
                 metrik.footerNilai,
                 style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
                   color: tone.fg,
                 ),
               ),
             ],
-          ),
-          const Spacer(),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            decoration: BoxDecoration(
-              color: tone.bg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              metrik.badge,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: tone.fg,
-              ),
-            ),
           ),
         ],
       ),
@@ -640,101 +637,201 @@ class _MetrikBesar extends StatelessWidget {
   }
 }
 
-// Antropometri: pemeriksaan sebelumnya (ringkas)
+// Antropometri: pemeriksaan sebelumnya (dropdown expandable)
 
-class PemeriksaanLamaCard extends StatelessWidget {
+class PemeriksaanLamaCard extends StatefulWidget {
   final PemeriksaanModel data;
   final Color badgeColor;
+  final bool initiallyExpanded;
 
   const PemeriksaanLamaCard({
     super.key,
     required this.data,
     this.badgeColor = const Color(0xFF334155),
+    this.initiallyExpanded = false,
   });
 
   @override
+  State<PemeriksaanLamaCard> createState() => _PemeriksaanLamaCardState();
+}
+
+class _PemeriksaanLamaCardState extends State<PemeriksaanLamaCard> {
+  late bool _isExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.initiallyExpanded;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final data = widget.data;
+
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AnakkuColors.divider),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AnakkuColors.divider, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${data.usiaBulan}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+          // Header Row: Toggle dropdown
+          InkWell(
+            onTap: () {
+              setState(() {
+                _isExpanded = !_isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: widget.badgeColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${data.usiaBulan}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                            height: 1.1,
+                          ),
+                        ),
+                        const Text(
+                          'Bln',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 8.5,
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      data.judul,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AnakkuColors.textDark,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data.judul,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: AnakkuColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          data.tanggalLokasi,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AnakkuColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: _isExpanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: _isExpanded
+                            ? AnakkuColors.primarySoft
+                            : const Color(0xFFF1F5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: _isExpanded
+                            ? AnakkuColors.primaryDark
+                            : const Color(0xFF64748B),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      data.tanggalLokasi,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AnakkuColors.textMuted,
-                      ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Dropdown Body
+          AnimatedCrossFade(
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Divider(height: 1, color: AnakkuColors.divider),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1EEEE),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                  ],
-                ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.verified_outlined,
+                          size: 13,
+                          color: AnakkuColors.textMuted,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Verifikasi: ${data.verifikator}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: AnakkuColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: _TileRingkas(label: 'TB', metrik: data.tb)),
+                      const SizedBox(width: 6),
+                      Expanded(child: _TileRingkas(label: 'BB', metrik: data.bb)),
+                      const SizedBox(width: 6),
+                      Expanded(child: _TileRingkas(label: 'LiLA', metrik: data.lila)),
+                      const SizedBox(width: 6),
+                      Expanded(child: _TileRingkas(label: 'LK', metrik: data.lk)),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1EEEE),
-              borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              'Verifikasi: ${data.verifikator}',
-              style: const TextStyle(
-                fontSize: 10.5,
-                color: AnakkuColors.textMuted,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: _TileRingkas(label: 'TB', metrik: data.tb)),
-              const SizedBox(width: 6),
-              Expanded(child: _TileRingkas(label: 'BB', metrik: data.bb)),
-              const SizedBox(width: 6),
-              Expanded(child: _TileRingkas(label: 'LiLA', metrik: data.lila)),
-              const SizedBox(width: 6),
-              Expanded(child: _TileRingkas(label: 'LK', metrik: data.lk)),
-            ],
+            crossFadeState: _isExpanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            duration: const Duration(milliseconds: 200),
           ),
         ],
       ),
