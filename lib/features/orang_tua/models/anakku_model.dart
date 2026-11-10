@@ -129,9 +129,12 @@ class BalitaAnakkuModel {
       lila:
           double.tryParse('${json['lingkar_lengan_atas'] ?? json['lila'] ?? 0}') ??
               0.0,
-      zScoreFootnote: 'Z-Score: $rawZScore SD',
-      zScoreTerakhirNote:
-          json['z_score'] != null ? 'Z-Score terakhir: $rawZScore SD' : null,
+      zScoreFootnote: rawZScore != '-' && rawZScore.isNotEmpty
+          ? 'Z-Score: $rawZScore SD'
+          : 'Z-Score: -',
+      zScoreTerakhirNote: json['z_score'] != null && rawZScore != '-'
+          ? 'Z-Score terakhir: $rawZScore SD'
+          : null,
       tindakLanjutLabel: json['tindak_lanjut_label']?.toString(),
       catatanPenyuluhan: json['catatan_penyuluhan']?.toString(),
     );

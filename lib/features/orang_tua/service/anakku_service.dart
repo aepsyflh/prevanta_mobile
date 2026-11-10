@@ -8,12 +8,18 @@ import 'package:prevanta_mobile/features/orang_tua/models/anakku_model.dart';
 class AnakkuService {
   /// Mengambil data Dashboard Orang Tua (Anakku) dari API Laravel.
   Future<AnakkuDashboardModel> getDashboardData() async {
-    final url = Uri.parse(ApiConfig.ortuDashboard);
+    // 1. Pulihkan sesi jika belum terisi di memori
+    if (AuthService.currentToken == null || AuthService.currentToken!.isEmpty) {
+      await AuthService().restoreSession();
+    }
+
+    final hasToken = AuthService.currentToken != null && AuthService.currentToken!.isNotEmpty;
+    final primaryUrl = Uri.parse(hasToken ? ApiConfig.ortuDashboard : ApiConfig.ortuDashboardPreview);
 
     try {
       final response = await http
           .get(
-            url,
+            primaryUrl,
             headers: ApiConfig.headers(token: AuthService.currentToken),
           )
           .timeout(const Duration(seconds: 8));
@@ -21,6 +27,16 @@ class AnakkuService {
       if (response.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(response.body);
         return AnakkuDashboardModel.fromJson(body);
+      } else if (response.statusCode == 401 && hasToken) {
+        // Token kadaluarsa atau sesi dev, coba ambil data preview dari database real
+        debugPrint('Sesi auth 401, mencoba ambil data preview real database...');
+        final previewRes = await http
+            .get(Uri.parse(ApiConfig.ortuDashboardPreview), headers: ApiConfig.headers())
+            .timeout(const Duration(seconds: 5));
+        if (previewRes.statusCode == 200) {
+          final Map<String, dynamic> body = jsonDecode(previewRes.body);
+          return AnakkuDashboardModel.fromJson(body);
+        }
       } else {
         debugPrint(
           'Gagal memuat /api/ortu/dashboard (Status ${response.statusCode}): ${response.body}',
@@ -28,6 +44,16 @@ class AnakkuService {
       }
     } catch (e) {
       debugPrint('Error koneksi /api/ortu/dashboard: $e');
+      // Jika terjadi error koneksi ke endpoint ber-token, coba endpoint preview
+      try {
+        final previewRes = await http
+            .get(Uri.parse(ApiConfig.ortuDashboardPreview), headers: ApiConfig.headers())
+            .timeout(const Duration(seconds: 5));
+        if (previewRes.statusCode == 200) {
+          final Map<String, dynamic> body = jsonDecode(previewRes.body);
+          return AnakkuDashboardModel.fromJson(body);
+        }
+      } catch (_) {}
     }
 
     return getDummyFigmaData();
