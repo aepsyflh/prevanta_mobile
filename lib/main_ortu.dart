@@ -7,7 +7,7 @@ void main() {
   runApp(
     const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: RiwayatScreen(),
+      home: AnakkuScreen(),
     ),
   );
 }
