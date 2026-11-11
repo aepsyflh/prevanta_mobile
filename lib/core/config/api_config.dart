@@ -4,7 +4,10 @@ class ApiConfig {
   /// - Android Emulator : 'http://10.0.2.2:8000/api'
   /// - Windows / Web / iOS Sim : 'http://127.0.0.1:8000/api'
   /// - HP Fisik (Wi-Fi) : 'http://<IP_KOMPUTER_ANDA>:8000/api'
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://127.0.0.1:8000/api',
+  );
 
   // --- Endpoints Auth (Public & Shared) ---
   static const String login = '$baseUrl/login';

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-// Ganti import ini sesuai halaman yang ingin di-preview
-import 'package:prevanta_mobile/shared/screens/dashboard.dart';
+import 'package:prevanta_mobile/features/auth/screens/splash_screen.dart';
 
-void main() {
+void main() { 
   runApp(const PreviewApp());
 }
 
@@ -15,7 +14,7 @@ class PreviewApp extends StatelessWidget {
     return const MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Prevanta Preview',
-      home: SharedDashboardScreen(role: 'kader'),
+      home: SplashScreen(),
     );
   }
 }

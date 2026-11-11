@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 // --- Import semua screen ---
+import 'package:prevanta_mobile/features/auth/screens/splash_screen.dart';
 import 'package:prevanta_mobile/features/auth/screens/login.dart';
 import 'package:prevanta_mobile/shared/screens/dashboard.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
@@ -17,6 +18,7 @@ import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
 
 class AppRoutes {
   // --- Auth ---
+  static const String splash = '/splash';
   static const String login = '/login';
 
   // --- Route Role Kader ---
@@ -43,6 +45,7 @@ class AppRoutes {
   /// Map dari semua route ke widget screen-nya.
   static Map<String, WidgetBuilder> get routes {
     return {
+      splash: (context) => const SplashScreen(),
       // Auth
       login: (context) => const LoginScreen(),
 

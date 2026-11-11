@@ -1,9 +1,10 @@
-// File: lib/features/orang_tua/screens/kms_screen.dart
+﻿// File: lib/features/orang_tua/screens/kms_screen.dart
 import 'package:flutter/material.dart';
 import '../../../app/routes/app_routes.dart';
 import '../models/kms_model.dart';
 import '../service/kms_service.dart';
 import '../widgets/anakku_widgets.dart';
+import '../widgets/bottom_nav_orangTua.dart';
 import '../widgets/kms_widgets.dart';
 
 class KmsScreen extends StatefulWidget {
@@ -78,28 +79,9 @@ class _KmsScreenState extends State<KmsScreen> {
     return Scaffold(
       backgroundColor: AnakkuColors.background,
       body: SafeArea(child: _buildBody()),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 0, // KMS merupakan sub-halaman dari menu Dashboard (Anakku)
+      bottomNavigationBar: BottomNav(
+        currentIndex: 0, // KMS adalah sub-halaman dari Dashboard (Anakku)
         onTap: _handleBottomNavTap,
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: AnakkuColors.primary,
-        unselectedItemColor: AnakkuColors.textMuted,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Dashboard',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.history_rounded),
-            label: 'Riwayat',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            label: 'Edukasi',
-          ),
-        ],
       ),
     );
   }

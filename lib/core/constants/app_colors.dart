@@ -13,6 +13,12 @@ class AppColors {
   static const Color primaryLight = Color(0xFFFCEEF2);    // Background tint pink sangat muda
   static const Color primaryTint = Color(0xFFFBE1E7);     // Background badge / pill pink
   static const Color wine = Color(0xFFC85A7A);            // Soft Wine accent
+  
+  // Card Sapaan Hero Dashboard (Gradasi Berdimensi & Aksesoris)
+  static const Color heroGradientStart = Color(0xFF6E142F); // Deep Luxury Maroon (Warna awal gradasi & soft drop shadow)
+  static const Color heroGradientMid = Color(0xFF9E234F);   // Rich Brand Wine (Warna transisi tengah gradasi)
+  static const Color heroGradientEnd = Color(0xFFD63A5C);   // Vibrant Raspberry Glow (Warna akhir gradasi berdimensi)
+  static const Color heroGold = Color(0xFFFFD700);          // Aksen emas untuk icon bintang / badge hero card
 
   // ==========================================
   // 2. BACKGROUND & SURFACES (Krem Hangat & Netral)
