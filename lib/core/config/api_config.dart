@@ -41,7 +41,6 @@ class ApiConfig {
   static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
   static const String ortuEdukasiKategori = '$baseUrl/orangtua/edukasi/kategori';
   static const String ortuDashboard = '$baseUrl/ortu/dashboard';
-  static const String ortuDashboardPreview = '$baseUrl/ortu/dashboard-preview';
   static const String ortuMonitoring = '$baseUrl/ortu/monitoring';
   static const String ortuRiwayat = '$baseUrl/ortu/riwayat';
 
