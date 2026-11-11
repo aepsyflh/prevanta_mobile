@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
-import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
+import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
+import 'package:prevanta_mobile/features/orang_tua/widgets/bottom_nav_orangTua.dart';
 import 'package:prevanta_mobile/features/widgets/edukasi_section.dart';
 
 class EdukasiPage extends StatefulWidget {
@@ -12,8 +13,6 @@ class EdukasiPage extends StatefulWidget {
 }
 
 class _EdukasiPageState extends State<EdukasiPage> {
-  int _currentNavIndex = 2;
-
   // Daftar Kategori Filter
   static const List<String> _categories = [
     'Semua Topik',
@@ -88,66 +87,60 @@ class _EdukasiPageState extends State<EdukasiPage> {
     ),
   ];
 
+  void _onNavTap(int index) {
+    if (index == 2) return; // sudah di Edukasi
+    final routes = [
+      AppRoutes.ortuAnakku,
+      AppRoutes.ortuRiwayat,
+      AppRoutes.ortuEdukasi,
+    ];
+    Navigator.pushReplacementNamed(context, routes[index]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final double horizontalPadding = screenWidth > 600 ? 24.0 : 16.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F9),
+      backgroundColor: AnakkuColors.background,
       body: SafeArea(
-        child: Column(
-          children: [
-            // Area Utama Scrollable
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: horizontalPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 12),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
 
-                      // Header Top Bar
-                      _buildHeader(),
-                      const SizedBox(height: 20),
+                // Header Top Bar
+                _buildHeader(),
+                const SizedBox(height: 20),
 
-                      // Title & Subtitle Section
-                      _buildTitleSection(),
-                      const SizedBox(height: 16),
+                // Title & Subtitle Section
+                _buildTitleSection(),
+                const SizedBox(height: 16),
 
-                      // Shared EdukasiSection (artikel + filter)
-                      EdukasiSection(
-                        articles: _articles,
-                        categories: _categories,
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // Tombol Mode Kader
-                      _buildKaderButton(),
-                      const SizedBox(height: 16),
-
-                      // Tombol Keluar Akun
-                      _buildLogoutButton(),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+                // Shared EdukasiSection (artikel + filter)
+                EdukasiSection(
+                  articles: _articles,
+                  categories: _categories,
                 ),
-              ),
-            ),
 
-            // Bottom Navigation Bar
-            AppBottomNavBar.orangTua(
-              currentIndex: _currentNavIndex,
-              onTap: (index) {
-                setState(() => _currentNavIndex = index);
-              },
+                const SizedBox(height: 28),
+
+                // Tombol Keluar Akun
+                _buildLogoutButton(),
+                const SizedBox(height: 24),
+              ],
             ),
-          ],
+          ),
         ),
+      ),
+      bottomNavigationBar: BottomNav(
+        currentIndex: 2,
+        onTap: _onNavTap,
       ),
     );
   }
@@ -213,7 +206,7 @@ class _EdukasiPageState extends State<EdukasiPage> {
             borderRadius: BorderRadius.circular(20),
           ),
           child: const Text(
-            'Posyandu Jambu 77 - Desa Rowo Indah',
+            'Posyandu Terpadu Prevanta',
             style: TextStyle(
               color: Colors.white,
               fontSize: 11,
@@ -264,55 +257,6 @@ class _EdukasiPageState extends State<EdukasiPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildKaderButton() {
-    return InkWell(
-      onTap: () {
-        Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFD1FAE5),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: const Color(0xFFA7F3D0),
-            width: 1,
-          ),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.smartphone_rounded,
-                  color: Color(0xFF047857),
-                  size: 20,
-                ),
-                SizedBox(width: 10),
-                Text(
-                  'Mode Petugas / Kader Posyandu',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF047857),
-                  ),
-                ),
-              ],
-            ),
-            Icon(
-              Icons.swap_horiz_rounded,
-              color: Color(0xFF047857),
-              size: 20,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
