@@ -34,7 +34,7 @@ class ApiConfig {
   static const String bidanMonitoringBalita = '$baseUrl/bidan/monitoring-balita';
   static const String bidanBalita = '$baseUrl/bidan/balita';
 
-  // --- Endpoints Orang Tua (/api/orangtua/...) ---
+  // --- Endpoints Orang Tua (/api/ortu/...) ---
   static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
   static const String ortuEdukasiKategori = '$baseUrl/orangtua/edukasi/kategori';
   static const String ortuDashboard = '$baseUrl/ortu/dashboard';
