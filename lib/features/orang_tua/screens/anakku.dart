@@ -18,7 +18,6 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
   final AnakkuService _service = AnakkuService();
   AnakkuDashboardModel? _dashboardData;
   bool _isLoading = true;
-  int _currentNavIndex = 0;
 
   @override
   void initState() {
@@ -26,7 +25,7 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     _loadDashboard();
   }
 
-  //fetch data
+  // fetch data dari API Laravel
   Future<void> _loadDashboard() async {
     setState(() => _isLoading = true);
     final data = await _service.getDashboardData();
@@ -37,13 +36,10 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     });
   }
 
-  //nav bawah
+  // navigasi bottom bar: 0=Anakku, 1=Riwayat, 2=Edukasi
   void _handleBottomNavTap(int index) {
-    if (index == _currentNavIndex) return;
-
-    if (index == 0) {
-      setState(() => _currentNavIndex = 0);
-    } else if (index == 1) {
+    if (index == 0) return; // sudah di Dashboard (Anakku)
+    if (index == 1) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuRiwayat);
     } else if (index == 2) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
@@ -51,20 +47,21 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
   }
 
   void _bukaKms(int balitaId) {
-    Navigator.pushReplacementNamed(context, AppRoutes.ortuMonitoring, arguments: balitaId);
+    Navigator.pushNamed(context, AppRoutes.ortuMonitoring, arguments: balitaId);
   }
 
-   @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AnakkuColors.background,
       body: SafeArea(child: _buildBody()),
       bottomNavigationBar: BottomNav(
-        currentIndex: _currentNavIndex,
+        currentIndex: 0,
         onTap: _handleBottomNavTap,
       ),
     );
   }
+
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
@@ -118,8 +115,6 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
             ),
             const SizedBox(height: 28),
 
-
-
             // ---- Agenda terdekat ----
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -130,7 +125,6 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
               ),
             ),
 
-
             const SizedBox(height: 12),
             if (data.agendaList.isEmpty)
               const Padding(
@@ -140,10 +134,9 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
                 ),
               )
-
             else
               SizedBox(
-                height: 205,
+                height: 210,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
@@ -151,13 +144,11 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (_, i) => AgendaCard(
                     agenda: data.agendaList[i],
-                    width: lebarLayar * 0.86,
+                    width: (lebarLayar * 0.65).clamp(240.0, 275.0),
                   ),
                 ),
               ),
             const SizedBox(height: 24),
-
-
 
             // ---- Daftar anak ----
             Padding(
@@ -165,12 +156,12 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
               child: SectionHeader(
                 judul: 'Daftar Anak Saya',
                 badge: '${data.anakList.length} Anak Aktif',
-                subjudul: 'Pilih balita untuk cek buku KMS WHO interaktif, grafik kurva Z-score, dan riwayat intervensi.',
+                subjudul:
+                    'Pilih balita untuk cek buku KMS WHO interaktif, grafik kurva Z-score, dan riwayat intervensi.',
                 badgeBackground: AnakkuColors.primarySoft,
                 badgeColor: AnakkuColors.primary,
               ),
             ),
-
 
             const SizedBox(height: 14),
             if (data.anakList.isEmpty)
@@ -181,25 +172,18 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
                 ),
               )
-
             else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: data.anakList.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (_, i) {
-                final anak = data.anakList[i];
-                return AnakCard(
-                  anak: anak,
-                  onTap: () => _bukaKms(anak.id),
-                  onLihatKms: () => _bukaKms(anak.id),
-                );
-              },
-            ),
-            
-
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: data.anakList.map((anak) {
+                    return AnakCard(
+                      anak: anak,
+                      onLihatKms: () => _bukaKms(anak.id),
+                    );
+                  }).toList(),
+                ),
+              ),
           ],
         ),
       ),

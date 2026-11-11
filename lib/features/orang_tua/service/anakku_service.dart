@@ -8,12 +8,17 @@ import 'package:prevanta_mobile/features/orang_tua/models/anakku_model.dart';
 class AnakkuService {
   /// Mengambil data Dashboard Orang Tua (Anakku) dari API Laravel.
   Future<AnakkuDashboardModel> getDashboardData() async {
-    final url = Uri.parse(ApiConfig.ortuDashboard);
+    // 1. Pulihkan sesi jika belum terisi di memori
+    if (AuthService.currentToken == null || AuthService.currentToken!.isEmpty) {
+      await AuthService().restoreSession();
+    }
+
+    final primaryUrl = Uri.parse(ApiConfig.ortuDashboard);
 
     try {
       final response = await http
           .get(
-            url,
+            primaryUrl,
             headers: ApiConfig.headers(token: AuthService.currentToken),
           )
           .timeout(const Duration(seconds: 8));

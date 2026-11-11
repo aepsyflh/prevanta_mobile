@@ -1,9 +1,42 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import '../models/riwayat_model.dart';
 
 class RiwayatService {
-  /// TODO: ganti dengan panggilan API Laravel (seperti AnakkuService).
+  /// Mengambil data Riwayat Antropometri & Imunisasi dari API Laravel Prevanta.
   Future<RiwayatDashboardModel> getRiwayat({int? anakId}) async {
-    await Future.delayed(const Duration(milliseconds: 300));
+    // 1. Pulihkan sesi jika belum terisi di memori
+    if (AuthService.currentToken == null || AuthService.currentToken!.isEmpty) {
+      await AuthService().restoreSession();
+    }
+
+    final queryParams = anakId != null ? '?anak_id=$anakId' : '';
+    final url = Uri.parse('${ApiConfig.ortuRiwayat}$queryParams');
+
+    try {
+      final response = await http
+          .get(
+            url,
+            headers: ApiConfig.headers(token: AuthService.currentToken),
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> body = jsonDecode(response.body);
+        return RiwayatDashboardModel.fromJson(body);
+      } else {
+        debugPrint(
+          'Gagal memuat ${ApiConfig.ortuRiwayat} (Status ${response.statusCode}): ${response.body}',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error koneksi ${ApiConfig.ortuRiwayat}: $e');
+    }
+
+    // Fallback ke dummy data jika offline / server tidak merespons
     return _dummy(anakId ?? 1);
   }
 
@@ -55,24 +88,41 @@ class RiwayatService {
           verifikator: 'Bidan Dewi Anggraini',
           terbaru: true,
           tb: MetrikModel(
-            nilai: 77.8, unit: 'cm',
-            footerLabel: 'Z-Score TB/U', footerNilai: '-3.12 SD',
-            badge: 'Sangat Pendek', level: 'danger', ringkas: '-3.12 SD',
+            nilai: 77.8,
+            unit: 'cm',
+            footerLabel: 'Z-Score TB/U',
+            footerNilai: '-3.12 SD',
+            badge: 'Sangat Pendek',
+            level: 'danger',
+            ringkas: '-3.12 SD',
           ),
           bb: MetrikModel(
-            nilai: 8.45, digits: 2, unit: 'kg',
-            footerLabel: 'Z-Score BB/U', footerNilai: '-1.20 SD',
-            badge: 'Gizi Baik / Normal', level: 'ok', ringkas: 'Normal',
+            nilai: 8.45,
+            digits: 2,
+            unit: 'kg',
+            footerLabel: 'Z-Score BB/U',
+            footerNilai: '-1.20 SD',
+            badge: 'Gizi Baik / Normal',
+            level: 'ok',
+            ringkas: 'Normal',
           ),
           lila: MetrikModel(
-            nilai: 12.8, unit: 'cm',
-            footerLabel: 'Status LiLA', footerNilai: 'Kuning',
-            badge: 'Waspada Ambang', level: 'warning', ringkas: 'Kuning',
+            nilai: 12.8,
+            unit: 'cm',
+            footerLabel: 'Status LiLA',
+            footerNilai: 'Kuning',
+            badge: 'Waspada Ambang',
+            level: 'warning',
+            ringkas: 'Kuning',
           ),
           lk: MetrikModel(
-            nilai: 48.0, unit: 'cm',
-            footerLabel: 'Klasifikasi', footerNilai: 'Ideal',
-            badge: 'Normosefali', level: 'info', ringkas: 'Normal',
+            nilai: 48.0,
+            unit: 'cm',
+            footerLabel: 'Klasifikasi',
+            footerNilai: 'Ideal',
+            badge: 'Normosefali',
+            level: 'info',
+            ringkas: 'Normal',
           ),
         ),
         PemeriksaanModel(
@@ -81,24 +131,41 @@ class RiwayatService {
           tanggalLokasi: '22 September 2025 • Posyandu Mawar',
           verifikator: 'Bidan Dewi Anggraini',
           tb: MetrikModel(
-            nilai: 76.9, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'danger', ringkas: '-3.15 SD',
+            nilai: 76.9,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'danger',
+            ringkas: '-3.15 SD',
           ),
           bb: MetrikModel(
-            nilai: 8.30, digits: 2, unit: 'kg',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'ok', ringkas: 'Normal',
+            nilai: 8.30,
+            digits: 2,
+            unit: 'kg',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'ok',
+            ringkas: 'Normal',
           ),
           lila: MetrikModel(
-            nilai: 12.6, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'warning', ringkas: 'Kuning',
+            nilai: 12.6,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'warning',
+            ringkas: 'Kuning',
           ),
           lk: MetrikModel(
-            nilai: 47.8, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'info', ringkas: 'Normal',
+            nilai: 47.8,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'info',
+            ringkas: 'Normal',
           ),
         ),
         PemeriksaanModel(
@@ -107,24 +174,41 @@ class RiwayatService {
           tanggalLokasi: '19 Agustus 2025 • Posyandu Mawar',
           verifikator: 'Bidan Dewi Anggraini',
           tb: MetrikModel(
-            nilai: 75.8, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'danger', ringkas: '-3.20 SD',
+            nilai: 75.8,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'danger',
+            ringkas: '-3.20 SD',
           ),
           bb: MetrikModel(
-            nilai: 8.15, digits: 2, unit: 'kg',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'ok', ringkas: 'Normal',
+            nilai: 8.15,
+            digits: 2,
+            unit: 'kg',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'ok',
+            ringkas: 'Normal',
           ),
           lila: MetrikModel(
-            nilai: 12.5, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'warning', ringkas: 'Kuning',
+            nilai: 12.5,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'warning',
+            ringkas: 'Kuning',
           ),
           lk: MetrikModel(
-            nilai: 47.5, unit: 'cm',
-            footerLabel: '', footerNilai: '', badge: '',
-            level: 'info', ringkas: 'Normal',
+            nilai: 47.5,
+            unit: 'cm',
+            footerLabel: '',
+            footerNilai: '',
+            badge: '',
+            level: 'info',
+            ringkas: 'Normal',
           ),
         ),
       ],
