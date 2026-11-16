@@ -107,34 +107,39 @@ class _EdukasiPageState extends State<EdukasiPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Top Bar
+              const PrevantaAppBar(
+                namaPosyandu: 'Posyandu Terpadu Prevanta',
+              ),
+              const SizedBox(height: 8),
 
-                // Header Top Bar
-                _buildHeader(),
-                const SizedBox(height: 20),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Title & Subtitle Section
+                    _buildTitleSection(),
+                    const SizedBox(height: 16),
 
-                // Title & Subtitle Section
-                _buildTitleSection(),
-                const SizedBox(height: 16),
+                    // Shared EdukasiSection (artikel + filter)
+                    EdukasiSection(
+                      articles: _articles,
+                      categories: _categories,
+                    ),
 
-                // Shared EdukasiSection (artikel + filter)
-                EdukasiSection(
-                  articles: _articles,
-                  categories: _categories,
+                    const SizedBox(height: 28),
+
+                    // Tombol Keluar Akun
+                    _buildLogoutButton(),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-
-                const SizedBox(height: 28),
-
-                // Tombol Keluar Akun
-                _buildLogoutButton(),
-                const SizedBox(height: 24),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -142,79 +147,6 @@ class _EdukasiPageState extends State<EdukasiPage> {
         currentIndex: 2,
         onTap: _onNavTap,
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Logo Brand
-            Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFD84364),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.favorite_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Prevanta',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF9E1C3F),
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-
-            // Profile Icon
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFF881337),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.person_outline_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        // Badge Pill Posyandu
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF991B1B),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Text(
-            'Posyandu Terpadu Prevanta',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
