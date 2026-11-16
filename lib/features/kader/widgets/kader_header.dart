@@ -174,9 +174,7 @@ class KaderHeader extends StatelessWidget {
             ? currentUser!.nama.trim()[0].toUpperCase()
             : 'S');
     final effectiveLocation = posyanduName ??
-        (currentUser?.role == 'bidan'
-            ? 'Puskesmas Sukamaju'
-            : 'Posyandu Mawar Melati · RW 03');
+        ( 'Posyandu jambu 77 ');
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 6),
@@ -478,7 +476,7 @@ class KaderHeroWelcomeCard extends StatelessWidget {
 
                   // Sapaan & Nama
                   Text(
-                    'Selamat Datang,$greetingName!',
+                    'Selamat Datang, $greetingName!',
                     style: AppTextStyles.h1.copyWith(
                       color: Colors.white,
                       fontSize: isCompact ? 16 : 21,

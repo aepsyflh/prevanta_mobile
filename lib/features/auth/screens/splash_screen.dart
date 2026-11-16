@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
@@ -190,17 +191,9 @@ class _SplashScreenState extends State<SplashScreen>
         body: Container(
           width: double.infinity,
           height: double.infinity,
+          // Gradasi Segar & Bersahabat khas Prevanta (Terdaftar di AppColors)
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: [0.0, 0.45, 1.0],
-              colors: [
-                AppColors.heroGradientStart, // 0xFF6E142F — Deep anchor (kedalaman)
-                AppColors.primaryDark,       // 0xFFB02A5A — Brand primary dark (mid)
-                AppColors.primary,           // 0xFFE2536F — Raspberry pink (glow end)
-              ],
-            ),
+            gradient: AppColors.freshPinkGradient,
           ),
           child: Stack(
             children: [
@@ -343,33 +336,75 @@ class _SplashScreenState extends State<SplashScreen>
         height: 108,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          color: Colors.white.withValues(alpha: 0.15),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.22),
-            width: 1.5,
-          ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryDark.withValues(alpha: 0.55),
-              blurRadius: 32,
-              spreadRadius: 4,
-              offset: const Offset(0, 12),
+              color: AppColors.freshPinkStart.withValues(alpha: 0.35),
+              blurRadius: 28,
+              spreadRadius: 2,
+              offset: const Offset(0, 10),
             ),
             BoxShadow(
-              color: Colors.white.withValues(alpha: 0.08),
-              blurRadius: 12,
+              color: Colors.white.withValues(alpha: 0.20),
+              blurRadius: 8,
               offset: const Offset(0, -2),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(14),
-        child: Image.asset(
-          'assets/images/logo.png',
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => Icon(
-            Icons.child_care_rounded,
-            size: 56,
-            color: Colors.white.withValues(alpha: 0.90),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.glassSurface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: AppColors.glassBorder,
+                  width: 1.5,
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Luminous Backlight Core (Pusat cahaya lembut di balik logo)
+                  Container(
+                    width: 76,
+                    height: 76,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 0.65,
+                        colors: [
+                          AppColors.logoLuminousCore,
+                          AppColors.logoLuminousHalo,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.55, 1.0],
+                      ),
+                    ),
+                  ),
+
+                  // Aset Logo
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Image.asset(
+                      'assets/images/logo_prevanta.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.child_care_rounded,
+                          size: 56,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -395,7 +430,7 @@ class _SplashScreenState extends State<SplashScreen>
                 letterSpacing: 2.5,
                 shadows: [
                   Shadow(
-                    color: AppColors.primaryDark.withValues(alpha: 0.65),
+                    color: AppColors.freshPinkStart.withValues(alpha: 0.40),
                     blurRadius: 16,
                     offset: const Offset(0, 4),
                   ),
