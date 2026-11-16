@@ -1,3 +1,4 @@
+export 'bidan_bottom_nav.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -21,17 +22,17 @@ import '../models/balita_verifikasi.dart';
 
 /// Warna dasar (sama dengan palet dashboard kader).
 class VColors {
-  static const primary = Color(0xFF9E1C3F);
-  static const primaryDark = Color(0xFF7A122E);
-  static const action = Color(0xFFB3294E); // tombol utama
+  static const primary = Color(0xFFB02A5A);
+  static const primaryDark = Color(0xFFB02A5A);
+  static const action = Color(0xFFB02A5A); // tombol utama
   static const pageBg = Color(0xFFFFF8F6);
   static const border = Color(0xFFE5E7EB);
   static const textDark = Color(0xFF111827);
   static const textBody = Color(0xFF4B5563);
   static const textMuted = Color(0xFF6B7280);
   static const success = Color(0xFF15803D);
-  static const pinkSoft = Color(0xFFFFEDEE);
-  static const pinkBorder = Color(0xFFFFD6DB);
+  static const pinkSoft = Color(0xFFFCEEF2);
+  static const pinkBorder = Color(0xFFFBE1E7);
 }
 
 /// Warna & ikon per status gizi.
@@ -48,7 +49,7 @@ extension StatusGiziStyle on StatusGizi {
   Color get color => switch (this) {
         StatusGizi.normal => const Color(0xFF16A34A),
         StatusGizi.pendek => const Color(0xFFD97706),
-        StatusGizi.sangatPendek => const Color(0xFFBE123C),
+        StatusGizi.sangatPendek => const Color(0xFFB02A5A),
       };
 
   Color get softBg => switch (this) {
@@ -161,7 +162,7 @@ class BidanHeader extends StatelessWidget {
                         constraints:
                             const BoxConstraints(minWidth: 16, minHeight: 16),
                         decoration: const BoxDecoration(
-                          color: Color(0xFFBE123C),
+                          color: Color(0xFFB02A5A),
                           shape: BoxShape.circle,
                         ),
                         child: Center(
@@ -1234,90 +1235,4 @@ class VerifikasiFooterPanel extends StatelessWidget {
 }
 
 
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem(this.icon, this.label);
-}
 
-/// Bottom navigation custom (item aktif punya kotak pink).
-/// Bisa dipakai ulang di dashboard_bidan, monitoring, dll.
-class PrevantaBottomNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const PrevantaBottomNav({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-  });
-
-  static const List<_NavItem> _items = [
-    _NavItem(Icons.home_rounded, 'Dashboard'),
-    _NavItem(Icons.sentiment_satisfied_alt_rounded, 'Monitoring'),
-    _NavItem(Icons.straighten_rounded, 'Verifikasi'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1.5)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              for (int i = 0; i < _items.length; i++)
-                Expanded(child: _buildItem(i)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildItem(int index) {
-    final item = _items[index];
-    final selected = index == currentIndex;
-    final color = selected ? VColors.primaryDark : const Color(0xFF94A3B8);
-
-    return InkWell(
-      onTap: () => onTap(index),
-      borderRadius: BorderRadius.circular(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 48,
-            height: 34,
-            decoration: BoxDecoration(
-              color: selected ? const Color(0xFFFDE4E9) : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(item.icon, size: 22, color: color),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            item.label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

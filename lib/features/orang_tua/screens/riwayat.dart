@@ -37,7 +37,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
   }
 
   void _onNavTap(int index) {
-    if (index == 2) return; // sedang di Riwayat
+    if (index == 1) return; // sedang di Riwayat
     final routes = [
       AppRoutes.ortuAnakku,
       AppRoutes.ortuRiwayat,
@@ -88,7 +88,6 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
               onNotifikasiTap: () {},
-              onProfilTap: () {},
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -103,8 +102,6 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                       color: AnakkuColors.textDark,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  StatusPendampingBar(status: data.statusPendampingan),
                   const SizedBox(height: 10),
                   const Text(
                     'Pantau rekapitulasi pengukuran antropometri, status imunisasi, dan vitamin buah hati Anda.',
