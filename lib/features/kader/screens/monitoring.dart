@@ -302,9 +302,11 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
                           (item) => BalitaMonitoringCard(
                             item: item,
                             showActions: true,
-                            onLihatKms: () {
-                              // Navigasi KMS atau dialog detail
-                            },
+                            onLihatKms: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.kaderProfilBalita,
+                              arguments: int.tryParse(item.id),
+                            ),
                             onEdit: () {
                               // Navigasi Edit
                             },
