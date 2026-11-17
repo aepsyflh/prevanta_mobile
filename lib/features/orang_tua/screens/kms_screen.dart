@@ -127,7 +127,6 @@ class _KmsScreenState extends State<KmsScreen> {
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
               onNotifikasiTap: () {},
-              onProfilTap: () {},
             ),
 
             // Konten dengan Padding Horizontal 16px dan Gap SizedBox yang konsisten

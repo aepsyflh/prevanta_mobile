@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import '../models/anakku_model.dart';
 
@@ -80,78 +83,261 @@ class PrevantaAppBar extends StatelessWidget {
   final String namaPosyandu;
   final int jumlahNotifikasi;
   final VoidCallback? onNotifikasiTap;
-  final VoidCallback? onProfilTap;
 
   const PrevantaAppBar({
     super.key,
     required this.namaPosyandu,
     this.jumlahNotifikasi = 0,
     this.onNotifikasiTap,
-    this.onProfilTap,
   });
+
+  void _showLogoutDialog(BuildContext context) {
+    final currentUser = AuthService.currentUser;
+    final userName = currentUser?.nama ?? 'Orang Tua';
+    final userRole = (currentUser?.role ?? 'Orang Tua');
+    final roleLabel = userRole[0].toUpperCase() + userRole.substring(1);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Avatar besar di modal
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDE8E8),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AnakkuColors.primaryDark.withValues(alpha: 0.2),
+                  width: 2,
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  userName.isNotEmpty ? userName.trim()[0].toUpperCase() : 'U',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: AnakkuColors.primaryDark,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Nama & Role
+            Text(
+              userName,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                roleLabel.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B),
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            const Divider(color: Color(0xFFF1F5F9), height: 1),
+            const SizedBox(height: 14),
+
+            const Text(
+              'Apakah Anda yakin ingin keluar dari akun ini?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xFF64748B),
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 42,
+                  child: ElevatedButton.icon(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await AuthService().logout();
+                      if (context.mounted) {
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          AppRoutes.login,
+                          (route) => false,
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.logout_rounded, size: 16),
+                    label: const Text(
+                      'Keluar',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AnakkuColors.primaryDark,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = AuthService.currentUser;
+    final inisial = (currentUser?.nama.isNotEmpty == true)
+        ? currentUser!.nama.trim()[0].toUpperCase()
+        : 'U';
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Kiri: Logo + Nama Posyandu
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Image.asset(
-                  'assets/images/logo_prevanta.png',
-                  height: 40,
-                  errorBuilder: (_, __, ___) => const Row(
-                    children: [
-                      Icon(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8.5),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 36,
+                    height: 36,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AnakkuColors.primarySoft,
+                        borderRadius: BorderRadius.circular(8.5),
+                      ),
+                      child: const Icon(
                         Icons.favorite_rounded,
-                        color: AnakkuColors.primary,
-                        size: 26,
+                        color: AnakkuColors.primaryDark,
+                        size: 20,
                       ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Prevanta',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AnakkuColors.primaryDark,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AnakkuColors.primaryDark,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    namaPosyandu,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Prevanta',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AnakkuColors.primaryDark,
+                          letterSpacing: -0.2,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: 11.5,
+                            color: Color(0xFF10B981),
+                          ),
+                          const SizedBox(width: 2.5),
+                          Flexible(
+                            child: Text(
+                              namaPosyandu,
+                              style: const TextStyle(
+                                color: AnakkuColors.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                height: 1.15,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+
+          // Bell Notifikasi
           GestureDetector(
             onTap: onNotifikasiTap,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 const Padding(
-                  padding: EdgeInsets.only(top: 6, right: 4),
+                  padding: EdgeInsets.only(top: 4, right: 4),
                   child: Icon(
                     Icons.notifications_none_rounded,
                     size: 26,
@@ -160,11 +346,11 @@ class PrevantaAppBar extends StatelessWidget {
                 ),
                 if (jumlahNotifikasi > 0)
                   Positioned(
-                    right: -4,
-                    top: -2,
+                    right: -2,
+                    top: -1,
                     child: Container(
-                      width: 18,
-                      height: 18,
+                      width: 17,
+                      height: 17,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
                         color: AnakkuColors.primary,
@@ -174,7 +360,7 @@ class PrevantaAppBar extends StatelessWidget {
                         '$jumlahNotifikasi',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 10,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -183,21 +369,48 @@ class PrevantaAppBar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 14),
-          GestureDetector(
-            onTap: onProfilTap,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: AnakkuColors.primaryDark,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.person_outline_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
+          const SizedBox(width: 12),
+
+          // Avatar Profil: Inisial + Dot Online → klik = popup logout
+          InkWell(
+            onTap: () => _showLogoutDialog(context),
+            borderRadius: BorderRadius.circular(20),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFDE8E8),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      inisial,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AnakkuColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                ),
+                // Dot online hijau
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 8.5,
+                    height: 8.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

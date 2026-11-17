@@ -17,8 +17,14 @@ class ApiConfig {
 
   // --- Endpoints Kader (/api/kader/...) ---
   static const String kaderDashboard = '$baseUrl/kader/dashboard';
-  static const String kaderMonitoringBalita = '$baseUrl/kader/monitoring-balita';
+  static const String kaderMonitoringBalita =
+      '$baseUrl/kader/monitoring-balita';
   static const String kaderBalita = '$baseUrl/kader/balita';
+  static String kaderBalitaKms(int balitaId) => '$kaderBalita/$balitaId/kms';
+  static const String kaderPengukuranOptions =
+      '$baseUrl/kader/pengukuran/options';
+  static String kaderBalitaPengukuran(int balitaId) =>
+      '$kaderBalita/$balitaId/pengukuran';
   static const String kaderOrangTua = '$baseUrl/kader/orang-tua';
   static const String kaderJadwal = '$baseUrl/kader/jadwal';
   static const String kaderEdukasi = '$baseUrl/kader/edukasi';
@@ -34,12 +40,14 @@ class ApiConfig {
 
   // --- Endpoints Bidan (/api/bidan/...) ---
   static const String bidanDashboard = '$baseUrl/bidan/dashboard';
-  static const String bidanMonitoringBalita = '$baseUrl/bidan/monitoring-balita';
+  static const String bidanMonitoringBalita =
+      '$baseUrl/bidan/monitoring-balita';
   static const String bidanBalita = '$baseUrl/bidan/balita';
 
   // --- Endpoints Orang Tua (/api/ortu/...) ---
   static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
-  static const String ortuEdukasiKategori = '$baseUrl/orangtua/edukasi/kategori';
+  static const String ortuEdukasiKategori =
+      '$baseUrl/orangtua/edukasi/kategori';
   static const String ortuDashboard = '$baseUrl/ortu/dashboard';
   static const String ortuMonitoring = '$baseUrl/ortu/monitoring';
   static const String ortuRiwayat = '$baseUrl/ortu/riwayat';

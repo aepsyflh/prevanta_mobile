@@ -1,0 +1,121 @@
+class ProfilBalita {
+  final int id;
+  final String kode;
+  final String nama;
+  final String nik;
+  final String jenisKelamin;
+  final String tanggalLahir;
+  final int usiaBulan;
+  final String orangTua;
+  final String hubunganOrangTua;
+  final String domisili;
+  final String posyandu;
+  final List<RiwayatPengukuran> pengukuran;
+  final List<RiwayatLayanan> riwayatLayanan;
+
+  const ProfilBalita({
+    required this.id,
+    required this.kode,
+    required this.nama,
+    required this.nik,
+    required this.jenisKelamin,
+    required this.tanggalLahir,
+    required this.usiaBulan,
+    required this.orangTua,
+    required this.hubunganOrangTua,
+    required this.domisili,
+    required this.posyandu,
+    required this.pengukuran,
+    required this.riwayatLayanan,
+  });
+
+  factory ProfilBalita.fromJson(Map<String, dynamic> json) => ProfilBalita(
+    id: _toInt(json['id']),
+    kode: '${json['kode_balita'] ?? '-'}',
+    nama: '${json['nama'] ?? '-'}',
+    nik: '${json['nik'] ?? '-'}',
+    jenisKelamin: '${json['jenis_kelamin'] ?? 'L'}',
+    tanggalLahir: '${json['tanggal_lahir'] ?? '-'}',
+    usiaBulan: _toInt(json['usia_bulan']),
+    orangTua: '${json['orang_tua'] ?? '-'}',
+    hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
+    domisili: '${json['domisili'] ?? '-'}',
+    posyandu: '${json['posyandu_nama'] ?? '-'}',
+    pengukuran: (json['pengukuran'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(RiwayatPengukuran.fromJson)
+        .toList(),
+    riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(RiwayatLayanan.fromJson)
+        .toList(),
+  );
+}
+
+class RiwayatLayanan {
+  final int id;
+  final String jenis;
+  final String nama;
+  final String tanggal;
+  final String status;
+  final String petugas;
+
+  const RiwayatLayanan({
+    required this.id,
+    required this.jenis,
+    required this.nama,
+    required this.tanggal,
+    required this.status,
+    required this.petugas,
+  });
+
+  factory RiwayatLayanan.fromJson(Map<String, dynamic> json) => RiwayatLayanan(
+    id: _toInt(json['id']),
+    jenis: '${json['jenis'] ?? 'imunisasi'}',
+    nama: '${json['nama'] ?? '-'}',
+    tanggal: '${json['tanggal'] ?? '-'}',
+    status: '${json['status'] ?? 'Tercatat'}',
+    petugas: '${json['petugas'] ?? 'Kader Posyandu'}',
+  );
+}
+
+class RiwayatPengukuran {
+  final int usiaBulan;
+  final String tanggal;
+  final bool terverifikasi;
+  final double tinggi;
+  final double berat;
+  final double lila;
+  final double lingkarKepala;
+  final double? zScore;
+  final String status;
+
+  const RiwayatPengukuran({
+    required this.usiaBulan,
+    required this.tanggal,
+    required this.terverifikasi,
+    required this.tinggi,
+    required this.berat,
+    required this.lila,
+    required this.lingkarKepala,
+    required this.zScore,
+    required this.status,
+  });
+
+  factory RiwayatPengukuran.fromJson(Map<String, dynamic> json) =>
+      RiwayatPengukuran(
+        usiaBulan: _toInt(json['usia_bulan']),
+        tanggal: '${json['tanggal'] ?? '-'}',
+        terverifikasi: json['is_verified'] == true,
+        tinggi: _toDouble(json['tinggi_badan']),
+        berat: _toDouble(json['berat_badan']),
+        lila: _toDouble(json['lingkar_lengan_atas']),
+        lingkarKepala: _toDouble(json['lingkar_kepala']),
+        zScore: json['z_score'] == null ? null : _toDouble(json['z_score']),
+        status: '${json['status_pertumbuhan'] ?? 'Belum ditentukan'}',
+      );
+}
+
+int _toInt(dynamic value) => int.tryParse('$value') ?? 0;
+
+double _toDouble(dynamic value) => double.tryParse('$value') ?? 0;

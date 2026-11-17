@@ -104,7 +104,6 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
               onNotifikasiTap: () {},
-              onProfilTap: () {},
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

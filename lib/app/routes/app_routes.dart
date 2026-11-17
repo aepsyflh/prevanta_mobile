@@ -12,6 +12,7 @@ import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
 import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/monitoring.dart';
+import 'package:prevanta_mobile/features/kader/screens/profil_balita.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
 import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
 import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
@@ -24,6 +25,7 @@ class AppRoutes {
   // --- Route Role Kader ---
   static const String kaderDashboard = '/kader/dashboard';
   static const String kaderMonitoring = '/kader/monitoring';
+  static const String kaderProfilBalita = '/kader/balita/kms';
   static const String kaderTambahBalita = '/kader/tambah-balita';
   static const String kaderJadwal = '/kader/jadwal';
   static const String kaderEdukasi = '/kader/edukasi';
@@ -52,6 +54,7 @@ class AppRoutes {
       // Kader
       kaderDashboard: (context) => const SharedDashboardScreen(role: 'kader'),
       kaderMonitoring: (context) => const KaderMonitoringPage(),
+      kaderProfilBalita: (context) => const KaderProfilBalitaPage(),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
       kaderJadwal: (context) => const JadwalPage(),
       kaderEdukasi: (context) => const KaderEdukasiPage(),
