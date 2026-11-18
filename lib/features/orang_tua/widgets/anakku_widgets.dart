@@ -431,71 +431,175 @@ class WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cleanSapaan = sapaan.trim();
+    final String greetingText = cleanSapaan.toLowerCase().startsWith('selamat datang')
+        ? cleanSapaan
+        : (cleanSapaan.startsWith(',') || cleanSapaan.startsWith(' ')
+            ? 'Selamat Datang$cleanSapaan'
+            : 'Selamat Datang, $cleanSapaan');
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Color(0xFFC08B98), Color(0xFFF6E4E8), Color(0xFFFFFFFF)],
+          colors: [
+            AppColors.heroGradientStart,
+            AppColors.heroGradientMid,
+            AppColors.heroGradientEnd,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.18),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AnakkuColors.primaryDark.withOpacity(0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: AppColors.heroGradientStart.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 4, 40, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
           children: [
-            const Text(
-              'Selamat Datang,',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: AnakkuColors.textDark,
-              ),
-            ),
-            Text(
-              sapaan,
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: AnakkuColors.primaryDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: AnakkuColors.textDark,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  size: 14,
-                  color: AnakkuColors.textDark,
+            // Ornamen Lingkaran 1 (Top Right Glow)
+            Positioned(
+              top: -35,
+              right: -25,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.08),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  tanggal,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AnakkuColors.textDark,
+              ),
+            ),
+            // Ornamen Lingkaran 2 (Floating Inner)
+            Positioned(
+              top: 30,
+              right: 35,
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.05),
+                ),
+              ),
+            ),
+            // Watermark Ikon Samar (Health & Posyandu)
+            Positioned(
+              right: 14,
+              bottom: -8,
+              child: Icon(
+                Icons.health_and_safety_rounded,
+                size: 110,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+
+            // Konten Utama
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Badge Portal Elegan
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 12,
+                          color: AppColors.heroGold,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'PORTAL POSYANDU TERPADU',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+
+                  // Sapaan & Nama
+                  Text(
+                    greetingText,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Subtitle
+                  const Text(
+                    'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
+                    style: TextStyle(
+                      color: Color(0xF2FFFFFF),
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Glassmorphic Date Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 13.5,
+                          color: Color(0xFFFDE8E8),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          tanggal,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
