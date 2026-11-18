@@ -1,33 +1,8 @@
 // File: lib/features/orang_tua/screens/notifikasi.dart
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import '../service/notifikasi_service.dart';
 import '../widgets/anakku_widgets.dart';
-
-enum NotifCategory { semua, jadwal, pengukuran, imunisasi }
-
-class NotifikasiItem {
-  final String id;
-  final String judul;
-  final String pesan;
-  final String waktu;
-  final NotifCategory category;
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBgColor;
-  bool isRead;
-
-  NotifikasiItem({
-    required this.id,
-    required this.judul,
-    required this.pesan,
-    required this.waktu,
-    required this.category,
-    required this.icon,
-    required this.iconColor,
-    required this.iconBgColor,
-    this.isRead = false,
-  });
-}
 
 class NotifikasiScreen extends StatefulWidget {
   const NotifikasiScreen({super.key});
@@ -36,93 +11,48 @@ class NotifikasiScreen extends StatefulWidget {
   State<NotifikasiScreen> createState() => _NotifikasiScreenState();
 }
 
-class _NotifikasiScreenState extends State<NotifikasiScreen> {
-  NotifCategory _selectedCategory = NotifCategory.semua;
+enum _TabFilter { semua, mendatang, hariIni, lewat }
 
-  // Daftar notifikasi default / dinamis
-  late List<NotifikasiItem> _notifList;
+class _NotifikasiScreenState extends State<NotifikasiScreen> {
+  final NotifikasiService _service = NotifikasiService();
+
+  bool _isLoading = true;
+  bool _hasError = false;
+  NotifikasiResponse? _data;
+  _TabFilter _tab = _TabFilter.semua;
 
   @override
   void initState() {
     super.initState();
-    _notifList = [
-      NotifikasiItem(
-        id: '1',
-        judul: 'Hasil Pengukuran Terverifikasi',
-        pesan:
-            'Pengukuran antropometri balita telah diverifikasi oleh Bidan Desa. Status gizi dan pertumbuhan dinyatakan Normal.',
-        waktu: '1 jam yang lalu',
-        category: NotifCategory.pengukuran,
-        icon: Icons.verified_rounded,
-        iconColor: const Color(0xFF16A34A),
-        iconBgColor: const Color(0xFFDCFCE7),
-        isRead: false,
-      ),
-      NotifikasiItem(
-        id: '2',
-        judul: 'Jadwal Posyandu Rutin',
-        pesan:
-            'Kegiatan Posyandu Rutin & Penimbangan Balita akan diselenggarakan hari Senin di Balai Posyandu Terpadu pukul 08.00 WIB.',
-        waktu: 'Hari ini, 08:30',
-        category: NotifCategory.jadwal,
-        icon: Icons.event_available_rounded,
-        iconColor: AppColors.primaryDark,
-        iconBgColor: const Color(0xFFFDE8E8),
-        isRead: false,
-      ),
-      NotifikasiItem(
-        id: '3',
-        judul: 'Pemberian Kapsul Vitamin A & Imunisasi',
-        pesan:
-            'Jadwal pemberian kapsul Vitamin A dan imunisasi lanjutan balita telah dibuka. Mohon membawa buku KIA / KMS.',
-        waktu: 'Kemarin, 14:15',
-        category: NotifCategory.imunisasi,
-        icon: Icons.medication_rounded,
-        iconColor: const Color(0xFFD97706),
-        iconBgColor: const Color(0xFFFEF3C7),
-        isRead: false,
-      ),
-      NotifikasiItem(
-        id: '4',
-        judul: 'Edukasi: Tips Nutrisi Cegah Stunting',
-        pesan:
-            'Artikel panduan baru seputar pemenuhan gizi protein hewani harian untuk optimalisasi tumbuh kembang anak telah tersedia.',
-        waktu: '3 hari yang lalu',
-        category: NotifCategory.semua,
-        icon: Icons.menu_book_rounded,
-        iconColor: const Color(0xFF2563EB),
-        iconBgColor: const Color(0xFFDBEAFE),
-        isRead: true,
-      ),
-    ];
+    _load();
   }
 
-  int get _unreadCount => _notifList.where((n) => !n.isRead).length;
-
-  List<NotifikasiItem> get _filteredList {
-    if (_selectedCategory == NotifCategory.semua) return _notifList;
-    return _notifList.where((n) => n.category == _selectedCategory).toList();
-  }
-
-  void _markAllAsRead() {
+  Future<void> _load() async {
     setState(() {
-      for (var item in _notifList) {
-        item.isRead = true;
-      }
+      _isLoading = true;
+      _hasError = false;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Semua notifikasi telah ditandai sudah dibaca.'),
-        duration: Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    final result = await _service.getJadwalNotifikasi();
+    if (!mounted) return;
+    setState(() {
+      _data = result;
+      _isLoading = false;
+      _hasError = result == null;
+    });
   }
 
-  void _toggleRead(NotifikasiItem item) {
-    setState(() {
-      item.isRead = !item.isRead;
-    });
+  List<JadwalNotifModel> get _filtered {
+    if (_data == null) return [];
+    switch (_tab) {
+      case _TabFilter.mendatang:
+        return _data!.mendatang;
+      case _TabFilter.hariIni:
+        return _data!.hariIni;
+      case _TabFilter.lewat:
+        return _data!.lewat;
+      case _TabFilter.semua:
+        return _data!.semua;
+    }
   }
 
   @override
@@ -143,7 +73,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Pemberitahuan & Notifikasi',
+          'Notifikasi',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -151,39 +81,62 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
           ),
         ),
         actions: [
-          if (_unreadCount > 0)
-            TextButton(
-              onPressed: _markAllAsRead,
-              child: const Text(
-                'Tandai Dibaca',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDark,
-                ),
-              ),
+          IconButton(
+            onPressed: _load,
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.primaryDark,
             ),
-          const SizedBox(width: 8),
+            tooltip: 'Perbarui',
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
+          // Deskripsi singkat
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: const Text(
+              'Kunjungi posyandu sesuai jadwal untuk memantau tumbuh kembang balita.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AnakkuColors.textMuted,
+                height: 1.4,
+              ),
+            ),
+          ),
+
           // Filter Tabs
           _buildFilterTabs(),
 
-          // List Notifikasi
+          // Konten
           Expanded(
-            child: _filteredList.isEmpty
-                ? _buildEmptyState()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                    itemCount: _filteredList.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final item = _filteredList[index];
-                      return _buildNotifCard(item);
-                    },
-                  ),
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryDark,
+                    ),
+                  )
+                : _hasError
+                    ? _buildErrorState()
+                    : _filtered.isEmpty
+                        ? _buildEmptyState()
+                        : RefreshIndicator(
+                            color: AppColors.primaryDark,
+                            onRefresh: _load,
+                            child: ListView.separated(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                              itemCount: _filtered.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (_, i) =>
+                                  _buildJadwalCard(_filtered[i]),
+                            ),
+                          ),
           ),
         ],
       ),
@@ -192,10 +145,10 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
 
   Widget _buildFilterTabs() {
     final tabs = [
-      {'label': 'Semua', 'category': NotifCategory.semua},
-      {'label': 'Jadwal', 'category': NotifCategory.jadwal},
-      {'label': 'Pengukuran', 'category': NotifCategory.pengukuran},
-      {'label': 'Imunisasi', 'category': NotifCategory.imunisasi},
+      {'label': 'Semua', 'tab': _TabFilter.semua},
+      {'label': 'Mendatang', 'tab': _TabFilter.mendatang},
+      {'label': 'Hari Ini', 'tab': _TabFilter.hariIni},
+      {'label': 'Sudah Lewat', 'tab': _TabFilter.lewat},
     ];
 
     return Container(
@@ -206,13 +159,12 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         physics: const BouncingScrollPhysics(),
         child: Row(
           children: tabs.map((tab) {
-            final cat = tab['category'] as NotifCategory;
-            final isSelected = _selectedCategory == cat;
-
+            final t = tab['tab'] as _TabFilter;
+            final isSelected = _tab == t;
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: InkWell(
-                onTap: () => setState(() => _selectedCategory = cat),
+                onTap: () => setState(() => _tab = t),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -250,134 +202,221 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
     );
   }
 
-  Widget _buildNotifCard(NotifikasiItem item) {
-    return InkWell(
-      onTap: () => _toggleRead(item),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: item.isRead ? Colors.white : const Color(0xFFFFF9FA),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: item.isRead
-                ? AnakkuColors.divider
-                : AnakkuColors.primaryBorder.withOpacity(0.6),
-            width: item.isRead ? 1.0 : 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Ikon Notifikasi
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: item.iconBgColor,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                item.icon,
-                size: 20,
-                color: item.iconColor,
-              ),
-            ),
-            const SizedBox(width: 12),
+  Widget _buildJadwalCard(JadwalNotifModel item) {
+    // Tentukan warna & ikon berdasarkan status waktu
+    final Color iconColor;
+    final Color iconBg;
+    final IconData iconData;
+    final Color borderColor;
 
-            // Konten Teks
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.judul,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: item.isRead
-                                ? FontWeight.w600
-                                : FontWeight.w700,
-                            color: AnakkuColors.textDark,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+    if (item.isHariIni) {
+      iconColor = const Color(0xFF16A34A);
+      iconBg = const Color(0xFFDCFCE7);
+      iconData = Icons.today_rounded;
+      borderColor = const Color(0xFF86EFAC);
+    } else if (item.isMendatang) {
+      iconColor = AppColors.primaryDark;
+      iconBg = const Color(0xFFFDE8E8);
+      iconData = Icons.event_available_rounded;
+      borderColor = AnakkuColors.primaryBorder;
+    } else {
+      iconColor = AnakkuColors.textMuted;
+      iconBg = const Color(0xFFF1F5F9);
+      iconData = Icons.event_note_rounded;
+      borderColor = AnakkuColors.divider;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Ikon status
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: iconBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(iconData, size: 20, color: iconColor),
+          ),
+          const SizedBox(width: 12),
+
+          // Konten
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Judul kegiatan
+                Text(
+                  item.jenisKegiatan,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AnakkuColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 4),
+
+                // Tanggal lengkap
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 13,
+                      color: AnakkuColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.tanggalLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AnakkuColors.textMuted,
                         ),
                       ),
-                      if (!item.isRead) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
+                    ),
+                  ],
+                ),
+
+                // Lokasi (jika ada)
+                if (item.lokasi != null && item.lokasi!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 13,
+                        color: AnakkuColors.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          item.lokasi!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AnakkuColors.textMuted,
                           ),
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                ],
+
+                // Keterangan (jika ada)
+                if (item.keterangan != null && item.keterangan!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
                   Text(
-                    item.pesan,
+                    item.keterangan!,
                     style: const TextStyle(
                       fontSize: 12,
                       height: 1.4,
                       color: AnakkuColors.textMuted,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.waktu,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: item.isRead
-                          ? AnakkuColors.textHint
-                          : AppColors.primaryDark,
-                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
+
+                const SizedBox(height: 8),
+
+                // Badge waktu relatif
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    item.waktuLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: iconColor,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildEmptyState() {
+    return ListView(
+      children: [
+        const SizedBox(height: 60),
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AnakkuColors.divider),
+                ),
+                child: const Icon(
+                  Icons.event_busy_outlined,
+                  size: 32,
+                  color: AnakkuColors.textHint,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Belum ada jadwal',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AnakkuColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Jadwal posyandu yang ditambahkan Kader\nakan muncul di sini.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildErrorState() {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: AnakkuColors.divider),
-            ),
-            child: const Icon(
-              Icons.notifications_off_outlined,
-              size: 32,
-              color: AnakkuColors.textHint,
-            ),
+          const Icon(
+            Icons.wifi_off_rounded,
+            size: 44,
+            color: AnakkuColors.textHint,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           const Text(
-            'Belum ada notifikasi',
+            'Gagal memuat jadwal',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -386,11 +425,22 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Pemberitahuan terbaru seputar posyandu akan muncul di sini.',
+            'Periksa koneksi internet & pastikan\nserver Laravel aktif.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: AnakkuColors.textMuted,
+            style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Coba Lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ],
