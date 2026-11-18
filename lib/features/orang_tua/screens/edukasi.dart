@@ -111,8 +111,11 @@ class _EdukasiPageState extends State<EdukasiPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header Top Bar
-              const PrevantaAppBar(
+              PrevantaAppBar(
                 namaPosyandu: 'Posyandu Terpadu Prevanta',
+                onNotifikasiTap: () {
+                  Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+                },
               ),
               const SizedBox(height: 8),
 

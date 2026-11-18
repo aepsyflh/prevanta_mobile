@@ -126,7 +126,9 @@ class _KmsScreenState extends State<KmsScreen> {
             PrevantaAppBar(
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {},
+              onNotifikasiTap: () {
+                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+              },
             ),
 
             // Konten dengan Padding Horizontal 16px dan Gap SizedBox yang konsisten

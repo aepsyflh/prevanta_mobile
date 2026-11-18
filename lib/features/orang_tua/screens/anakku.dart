@@ -103,7 +103,9 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
             PrevantaAppBar(
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {},
+              onNotifikasiTap: () {
+                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+              },
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

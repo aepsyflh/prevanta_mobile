@@ -478,7 +478,7 @@ class KaderHeroWelcomeCard extends StatelessWidget {
 
                   // Sapaan & Nama
                   Text(
-                    'Selamat Datang,$greetingName!',
+                    'Selamat Datang, $greetingName!',
                     style: AppTextStyles.h1.copyWith(
                       color: Colors.white,
                       fontSize: isCompact ? 16 : 21,

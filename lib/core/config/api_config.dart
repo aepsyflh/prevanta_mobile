@@ -51,6 +51,7 @@ class ApiConfig {
   static const String ortuDashboard = '$baseUrl/ortu/dashboard';
   static const String ortuMonitoring = '$baseUrl/ortu/monitoring';
   static const String ortuRiwayat = '$baseUrl/ortu/riwayat';
+  static const String ortuJadwal = '$baseUrl/ortu/jadwal';
 
   // --- Helper Headers ---
   static Map<String, String> headers({String? token}) {
