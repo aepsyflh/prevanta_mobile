@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 
 class MonitoringSummary {
@@ -55,8 +56,12 @@ class MonitoringResult {
 
 class MonitoringService {
   /// Mengambil daftar balita untuk monitoring
-  Future<MonitoringResult> getMonitoringBalita({String? search}) async {
-    String endpoint = ApiConfig.monitoringBalita;
+  Future<MonitoringResult> getMonitoringBalita({String? search, String? role}) async {
+    final effectiveRole = (role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
+    String endpoint = effectiveRole == 'bidan'
+        ? ApiConfig.bidanMonitoringBalita
+        : ApiConfig.monitoringBalita;
+
     if (search != null && search.trim().isNotEmpty) {
       endpoint += '?search=${Uri.encodeComponent(search.trim())}';
     }
@@ -91,6 +96,12 @@ class MonitoringService {
         }
       }
 
+      // Jika gagal dari server, coba fallback ke data lokal Bidan jika role bidan
+      if (effectiveRole == 'bidan') {
+        final fallbackItems = BidanService().getMonitoringItems();
+        return _buildFallbackResult(fallbackItems);
+      }
+
       return const MonitoringResult(
         success: false,
         message: 'Gagal memuat data balita',
@@ -98,6 +109,12 @@ class MonitoringService {
         balita: [],
       );
     } catch (e) {
+      // Offline fallback
+      if (effectiveRole == 'bidan') {
+        final fallbackItems = BidanService().getMonitoringItems();
+        return _buildFallbackResult(fallbackItems);
+      }
+
       return MonitoringResult(
         success: false,
         message: 'Terjadi kesalahan koneksi ($e)',
@@ -105,6 +122,32 @@ class MonitoringService {
         balita: [],
       );
     }
+  }
+
+  static MonitoringResult _buildFallbackResult(List<BalitaMonitoringItem> items) {
+    int normal = 0;
+    int pendek = 0;
+    int sangatPendek = 0;
+    for (final it in items) {
+      if (it.statusKey == 'normal') {
+        normal++;
+      } else if (it.statusKey == 'warning') {
+        pendek++;
+      } else if (it.statusKey == 'danger') {
+        sangatPendek++;
+      }
+    }
+    return MonitoringResult(
+      success: true,
+      message: 'Data lokal offline berhasil dimuat',
+      summary: MonitoringSummary(
+        total: items.length,
+        normal: normal,
+        pendek: pendek,
+        sangatPendek: sangatPendek,
+      ),
+      balita: items,
+    );
   }
 
   /// Menghapus data balita
