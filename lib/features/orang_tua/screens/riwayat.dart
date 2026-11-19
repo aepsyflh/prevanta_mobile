@@ -87,7 +87,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
             PrevantaAppBar(
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {},
+              onNotifikasiTap: () {
+                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+              },
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
