@@ -88,14 +88,15 @@ class _EdukasiPageState extends State<EdukasiPage> {
   ];
 
   void _onNavTap(int index) {
-    if (index == 2) return; // sudah di Edukasi
-    final routes = [
-      AppRoutes.ortuAnakku,
-      AppRoutes.ortuRiwayat,
-      AppRoutes.ortuEdukasi,
-    ];
-    Navigator.pushReplacementNamed(context, routes[index]);
-  }
+  if (index == 2) return; // sudah di Edukasi
+  final routes = [
+    AppRoutes.ortuAnakku,
+    AppRoutes.ortuRiwayat,
+    AppRoutes.ortuEdukasi,
+    AppRoutes.ortuProfil,
+  ];
+  Navigator.pushReplacementNamed(context, routes[index]);
+}
 
   @override
   Widget build(BuildContext context) {
@@ -133,12 +134,8 @@ class _EdukasiPageState extends State<EdukasiPage> {
                       articles: _articles,
                       categories: _categories,
                     ),
-
                     const SizedBox(height: 28),
 
-                    // Tombol Keluar Akun
-                    _buildLogoutButton(),
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -192,43 +189,6 @@ class _EdukasiPageState extends State<EdukasiPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildLogoutButton() {
-    return Center(
-      child: InkWell(
-        onTap: () {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            AppRoutes.login,
-            (route) => false,
-          );
-        },
-        borderRadius: BorderRadius.circular(8),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.logout_rounded,
-                size: 16,
-                color: Color(0xFF64748B),
-              ),
-              SizedBox(width: 6),
-              Text(
-                'Keluar Akun',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
