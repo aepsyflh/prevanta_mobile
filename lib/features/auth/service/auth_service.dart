@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
@@ -6,9 +7,13 @@ import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 
 class AuthService {
-  // Sesi statis dalam memori
+  // Sesi statis dalam memori + ValueNotifier untuk sinkronisasi UI real-time
   static String? currentToken;
-  static UserModel? currentUser;
+  static final ValueNotifier<UserModel?> currentUserNotifier = ValueNotifier<UserModel?>(null);
+  static UserModel? get currentUser => currentUserNotifier.value;
+  static set currentUser(UserModel? user) {
+    currentUserNotifier.value = user;
+  }
 
   // Key untuk SharedPreferences
   static const String _tokenKey = 'auth_token';
@@ -35,6 +40,18 @@ class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_tokenKey, token);
+      await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    } catch (_) {
+      // Abaikan jika ada kegagalan I/O storage
+    }
+  }
+
+  /// Perbarui data user aktif di memori, ValueNotifier UI, dan SharedPreferences
+  /// (dipakai setelah fetch/update profil agar avatar AppBar & Dialog Logout ikut segar).
+  static Future<void> updateCurrentUser(UserModel user) async {
+    currentUserNotifier.value = user;
+    try {
+      final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
     } catch (_) {
       // Abaikan jika ada kegagalan I/O storage
@@ -181,10 +198,12 @@ class AuthService {
     final url = Uri.parse(ApiConfig.me);
 
     try {
-      final response = await http.get(
-        url,
-        headers: ApiConfig.headers(token: currentToken),
-      );
+      final response = await http
+          .get(
+            url,
+            headers: ApiConfig.headers(token: currentToken),
+          )
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);

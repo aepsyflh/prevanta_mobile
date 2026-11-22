@@ -36,13 +36,15 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     });
   }
 
-  // navigasi bottom bar: 0=Anakku, 1=Riwayat, 2=Edukasi
+    // navigasi bottom bar: 0=Dashboard, 1=Riwayat, 2=Edukasi, 3=Profil
   void _handleBottomNavTap(int index) {
     if (index == 0) return; // sudah di Dashboard (Anakku)
     if (index == 1) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuRiwayat);
     } else if (index == 2) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+    } else if (index == 3) {
+      Navigator.pushReplacementNamed(context, AppRoutes.ortuProfil);
     }
   }
 

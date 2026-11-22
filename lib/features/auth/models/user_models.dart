@@ -1,9 +1,13 @@
+import 'package:prevanta_mobile/core/config/api_config.dart';
+
 class OrangTuaModel {
   final int? id;
   final int? usersId;
   final String? nik;
   final String? jenisKelamin;
   final String? hubunganDenganBalita;
+  final String? fotoProfil;
+  final String? fotoProfilUrl;
 
   OrangTuaModel({
     this.id,
@@ -11,17 +15,61 @@ class OrangTuaModel {
     this.nik,
     this.jenisKelamin,
     this.hubunganDenganBalita,
+    this.fotoProfil,
+    this.fotoProfilUrl,
   });
+
+   /// URL foto profil siap pakai yang telah disesuaikan dengan host `ApiConfig.baseUrl`
+  /// dan diarahkan ke endpoint media API agar mendukung CORS di Flutter Web & Mobile.
+  String? get resolvedFotoProfilUrl {
+    final rawUrl = fotoProfilUrl?.trim();
+    if (rawUrl != null &&
+        rawUrl.isNotEmpty &&
+        rawUrl.contains('/api/media/profil-orangtua/')) {
+      return ApiConfig.resolveStorageUrl(rawUrl);
+    }
+
+    final rawPath = fotoProfil?.trim();
+    if (rawPath != null && rawPath.isNotEmpty) {
+      final cleanPath = rawPath.replaceFirst(RegExp(r'^/+'), '');
+      if (cleanPath.startsWith('profil-orangtua/')) {
+        final filename = cleanPath.split('/').last;
+        if (filename.isNotEmpty) {
+          return ApiConfig.resolveStorageUrl(
+            'api/media/profil-orangtua/$filename',
+          );
+        }
+      }
+
+      return ApiConfig.resolveStorageUrl(rawPath);
+    }
+
+    return ApiConfig.resolveStorageUrl(rawUrl);
+  }
+
+  static String? _parseNullableString(dynamic value) {
+    final text = value?.toString().trim();
+    if (text == null || text.isEmpty) {
+      return null;
+    }
+    return text;
+  }
 
   factory OrangTuaModel.fromJson(Map<String, dynamic> json) {
     return OrangTuaModel(
-      id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? ''),
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? ''),
       usersId: json['users_id'] is int
           ? json['users_id'] as int
           : int.tryParse(json['users_id']?.toString() ?? ''),
-      nik: json['nik']?.toString(),
-      jenisKelamin: json['jenis_kelamin']?.toString(),
-      hubunganDenganBalita: json['hubungan_dengan_balita']?.toString(),
+      nik: _parseNullableString(json['nik']),
+      jenisKelamin: _parseNullableString(json['jenis_kelamin']),
+      hubunganDenganBalita: _parseNullableString(
+        json['hubungan_dengan_balita'],
+      ),
+      fotoProfil: _parseNullableString(json['foto_profil']),
+      fotoProfilUrl: _parseNullableString(json['foto_profil_url']),
     );
   }
 
@@ -32,6 +80,8 @@ class OrangTuaModel {
       'nik': nik,
       'jenis_kelamin': jenisKelamin,
       'hubungan_dengan_balita': hubunganDenganBalita,
+      'foto_profil': fotoProfil,
+      'foto_profil_url': fotoProfilUrl,
     };
   }
 }
