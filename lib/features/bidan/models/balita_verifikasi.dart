@@ -78,6 +78,13 @@ class BalitaVerifikasi {
 
   String get zScoreLabel => '${zScore.toStringAsFixed(2)} SD';
 
+  /// Memeriksa apakah balita sudah diukur oleh kader/posyandu
+  bool get sudahDiukur =>
+      pengukuranId != null &&
+      tanggalUkur.trim() != '-' &&
+      tanggalUkur.isNotEmpty &&
+      (pbTb > 0 || bb > 0);
+
   factory BalitaVerifikasi.fromJson(Map<String, dynamic> json) {
     final jk = (json['jenis_kelamin']?.toString().toUpperCase() == 'L')
         ? JenisKelamin.lakiLaki
@@ -181,13 +188,13 @@ const List<BalitaVerifikasi> realBalitaVerifikasi = [
     nik: '1234567890123456',
     umurBulan: 1,
     jenisKelamin: JenisKelamin.lakiLaki,
-    tanggalUkur: '24 Okt 2026',
-    pbTb: 54.20,
-    bb: 4.30,
-    lila: 11.50,
-    zScore: -0.45,
+    tanggalUkur: '-',
+    pbTb: 0.0,
+    bb: 0.0,
+    lila: 0.0,
+    zScore: 0.0,
     status: StatusGizi.normal,
-    sudahSah: false, // menunggu verifikasi bidan
+    sudahSah: false, // belum pernah diukur di posyandu
     alamat: 'malang',
   ),
   BalitaVerifikasi(
@@ -204,6 +211,7 @@ const List<BalitaVerifikasi> realBalitaVerifikasi = [
     zScore: -2.15,
     status: StatusGizi.pendek,
     sudahSah: false, // menunggu verifikasi bidan
+    pengukuranId: 3,
     alamat: 'ngopak',
   ),
   BalitaVerifikasi(
@@ -220,6 +228,7 @@ const List<BalitaVerifikasi> realBalitaVerifikasi = [
     zScore: -3.25,
     status: StatusGizi.sangatPendek,
     sudahSah: false, // menunggu verifikasi rujukan bidan
+    pengukuranId: 4,
     alamat: 'jombang',
   ),
   BalitaVerifikasi(
@@ -236,6 +245,7 @@ const List<BalitaVerifikasi> realBalitaVerifikasi = [
     zScore: -0.65,
     status: StatusGizi.normal,
     sudahSah: true,
+    pengukuranId: 1,
     alamat: 'mastrip, jember',
     tindakLanjut: 'tidak_perlu',
   ),
@@ -253,6 +263,7 @@ const List<BalitaVerifikasi> realBalitaVerifikasi = [
     zScore: -2.40,
     status: StatusGizi.pendek,
     sudahSah: false, // menunggu verifikasi bidan
+    pengukuranId: 5,
     alamat: 'Jember',
   ),
 ];
