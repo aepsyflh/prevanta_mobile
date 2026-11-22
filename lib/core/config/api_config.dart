@@ -87,7 +87,7 @@ class ApiConfig {
     }
 
     final cleanPath = trimmed.replaceFirst(RegExp(r'^/+'), '');
-    if (cleanPath.startsWith('storage/')) {
+    if (cleanPath.startsWith('storage/') || cleanPath.startsWith('api/')) {
       return '$serverOrigin/$cleanPath';
     }
 

@@ -148,6 +148,9 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Tentukan rute navigasi berdasarkan status sesi & role
     if (hasSession && AuthService.isAuthenticated) {
+      // Sinkronkan data profil terbaru dari server (termasuk perubahan foto dari website)
+      // di background agar ValueNotifier & SharedPreferences langsung terbarui.
+      unawaited(AuthService().getProfile());
       final targetRoute = AuthService.getDashboardRouteForRole(
         AuthService.currentUser?.role,
       );

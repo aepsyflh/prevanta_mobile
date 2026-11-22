@@ -198,10 +198,12 @@ class AuthService {
     final url = Uri.parse(ApiConfig.me);
 
     try {
-      final response = await http.get(
-        url,
-        headers: ApiConfig.headers(token: currentToken),
-      );
+      final response = await http
+          .get(
+            url,
+            headers: ApiConfig.headers(token: currentToken),
+          )
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);

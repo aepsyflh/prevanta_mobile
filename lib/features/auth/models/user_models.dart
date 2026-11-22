@@ -19,12 +19,32 @@ class OrangTuaModel {
     this.fotoProfilUrl,
   });
 
-  /// URL foto profil siap pakai yang telah disesuaikan dengan host `ApiConfig.baseUrl`.
+   /// URL foto profil siap pakai yang telah disesuaikan dengan host `ApiConfig.baseUrl`
+  /// dan diarahkan ke endpoint media API agar mendukung CORS di Flutter Web & Mobile.
   String? get resolvedFotoProfilUrl {
-    if (fotoProfil != null && fotoProfil!.trim().isNotEmpty) {
-      return ApiConfig.resolveStorageUrl(fotoProfil);
+    final rawUrl = fotoProfilUrl?.trim();
+    if (rawUrl != null &&
+        rawUrl.isNotEmpty &&
+        rawUrl.contains('/api/media/profil-orangtua/')) {
+      return ApiConfig.resolveStorageUrl(rawUrl);
     }
-    return ApiConfig.resolveStorageUrl(fotoProfilUrl);
+
+    final rawPath = fotoProfil?.trim();
+    if (rawPath != null && rawPath.isNotEmpty) {
+      final cleanPath = rawPath.replaceFirst(RegExp(r'^/+'), '');
+      if (cleanPath.startsWith('profil-orangtua/')) {
+        final filename = cleanPath.split('/').last;
+        if (filename.isNotEmpty) {
+          return ApiConfig.resolveStorageUrl(
+            'api/media/profil-orangtua/$filename',
+          );
+        }
+      }
+
+      return ApiConfig.resolveStorageUrl(rawPath);
+    }
+
+    return ApiConfig.resolveStorageUrl(rawUrl);
   }
 
   static String? _parseNullableString(dynamic value) {
