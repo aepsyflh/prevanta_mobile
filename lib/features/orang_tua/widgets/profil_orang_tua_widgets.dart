@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
 
 /// Hero Identity & Foto Profil Card sesuai standar GEMINI.md dan Planning v1.0.
@@ -589,6 +590,7 @@ class ProfilInputField extends StatelessWidget {
   final bool enabled;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final FormFieldValidator<String>? validator;
@@ -608,6 +610,7 @@ class ProfilInputField extends StatelessWidget {
     this.enabled = true,
     this.keyboardType,
     this.textInputAction,
+    this.autofillHints,
     this.inputFormatters,
     this.onChanged,
     this.validator,
@@ -661,6 +664,7 @@ class ProfilInputField extends StatelessWidget {
           enabled: enabled,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
+          autofillHints: autofillHints,
           inputFormatters: inputFormatters,
           onChanged: onChanged,
           validator: validator,
@@ -676,7 +680,7 @@ class ProfilInputField extends StatelessWidget {
               color: AnakkuColors.textHint,
             ),
             errorText: errorText,
-            errorMaxLines: 2,
+            errorMaxLines: 3,
             errorStyle: GoogleFonts.poppins(
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
@@ -828,7 +832,7 @@ class ProfilAmberInfoBox extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              'Biarkan kosong jika Anda tidak ingin mengubah kata sandi saat ini.',
+              'Biarkan seluruh kolom kata sandi kosong jika Anda tidak ingin mengubah kata sandi saat ini.',
               style: GoogleFonts.poppins(
                 fontSize: 11.8,
                 fontWeight: FontWeight.w500,
@@ -1050,9 +1054,6 @@ class ProfilErrorBanner extends StatelessWidget {
 
 /// Section Card 1: Informasi Identitas & Kontak (4 Field Editable + Box Domisili).
 class ProfilIdentitasSection extends StatelessWidget {
-  static final RegExp _namaRegex = RegExp(r"^[a-zA-Z\s\.,'\-]+$");
-  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
   final TextEditingController namaController;
   final TextEditingController nikController;
   final TextEditingController emailController;
@@ -1118,27 +1119,17 @@ class ProfilIdentitasSection extends StatelessWidget {
             isRequired: true,
             controller: namaController,
             hintText: 'Masukkan nama lengkap sesuai KTP',
-            helperText: 'Sesuai KTP / Kartu Keluarga resmi.',
+            helperText:
+                'Sesuai KTP, hanya huruf dan spasi (2–60 karakter, tanpa gelar, angka, atau simbol).',
             errorText: serverErrors['nama'],
             prefixIcon: Icons.person_outline_rounded,
             enabled: !isSaving,
             keyboardType: TextInputType.name,
             textInputAction: TextInputAction.next,
-            inputFormatters: [LengthLimitingTextInputFormatter(100)],
+            autofillHints: const [AutofillHints.name],
+            inputFormatters: const [NamaLengkapInputFormatter()],
             onChanged: (_) => onFieldChanged('nama'),
-            validator: (value) {
-              final trimmed = (value ?? '').trim();
-              if (trimmed.isEmpty) {
-                return 'Nama lengkap orang tua wajib diisi.';
-              }
-              if (trimmed.length > 100) {
-                return 'Nama lengkap maksimal 100 karakter.';
-              }
-              if (!_namaRegex.hasMatch(trimmed)) {
-                return 'Nama hanya boleh berisi huruf, spasi, titik, koma, tanda petik, atau tanda hubung.';
-              }
-              return null;
-            },
+            validator: OrangTuaValidators.validateNama,
           ),
           const SizedBox(height: 16),
 
@@ -1156,19 +1147,10 @@ class ProfilIdentitasSection extends StatelessWidget {
             textInputAction: TextInputAction.next,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(16),
+              LengthLimitingTextInputFormatter(OrangTuaValidators.nikExactLength),
             ],
             onChanged: (_) => onFieldChanged('nik'),
-            validator: (value) {
-              final trimmed = (value ?? '').trim();
-              if (trimmed.isEmpty) {
-                return 'NIK wajib diisi.';
-              }
-              if (trimmed.length != 16) {
-                return 'NIK harus tepat 16 digit angka.';
-              }
-              return null;
-            },
+            validator: OrangTuaValidators.validateNik,
           ),
           const SizedBox(height: 16),
 
@@ -1183,21 +1165,15 @@ class ProfilIdentitasSection extends StatelessWidget {
             enabled: !isSaving,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            inputFormatters: [LengthLimitingTextInputFormatter(100)],
+            autofillHints: const [AutofillHints.email],
+            inputFormatters: [
+              FilteringTextInputFormatter.deny(RegExp(r'\s')),
+              LengthLimitingTextInputFormatter(
+                OrangTuaValidators.emailMaxLength,
+              ),
+            ],
             onChanged: (_) => onFieldChanged('email'),
-            validator: (value) {
-              final trimmed = (value ?? '').trim();
-              if (trimmed.isEmpty) {
-                return 'Email wajib diisi.';
-              }
-              if (trimmed.length > 100) {
-                return 'Email maksimal 100 karakter.';
-              }
-              if (!_emailRegex.hasMatch(trimmed)) {
-                return 'Format email tidak valid.';
-              }
-              return null;
-            },
+            validator: OrangTuaValidators.validateEmail,
           ),
           const SizedBox(height: 16),
 
@@ -1214,19 +1190,10 @@ class ProfilIdentitasSection extends StatelessWidget {
             textInputAction: TextInputAction.next,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(13),
+              LengthLimitingTextInputFormatter(OrangTuaValidators.noHpMaxLength),
             ],
             onChanged: (_) => onFieldChanged('no_hp'),
-            validator: (value) {
-              final trimmed = (value ?? '').trim();
-              if (trimmed.isEmpty) {
-                return 'No. HP / WhatsApp wajib diisi.';
-              }
-              if (trimmed.length < 8 || trimmed.length > 13) {
-                return 'No. HP / WhatsApp harus terdiri dari 8 sampai 13 digit angka.';
-              }
-              return null;
-            },
+            validator: OrangTuaValidators.validateNoHp,
           ),
           const SizedBox(height: 16),
 
@@ -1237,26 +1204,32 @@ class ProfilIdentitasSection extends StatelessWidget {
   }
 }
 
-/// Section Card 2: Ubah Kata Sandi (Opsional).
+/// Section Card 2: Ubah Kata Sandi (Opsional dengan Verifikasi Sandi Saat Ini).
 class ProfilPasswordSection extends StatelessWidget {
+  final TextEditingController currentPasswordController;
   final TextEditingController passwordController;
   final TextEditingController passwordConfirmController;
   final Map<String, String> serverErrors;
   final bool isSaving;
+  final bool obscureCurrentPassword;
   final bool obscurePassword;
   final bool obscurePasswordConfirm;
+  final VoidCallback onToggleCurrentPassword;
   final VoidCallback onTogglePassword;
   final VoidCallback onTogglePasswordConfirm;
   final ValueChanged<String> onFieldChanged;
 
   const ProfilPasswordSection({
     super.key,
+    required this.currentPasswordController,
     required this.passwordController,
     required this.passwordConfirmController,
     required this.serverErrors,
     required this.isSaving,
+    required this.obscureCurrentPassword,
     required this.obscurePassword,
     required this.obscurePasswordConfirm,
+    required this.onToggleCurrentPassword,
     required this.onTogglePassword,
     required this.onTogglePasswordConfirm,
     required this.onFieldChanged,
@@ -1275,15 +1248,57 @@ class ProfilPasswordSection extends StatelessWidget {
           const SizedBox(height: 16),
 
           ProfilInputField(
+            label: 'Kata Sandi Saat Ini',
+            controller: currentPasswordController,
+            hintText: 'Masukkan kata sandi saat ini',
+            helperText: 'Wajib diisi hanya jika Anda ingin mengganti kata sandi.',
+            errorText: serverErrors['current_password'],
+            prefixIcon: Icons.key_outlined,
+            obscureText: obscureCurrentPassword,
+            enabled: !isSaving,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.password],
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(
+                OrangTuaValidators.currentPasswordMaxLength,
+              ),
+            ],
+            onChanged: (_) => onFieldChanged('current_password'),
+            suffixIcon: IconButton(
+              onPressed: onToggleCurrentPassword,
+              icon: Icon(
+                obscureCurrentPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 19,
+                color: AnakkuColors.textMuted,
+              ),
+            ),
+            validator: (value) => OrangTuaValidators.validateCurrentPassword(
+              value,
+              newPassword: passwordController.text,
+              passwordConfirmation: passwordConfirmController.text,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          ProfilInputField(
             label: 'Kata Sandi Baru',
             controller: passwordController,
-            hintText: 'Minimal 8 karakter',
-            helperText: 'Gunakan kombinasi huruf, angka, dan simbol.',
+            hintText: '8–64 karakter',
+            helperText:
+                '8–64 karakter. Disarankan menggunakan kombinasi huruf dan angka.',
             errorText: serverErrors['password'],
             prefixIcon: Icons.lock_outline_rounded,
             obscureText: obscurePassword,
             enabled: !isSaving,
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(
+                OrangTuaValidators.passwordMaxLength,
+              ),
+            ],
             onChanged: (_) => onFieldChanged('password'),
             suffixIcon: IconButton(
               onPressed: onTogglePassword,
@@ -1295,17 +1310,11 @@ class ProfilPasswordSection extends StatelessWidget {
                 color: AnakkuColors.textMuted,
               ),
             ),
-            validator: (value) {
-              final pass = value ?? '';
-              final confirm = passwordConfirmController.text;
-              if (pass.isEmpty && confirm.isEmpty) {
-                return null;
-              }
-              if (pass.length < 8) {
-                return 'Kata sandi baru minimal 8 karakter.';
-              }
-              return null;
-            },
+            validator: (value) => OrangTuaValidators.validateNewPassword(
+              value,
+              currentPassword: currentPasswordController.text,
+              passwordConfirmation: passwordConfirmController.text,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -1319,6 +1328,12 @@ class ProfilPasswordSection extends StatelessWidget {
             obscureText: obscurePasswordConfirm,
             enabled: !isSaving,
             textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.newPassword],
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(
+                OrangTuaValidators.passwordMaxLength,
+              ),
+            ],
             onChanged: (_) => onFieldChanged('password_confirmation'),
             suffixIcon: IconButton(
               onPressed: onTogglePasswordConfirm,
@@ -1330,17 +1345,12 @@ class ProfilPasswordSection extends StatelessWidget {
                 color: AnakkuColors.textMuted,
               ),
             ),
-            validator: (value) {
-              final pass = passwordController.text;
-              final confirm = value ?? '';
-              if (pass.isEmpty && confirm.isEmpty) {
-                return null;
-              }
-              if (confirm != pass) {
-                return 'Konfirmasi kata sandi baru tidak cocok.';
-              }
-              return null;
-            },
+            validator: (value) =>
+                OrangTuaValidators.validatePasswordConfirmation(
+                  value,
+                  currentPassword: currentPasswordController.text,
+                  newPassword: passwordController.text,
+                ),
           ),
         ],
       ),

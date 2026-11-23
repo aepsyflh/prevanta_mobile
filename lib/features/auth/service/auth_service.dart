@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 
 class AuthService {
@@ -144,9 +145,9 @@ class AuthService {
         url,
         headers: ApiConfig.headers(),
         body: jsonEncode({
-          'name': nama.trim(),
+          'name': OrangTuaValidators.normalizeNama(nama),
           'nik': nik.trim(),
-          'email': email.trim(),
+          'email': OrangTuaValidators.normalizeEmail(email),
           'no_hp': noHp.trim(),
           'jenis_kelamin': jenisKelamin.toLowerCase().contains('laki') ? 'laki-laki' : 'perempuan',
           'hubungan_dengan_balita': hubunganDenganBalita.toLowerCase().contains('wali') ? 'wali' : 'orangtua',

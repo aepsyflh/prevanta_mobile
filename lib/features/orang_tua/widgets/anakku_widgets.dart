@@ -164,7 +164,7 @@ void showPrevantaLogoutDialog(BuildContext context) {
               fontWeight: FontWeight.w700,
               color: Color(0xFF1E293B),
             ),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),

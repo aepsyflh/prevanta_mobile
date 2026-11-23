@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/profil_orang_tua_model.dart';
 
@@ -81,12 +82,14 @@ class ProfilOrangTuaService {
   }
 
   /// POST /api/ortu/profil (multipart/form-data)
-  /// Memperbarui 6 field profil orang tua (nama, nik, email, no_hp, foto_profil/hapus_foto, password).
+  /// Memperbarui 6 field profil orang tua (nama, nik, email, no_hp, foto_profil/hapus_foto,
+  /// serta current_password, password, password_confirmation saat mengubah kata sandi).
   Future<ProfilOrangTuaResult> updateProfil({
     required String nama,
     required String nik,
     required String email,
     required String noHp,
+    String? currentPassword,
     String? password,
     String? passwordConfirmation,
     XFile? fotoProfil,
@@ -111,16 +114,20 @@ class ProfilOrangTuaService {
         'Accept': 'application/json',
       });
 
-      request.fields['nama'] = nama.trim();
+      request.fields['nama'] = OrangTuaValidators.normalizeNama(nama);
       request.fields['nik'] = nik.trim();
-      request.fields['email'] = email.trim();
+      request.fields['email'] = OrangTuaValidators.normalizeEmail(email);
       request.fields['no_hp'] = noHp.trim();
       request.fields['hapus_foto'] =
           (hapusFoto && fotoProfil == null) ? '1' : '0';
 
+      final rawCurrentPassword = currentPassword ?? '';
       final rawPassword = password ?? '';
       final rawPasswordConfirmation = passwordConfirmation ?? '';
-      if (rawPassword.isNotEmpty || rawPasswordConfirmation.isNotEmpty) {
+      if (rawCurrentPassword.isNotEmpty ||
+          rawPassword.isNotEmpty ||
+          rawPasswordConfirmation.isNotEmpty) {
+        request.fields['current_password'] = rawCurrentPassword;
         request.fields['password'] = rawPassword;
         request.fields['password_confirmation'] = rawPasswordConfirmation;
       }

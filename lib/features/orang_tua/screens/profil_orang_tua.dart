@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/service/profil_orang_tua_service.dart';
@@ -30,6 +31,8 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
   final TextEditingController _nikController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _noHpController = TextEditingController();
+  final TextEditingController _currentPasswordController =
+      TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _passwordConfirmController =
       TextEditingController();
@@ -43,6 +46,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
   bool _isSaving = false;
   String? _loadError;
 
+  bool _obscureCurrentPassword = true;
   bool _obscurePassword = true;
   bool _obscurePasswordConfirm = true;
   Map<String, String> _serverErrors = {};
@@ -63,6 +67,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     _nikController.dispose();
     _emailController.dispose();
     _noHpController.dispose();
+    _currentPasswordController.dispose();
     _passwordController.dispose();
     _passwordConfirmController.dispose();
     super.dispose();
@@ -73,6 +78,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     _nikController.text = user.orangTua?.nik ?? '';
     _emailController.text = user.email;
     _noHpController.text = user.noHp ?? '';
+    _currentPasswordController.clear();
     _passwordController.clear();
     _passwordConfirmController.clear();
   }
@@ -206,6 +212,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       _pickedImageBytes = null;
       _hapusFoto = false;
       _serverErrors = {};
+      _obscureCurrentPassword = true;
       _obscurePassword = true;
       _obscurePasswordConfirm = true;
     });
@@ -218,6 +225,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       _nikController.clear();
       _emailController.clear();
       _noHpController.clear();
+      _currentPasswordController.clear();
       _passwordController.clear();
       _passwordConfirmController.clear();
     }
@@ -228,6 +236,21 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
   Future<void> _onSavePressed() async {
     if (_isSaving) return;
     FocusScope.of(context).unfocus();
+
+    final normalizedNama = OrangTuaValidators.normalizeNama(
+      _namaController.text,
+    );
+    if (_namaController.text != normalizedNama) {
+      _namaController.text = normalizedNama;
+    }
+
+    final normalizedEmail = OrangTuaValidators.normalizeEmail(
+      _emailController.text,
+    );
+    if (_emailController.text != normalizedEmail) {
+      _emailController.text = normalizedEmail;
+    }
+
     setState(() => _serverErrors = {});
 
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -252,6 +275,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       nik: _nikController.text,
       email: _emailController.text,
       noHp: _noHpController.text,
+      currentPassword: _currentPasswordController.text,
       password: _passwordController.text,
       passwordConfirmation: _passwordConfirmController.text,
       fotoProfil: _pickedImageFile,
@@ -274,6 +298,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
         _pickedImageBytes = null;
         _hapusFoto = false;
         _serverErrors = {};
+        _obscureCurrentPassword = true;
         _obscurePassword = true;
         _obscurePasswordConfirm = true;
       });
@@ -447,13 +472,20 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
                               ),
                               const SizedBox(height: 18),
                               ProfilPasswordSection(
+                                currentPasswordController:
+                                    _currentPasswordController,
                                 passwordController: _passwordController,
                                 passwordConfirmController:
                                     _passwordConfirmController,
                                 serverErrors: _serverErrors,
                                 isSaving: _isSaving,
+                                obscureCurrentPassword: _obscureCurrentPassword,
                                 obscurePassword: _obscurePassword,
                                 obscurePasswordConfirm: _obscurePasswordConfirm,
+                                onToggleCurrentPassword: () => setState(
+                                  () => _obscureCurrentPassword =
+                                      !_obscureCurrentPassword,
+                                ),
                                 onTogglePassword: () => setState(
                                   () => _obscurePassword = !_obscurePassword,
                                 ),
