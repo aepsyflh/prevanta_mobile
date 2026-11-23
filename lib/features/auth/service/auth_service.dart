@@ -19,8 +19,9 @@ class AuthService {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
 
-  /// Cek apakah pengguna sudah login
+
   static bool get isAuthenticated => currentToken != null && currentToken!.isNotEmpty;
+
 
   /// Helper untuk mendapatkan route dashboard sesuai role pengguna
   static String getDashboardRouteForRole(String? role) {
@@ -30,7 +31,6 @@ class AuthService {
     } else if (normalized == 'bidan') {
       return AppRoutes.bidanDashboard;
     } else {
-      // Default ke kader
       return AppRoutes.kaderDashboard;
     }
   }
@@ -42,19 +42,16 @@ class AuthService {
       await prefs.setString(_tokenKey, token);
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
     } catch (_) {
-      // Abaikan jika ada kegagalan I/O storage
     }
   }
 
   /// Perbarui data user aktif di memori, ValueNotifier UI, dan SharedPreferences
-  /// (dipakai setelah fetch/update profil agar avatar AppBar & Dialog Logout ikut segar).
   static Future<void> updateCurrentUser(UserModel user) async {
     currentUserNotifier.value = user;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
     } catch (_) {
-      // Abaikan jika ada kegagalan I/O storage
     }
   }
 
@@ -70,7 +67,6 @@ class AuthService {
   }
 
   /// Memulihkan sesi pengguna dari SharedPreferences (Auto-Login)
-  /// Mengembalikan true jika session berhasil dipulihkan
   Future<bool> restoreSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
