@@ -35,13 +35,13 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
       _isLoading = false;
     });
   }
-
   void _onNavTap(int index) {
     if (index == 1) return; // sedang di Riwayat
     final routes = [
       AppRoutes.ortuAnakku,
       AppRoutes.ortuRiwayat,
       AppRoutes.ortuEdukasi,
+      AppRoutes.ortuProfil,
     ];
     Navigator.pushReplacementNamed(context, routes[index]);
   }
@@ -87,7 +87,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
             PrevantaAppBar(
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {},
+              onNotifikasiTap: () {
+                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+              },
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

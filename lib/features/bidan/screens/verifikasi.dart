@@ -20,18 +20,8 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   static const int _perPage = 4;
   final BidanService _bidanService = BidanService();
 
-  final TextEditingController _searchCtrl = TextEditingController();
-  JenisKelamin? _gender;
-  String _filterStatus = 'semua';
   int _page = 1;
   String? _expandedId; // hanya 1 kartu terbuka dalam satu waktu (accordion)
-
-  final List<({String label, String key, Color color})> _statusTabs = [
-    (label: 'Semua Status', key: 'semua', color: AppColors.primaryDark),
-    (label: 'Normal', key: 'normal', color: AppColors.green),
-    (label: 'Pendek', key: 'pendek', color: AppColors.amber),
-    (label: 'Sangat Pendek', key: 'sangat_pendek', color: AppColors.red),
-  ];
 
   @override
   void initState() {
@@ -41,38 +31,14 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
     });
   }
 
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
   // ---------- DATA ----------
-  // Data balita yang sudah diverifikasi dihapus dari tampilan verifikasi
-  List<BalitaVerifikasi> get _all =>
-      _bidanService.allBalita.where((b) => !b.sudahSah).toList();
+  // Data balita yang tampil pada verifikasi HANYA yang sudah diukur oleh kader
+  // dan BELUM diverifikasi oleh Bidan (data belum diukur & sudah diverifikasi tidak muncul).
+  List<BalitaVerifikasi> get _all => _bidanService.allBalita
+      .where((b) => b.sudahDiukur && !b.sudahSah)
+      .toList();
 
-  List<BalitaVerifikasi> get _filtered {
-    final q = _searchCtrl.text.trim().toLowerCase();
-    return _all.where((b) {
-      final matchQ = q.isEmpty ||
-          b.nama.toLowerCase().contains(q) ||
-          b.namaIbu.toLowerCase().contains(q) ||
-          b.nik.contains(q);
-      final matchG = _gender == null || b.jenisKelamin == _gender;
-
-      bool matchS = true;
-      if (_filterStatus == 'normal') {
-        matchS = b.status == StatusGizi.normal;
-      } else if (_filterStatus == 'pendek') {
-        matchS = b.status == StatusGizi.pendek;
-      } else if (_filterStatus == 'sangat_pendek') {
-        matchS = b.status == StatusGizi.sangatPendek;
-      }
-
-      return matchQ && matchG && matchS;
-    }).toList();
-  }
+  List<BalitaVerifikasi> get _filtered => _all;
 
   Future<void> _onPeriksa(BalitaVerifikasi b) async {
     final hasil = await showPemeriksaanSheet(context, b);
@@ -236,74 +202,7 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
-
-                    // ── Search Field (sesuai gambar) ──
-                    Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        onChanged: (v) => setState(() => _page = 1),
-                        style: AppTextStyles.bodyRegular.copyWith(
-                            fontSize: 13, color: AppColors.textDark),
-                        decoration: InputDecoration(
-                          hintText: 'Cari nama balita, NIK, atau orang tua...',
-                          hintStyle: AppTextStyles.bodyRegular.copyWith(
-                              fontSize: 13, color: AppColors.textMuted),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              size: 18, color: AppColors.textMuted),
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 11),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // ── Tab Filter Status Pills (sesuai gambar) ──
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      child: Row(
-                        children: _statusTabs.map((tab) {
-                          final isSelected = _filterStatus == tab.key;
-                          return GestureDetector(
-                            onTap: () => setState(() {
-                              _filterStatus = tab.key;
-                              _page = 1;
-                            }),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: isSelected ? tab.color : AppColors.card,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                    color: isSelected
-                                        ? tab.color
-                                        : AppColors.border),
-                              ),
-                              child: Text(
-                                tab.label,
-                                style: AppTextStyles.captionSemiBold.copyWith(
-                                  fontSize: 12,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppColors.textBody,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
 
                     // ── Header Section (Icon List Pink + 6 Balita pill) ──
                     Row(

@@ -4,6 +4,7 @@ import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import '../models/anakku_model.dart';
 
 class AnakkuColors {
@@ -79,6 +80,194 @@ class LevelStyle {
   }
 }
 
+/// Helper lingkaran avatar foto profil orang tua dengan fallback huruf inisial.
+Widget _buildUserPhotoOrInitial({
+  required String? photoUrl,
+  required String initial,
+  required double size,
+  required double fontSize,
+}) {
+  Widget fallback() => Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.bold,
+            color: AnakkuColors.primaryDark,
+          ),
+        ),
+      );
+
+  if (photoUrl != null && photoUrl.trim().isNotEmpty) {
+    return ClipOval(
+      child: Image.network(
+        photoUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => fallback(),
+      ),
+    );
+  }
+
+  return fallback();
+}
+
+/// Dialog konfirmasi Keluar Akun terpusat (dipakai oleh PrevantaAppBar & halaman Profil).
+void showPrevantaLogoutDialog(BuildContext context) {
+  final currentUser = AuthService.currentUser;
+  final userName = (currentUser?.nama.trim().isNotEmpty == true)
+      ? currentUser!.nama.trim()
+      : 'Orang Tua';
+  final rawRole = (currentUser?.role.trim().isNotEmpty == true)
+      ? currentUser!.role.trim()
+      : 'Orang Tua';
+  final roleLabel = rawRole.replaceAll('_', ' ').toUpperCase();
+  final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
+  final initial = userName[0].toUpperCase();
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Avatar besar 60x60 di modal (foto profil / fallback inisial)
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDE8E8),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AnakkuColors.primaryDark.withValues(alpha: 0.2),
+                width: 2,
+              ),
+            ),
+            child: _buildUserPhotoOrInitial(
+              photoUrl: photoUrl,
+              initial: initial,
+              size: 60,
+              fontSize: 26,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Nama & Role
+          Text(
+            userName,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E293B),
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              roleLabel,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          const Divider(color: Color(0xFFF1F5F9), height: 1),
+          const SizedBox(height: 14),
+
+          const Text(
+            'Apakah Anda yakin ingin keluar dari akun ini?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: Color(0xFF64748B),
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 42,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Batal',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 42,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await AuthService().logout();
+                    if (context.mounted) {
+                      Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        AppRoutes.login,
+                        (route) => false,
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.logout_rounded, size: 16),
+                  label: const Text(
+                    'Keluar',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AnakkuColors.primaryDark,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
 class PrevantaAppBar extends StatelessWidget {
   final String namaPosyandu;
   final int jumlahNotifikasi;
@@ -91,171 +280,14 @@ class PrevantaAppBar extends StatelessWidget {
     this.onNotifikasiTap,
   });
 
-  void _showLogoutDialog(BuildContext context) {
-    final currentUser = AuthService.currentUser;
-    final userName = currentUser?.nama ?? 'Orang Tua';
-    final userRole = (currentUser?.role ?? 'Orang Tua');
-    final roleLabel = userRole[0].toUpperCase() + userRole.substring(1);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Avatar besar di modal
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFDE8E8),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AnakkuColors.primaryDark.withValues(alpha: 0.2),
-                  width: 2,
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  userName.isNotEmpty ? userName.trim()[0].toUpperCase() : 'U',
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AnakkuColors.primaryDark,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Nama & Role
-            Text(
-              userName,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                roleLabel.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            const Divider(color: Color(0xFFF1F5F9), height: 1),
-            const SizedBox(height: 14),
-
-            const Text(
-              'Apakah Anda yakin ingin keluar dari akun ini?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Color(0xFF64748B),
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 42,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: const Text(
-                      'Batal',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SizedBox(
-                  height: 42,
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await AuthService().logout();
-                      if (context.mounted) {
-                        Navigator.pushNamedAndRemoveUntil(
-                          context,
-                          AppRoutes.login,
-                          (route) => false,
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.logout_rounded, size: 16),
-                    label: const Text(
-                      'Keluar',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AnakkuColors.primaryDark,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final currentUser = AuthService.currentUser;
-    final inisial = (currentUser?.nama.isNotEmpty == true)
-        ? currentUser!.nama.trim()[0].toUpperCase()
-        : 'U';
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Kiri: Logo + Nama Posyandu
+          // Kiri: Logo + Nama Posyandu (TETAP)
           Expanded(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -268,7 +300,7 @@ class PrevantaAppBar extends StatelessWidget {
                     width: 36,
                     height: 36,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorBuilder: (context, error, stackTrace) => Container(
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
@@ -330,7 +362,7 @@ class PrevantaAppBar extends StatelessWidget {
             ),
           ),
 
-          // Bell Notifikasi
+          // Bell Notifikasi (TETAP)
           GestureDetector(
             onTap: onNotifikasiTap,
             child: Stack(
@@ -371,47 +403,53 @@ class PrevantaAppBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
 
-          // Avatar Profil: Inisial + Dot Online → klik = popup logout
-          InkWell(
-            onTap: () => _showLogoutDialog(context),
-            borderRadius: BorderRadius.circular(20),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFDE8E8),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      inisial,
-                      style: const TextStyle(
+          // Avatar Profil 34x34 (Foto Profil real-time / fallback Inisial) + Dot Online → klik = popup logout
+          ValueListenableBuilder<UserModel?>(
+            valueListenable: AuthService.currentUserNotifier,
+            builder: (context, currentUser, child) {
+              final inisial = (currentUser?.nama.trim().isNotEmpty == true)
+                  ? currentUser!.nama.trim()[0].toUpperCase()
+                  : 'U';
+              final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
+
+              return InkWell(
+                onTap: () => showPrevantaLogoutDialog(context),
+                borderRadius: BorderRadius.circular(20),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFDE8E8),
+                        shape: BoxShape.circle,
+                      ),
+                      child: _buildUserPhotoOrInitial(
+                        photoUrl: photoUrl,
+                        initial: inisial,
+                        size: 34,
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AnakkuColors.primaryDark,
                       ),
                     ),
-                  ),
-                ),
-                // Dot online hijau
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 8.5,
-                    height: 8.5,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                    // Dot online hijau
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 8.5,
+                        height: 8.5,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),
@@ -431,71 +469,175 @@ class WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cleanSapaan = sapaan.trim();
+    final String greetingText = cleanSapaan.toLowerCase().startsWith('selamat datang')
+        ? cleanSapaan
+        : (cleanSapaan.startsWith(',') || cleanSapaan.startsWith(' ')
+            ? 'Selamat Datang$cleanSapaan'
+            : 'Selamat Datang, $cleanSapaan');
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Color(0xFFC08B98), Color(0xFFF6E4E8), Color(0xFFFFFFFF)],
+          colors: [
+            AppColors.heroGradientStart,
+            AppColors.heroGradientMid,
+            AppColors.heroGradientEnd,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.18),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AnakkuColors.primaryDark.withOpacity(0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: AppColors.heroGradientStart.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 4, 40, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
           children: [
-            const Text(
-              'Selamat Datang,',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: AnakkuColors.textDark,
-              ),
-            ),
-            Text(
-              sapaan,
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: AnakkuColors.primaryDark,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: AnakkuColors.textDark,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  size: 14,
-                  color: AnakkuColors.textDark,
+            // Ornamen Lingkaran 1 (Top Right Glow)
+            Positioned(
+              top: -35,
+              right: -25,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.08),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  tanggal,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AnakkuColors.textDark,
+              ),
+            ),
+            // Ornamen Lingkaran 2 (Floating Inner)
+            Positioned(
+              top: 30,
+              right: 35,
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.05),
+                ),
+              ),
+            ),
+            // Watermark Ikon Samar (Health & Posyandu)
+            Positioned(
+              right: 14,
+              bottom: -8,
+              child: Icon(
+                Icons.health_and_safety_rounded,
+                size: 110,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+
+            // Konten Utama
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Badge Portal Elegan
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 12,
+                          color: AppColors.heroGold,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'PORTAL POSYANDU TERPADU',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+
+                  // Sapaan & Nama
+                  Text(
+                    greetingText,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Subtitle
+                  const Text(
+                    'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
+                    style: TextStyle(
+                      color: Color(0xF2FFFFFF),
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Glassmorphic Date Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_outlined,
+                          size: 13.5,
+                          color: Color(0xFFFDE8E8),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          tanggal,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

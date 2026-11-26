@@ -1,21 +1,28 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 
 class AuthService {
-  // Sesi statis dalam memori
+  // Sesi statis dalam memori + ValueNotifier untuk sinkronisasi UI real-time
   static String? currentToken;
-  static UserModel? currentUser;
+  static final ValueNotifier<UserModel?> currentUserNotifier = ValueNotifier<UserModel?>(null);
+  static UserModel? get currentUser => currentUserNotifier.value;
+  static set currentUser(UserModel? user) {
+    currentUserNotifier.value = user;
+  }
 
   // Key untuk SharedPreferences
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
 
-  /// Cek apakah pengguna sudah login
+
   static bool get isAuthenticated => currentToken != null && currentToken!.isNotEmpty;
+
 
   /// Helper untuk mendapatkan route dashboard sesuai role pengguna
   static String getDashboardRouteForRole(String? role) {
@@ -25,7 +32,6 @@ class AuthService {
     } else if (normalized == 'bidan') {
       return AppRoutes.bidanDashboard;
     } else {
-      // Default ke kader
       return AppRoutes.kaderDashboard;
     }
   }
@@ -37,7 +43,16 @@ class AuthService {
       await prefs.setString(_tokenKey, token);
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
     } catch (_) {
-      // Abaikan jika ada kegagalan I/O storage
+    }
+  }
+
+  /// Perbarui data user aktif di memori, ValueNotifier UI, dan SharedPreferences
+  static Future<void> updateCurrentUser(UserModel user) async {
+    currentUserNotifier.value = user;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    } catch (_) {
     }
   }
 
@@ -53,7 +68,6 @@ class AuthService {
   }
 
   /// Memulihkan sesi pengguna dari SharedPreferences (Auto-Login)
-  /// Mengembalikan true jika session berhasil dipulihkan
   Future<bool> restoreSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -131,9 +145,9 @@ class AuthService {
         url,
         headers: ApiConfig.headers(),
         body: jsonEncode({
-          'name': nama.trim(),
+          'name': OrangTuaValidators.normalizeNama(nama),
           'nik': nik.trim(),
-          'email': email.trim(),
+          'email': OrangTuaValidators.normalizeEmail(email),
           'no_hp': noHp.trim(),
           'jenis_kelamin': jenisKelamin.toLowerCase().contains('laki') ? 'laki-laki' : 'perempuan',
           'hubungan_dengan_balita': hubunganDenganBalita.toLowerCase().contains('wali') ? 'wali' : 'orangtua',
@@ -181,10 +195,12 @@ class AuthService {
     final url = Uri.parse(ApiConfig.me);
 
     try {
-      final response = await http.get(
-        url,
-        headers: ApiConfig.headers(token: currentToken),
-      );
+      final response = await http
+          .get(
+            url,
+            headers: ApiConfig.headers(token: currentToken),
+          )
+          .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);

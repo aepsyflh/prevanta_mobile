@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'login.dart';
 
@@ -44,6 +46,20 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<void> _handleRegister() async {
+    final normalizedNama = OrangTuaValidators.normalizeNama(
+      _namaController.text,
+    );
+    if (_namaController.text != normalizedNama) {
+      _namaController.text = normalizedNama;
+    }
+
+    final normalizedEmail = OrangTuaValidators.normalizeEmail(
+      _emailController.text,
+    );
+    if (_emailController.text != normalizedEmail) {
+      _emailController.text = normalizedEmail;
+    }
+
     if (!_formKey.currentState!.validate() || _isLoading) {
       return;
     }
@@ -390,21 +406,18 @@ class _RegisterPageState extends State<RegisterPage> {
                       _buildFieldWrapper(
                         child: TextFormField(
                           controller: _namaController,
+                          keyboardType: TextInputType.name,
+                          inputFormatters: const [NamaLengkapInputFormatter()],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
                           ),
                           decoration: _buildInputDecoration(
-                            hintText: 'Masukkan nama lengkap',
+                            hintText: 'Masukkan nama lengkap sesuai KTP',
                             fieldBorderColor: fieldBorderColor,
                             prefixIcon: Icons.person_outline_rounded,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Nama lengkap wajib diisi';
-                            }
-                            return null;
-                          },
+                          validator: OrangTuaValidators.validateNama,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -415,6 +428,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: TextFormField(
                           controller: _nikController,
                           keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(
+                              OrangTuaValidators.nikExactLength,
+                            ),
+                          ],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
@@ -424,16 +443,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             fieldBorderColor: fieldBorderColor,
                             prefixIcon: Icons.badge_outlined,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'NIK wajib diisi';
-                            }
-                            if (value.trim().length != 16 ||
-                                int.tryParse(value.trim()) == null) {
-                              return 'NIK harus berupa 16 digit angka';
-                            }
-                            return null;
-                          },
+                          validator: OrangTuaValidators.validateNik,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -444,6 +454,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                            LengthLimitingTextInputFormatter(
+                              OrangTuaValidators.emailMaxLength,
+                            ),
+                          ],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
@@ -453,16 +469,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             fieldBorderColor: fieldBorderColor,
                             prefixIcon: Icons.mail_outline_rounded,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Email wajib diisi';
-                            }
-                            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                .hasMatch(value.trim())) {
-                              return 'Format email tidak valid';
-                            }
-                            return null;
-                          },
+                          validator: OrangTuaValidators.validateEmail,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -473,6 +480,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: TextFormField(
                           controller: _noHpController,
                           keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(
+                              OrangTuaValidators.noHpMaxLength,
+                            ),
+                          ],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
@@ -482,12 +495,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             fieldBorderColor: fieldBorderColor,
                             prefixIcon: Icons.phone_outlined,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'No. HP wajib diisi';
-                            }
-                            return null;
-                          },
+                          validator: OrangTuaValidators.validateNoHp,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -497,6 +505,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       _buildFieldWrapper(
                         child: DropdownButtonFormField<String>(
                           initialValue: _selectedHubungan,
+                          isExpanded: true,
                           icon: const Icon(
                             Icons.keyboard_arrow_down_rounded,
                             color: AppColors.textBody,
@@ -537,6 +546,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       _buildFieldWrapper(
                         child: DropdownButtonFormField<String>(
                           initialValue: _selectedJenisKelamin,
+                          isExpanded: true,
                           icon: const Icon(
                             Icons.keyboard_arrow_down_rounded,
                             color: Color(0xFF6B7280),
@@ -578,12 +588,17 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: TextFormField(
                           controller: _passwordController,
                           obscureText: _obscurePassword,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(
+                              OrangTuaValidators.passwordMaxLength,
+                            ),
+                          ],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
                           ),
                           decoration: _buildInputDecoration(
-                            hintText: 'Minimal 8 Karakter',
+                            hintText: '8–64 karakter',
                             fieldBorderColor: fieldBorderColor,
                             prefixIcon: Icons.lock_outline_rounded,
                             suffixIcon: IconButton(
@@ -601,15 +616,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               },
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Kata sandi wajib diisi';
-                            }
-                            if (value.length < 8) {
-                              return 'Kata sandi minimal 8 karakter';
-                            }
-                            return null;
-                          },
+                          validator: OrangTuaValidators.validateRegisterPassword,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -620,6 +627,11 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: TextFormField(
                           controller: _confirmPasswordController,
                           obscureText: _obscureConfirmPassword,
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(
+                              OrangTuaValidators.passwordMaxLength,
+                            ),
+                          ],
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.textDark,
@@ -644,15 +656,11 @@ class _RegisterPageState extends State<RegisterPage> {
                               },
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Konfirmasi kata sandi wajib diisi';
-                            }
-                            if (value != _passwordController.text) {
-                              return 'Kata sandi tidak cocok';
-                            }
-                            return null;
-                          },
+                          validator: (value) => OrangTuaValidators
+                              .validateRegisterPasswordConfirmation(
+                                value,
+                                password: _passwordController.text,
+                              ),
                         ),
                       ),
                       const SizedBox(height: 28),

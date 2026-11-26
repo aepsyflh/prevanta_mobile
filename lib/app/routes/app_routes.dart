@@ -8,12 +8,14 @@ import 'package:prevanta_mobile/features/kader/screens/create.dart';
 import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/notifikasi.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
 import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/monitoring.dart';
 import 'package:prevanta_mobile/features/kader/screens/profil_balita.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
+import 'package:prevanta_mobile/features/orang_tua/screens/profil_orang_tua.dart';
 import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
 import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
 
@@ -41,6 +43,8 @@ class AppRoutes {
   static const String ortuMonitoring = '/ortu/monitoring';
   static const String ortuRiwayat = '/ortu/riwayat';
   static const String ortuEdukasi = '/ortu/edukasi';
+  static const String ortuProfil = '/ortu/profil';
+  static const String ortuNotifikasi = '/ortu/notifikasi';
 
 
 
@@ -65,6 +69,8 @@ class AppRoutes {
       ortuMonitoring: (context) => const KmsScreen(),
       ortuRiwayat: (context) => const RiwayatScreen(),
       ortuEdukasi: (context) => const EdukasiPage(),
+      ortuNotifikasi: (context) => const NotifikasiScreen(),
+      ortuProfil: (context) => const ProfilOrangTuaScreen(),
 
       // Bidan
       bidanDashboard: (context) => const SharedDashboardScreen(role: 'bidan'),

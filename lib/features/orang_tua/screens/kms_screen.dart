@@ -60,7 +60,7 @@ class _KmsScreenState extends State<KmsScreen> {
     }
   }
 
-  void _handleBottomNavTap(int index) {
+    void _handleBottomNavTap(int index) {
     if (index == 0) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuAnakku);
     } else if (index == 1) {
@@ -71,6 +71,8 @@ class _KmsScreenState extends State<KmsScreen> {
       );
     } else if (index == 2) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+    } else if (index == 3) {
+      Navigator.pushReplacementNamed(context, AppRoutes.ortuProfil);
     }
   }
 
@@ -126,7 +128,9 @@ class _KmsScreenState extends State<KmsScreen> {
             PrevantaAppBar(
               namaPosyandu: data.posyanduNama,
               jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {},
+              onNotifikasiTap: () {
+                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+              },
             ),
 
             // Konten dengan Padding Horizontal 16px dan Gap SizedBox yang konsisten
