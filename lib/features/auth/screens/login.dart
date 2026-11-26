@@ -457,7 +457,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16.0),
                           child: Text(
-                            'Silakan masuk untuk melanjutkan',
+                            'Lanjutkan perjalanan untuk mendukung pertumbuhan si kecil',
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodyRegular.copyWith(
                               color: Colors.white.withValues(alpha: 0.92),
