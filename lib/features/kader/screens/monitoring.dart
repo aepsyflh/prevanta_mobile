@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
@@ -20,20 +21,24 @@ class KaderMonitoringPage extends StatefulWidget {
 class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
   int _selectedNavIndex = 1;
   String _searchQuery = '';
-  String _filterGender = 'Semua';
   String _filterStatus = 'Semua';
+  final TextEditingController _searchController = TextEditingController();
 
   final MonitoringService _monitoringService = MonitoringService();
   List<BalitaMonitoringItem> _balitaList = [];
   MonitoringSummary _summary = const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0);
   bool _isLoading = true;
 
-  final List<String> _genderOptions = ['Semua', 'Laki-laki', 'Perempuan'];
-
   @override
   void initState() {
     super.initState();
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -47,11 +52,11 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
     });
   }
 
-  List<({String label, String key, Color color, int count})> get _statusTabs => [
-        (label: 'Semua Status', key: 'semua', color: AppColors.primaryDark, count: _summary.total),
-        (label: 'Normal', key: 'normal', color: AppColors.green, count: _summary.normal),
-        (label: 'Pendek', key: 'warning', color: AppColors.amber, count: _summary.pendek),
-        (label: 'Sangat Pendek', key: 'danger', color: AppColors.red, count: _summary.sangatPendek),
+  List<({String label, String key, Color color, Color dotColor})> get _statusTabs => [
+        (label: 'Semua Status', key: 'semua', color: AppColors.primaryDark, dotColor: const Color(0xFF94A3B8)),
+        (label: 'Normal', key: 'normal', color: AppColors.green, dotColor: AppColors.green),
+        (label: 'Pendek', key: 'warning', color: AppColors.amber, dotColor: AppColors.amber),
+        (label: 'Sangat Pendek', key: 'danger', color: AppColors.red, dotColor: AppColors.red),
       ];
 
   List<BalitaMonitoringItem> get _filtered {
@@ -61,12 +66,9 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
           item.nama.toLowerCase().contains(query) ||
           item.nik.contains(query);
 
-      final matchGender = _filterGender == 'Semua' ||
-          item.jenisKelamin.toUpperCase() == (_filterGender == 'Laki-laki' ? 'L' : 'P');
-
       final matchStatus = _filterStatus == 'Semua' || item.statusKey == _filterStatus;
 
-      return matchSearch && matchGender && matchStatus;
+      return matchSearch && matchStatus;
     }).toList();
   }
 
@@ -96,80 +98,66 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
                       _buildTitleSection(),
                       const SizedBox(height: 16),
 
-                      // ── Tombol Tambah Balita (Kader only) ──
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            await Navigator.pushNamed(context, AppRoutes.kaderTambahBalita);
-                            // Refresh list setelah kembali dari tambah balita
-                            _loadData();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryDarkDeep,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            shadowColor: AppColors.primaryDarkDeep.withValues(alpha: 0.3),
+                      // ── Search Bar (Full-Width) ──
+                      Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFE8E2D9),
+                            width: 1.1,
                           ),
-                          icon: const Icon(Icons.person_add_rounded, size: 18, color: Colors.white),
-                          label: Text(
-                            '+ Tambah Balita',
-                            style: AppTextStyles.button.copyWith(fontSize: 14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.03),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                          style: AppTextStyles.bodyRegular.copyWith(
+                            fontSize: 13.5,
+                            color: AppColors.textDark,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Cari nama balita atau 16 digit NIK...',
+                            hintStyle: AppTextStyles.bodyRegular.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textMuted,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 19,
+                              color: AppColors.textMuted,
+                            ),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? GestureDetector(
+                                    onTap: () {
+                                      _searchController.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
+                                    child: const Icon(
+                                      Icons.cancel_rounded,
+                                      size: 18,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 14,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
-                      // ── Search + Filter Gender ──
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: AppColors.card,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: TextField(
-                                onChanged: (v) => setState(() => _searchQuery = v),
-                                style: AppTextStyles.bodyRegular.copyWith(fontSize: 13, color: AppColors.textDark),
-                                decoration: InputDecoration(
-                                  hintText: 'Cari nama / NIK balita...',
-                                  hintStyle: AppTextStyles.bodyRegular.copyWith(fontSize: 13, color: AppColors.textMuted),
-                                  prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textMuted),
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            height: 42,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: AppColors.card,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _filterGender,
-                                style: AppTextStyles.bodyRegular.copyWith(fontSize: 12, color: AppColors.textDark),
-                                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.textBody),
-                                items: _genderOptions.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
-                                onChanged: (v) => setState(() => _filterGender = v!),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // ── Tab Filter Status (Horizontal Scroll) ──
+                      // ── Tab Filter Status (Capsule Chips with Dot Indicators) ──
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
@@ -178,23 +166,59 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
                             final isSelected = _filterStatus == tab.key ||
                                 (_filterStatus == 'Semua' && tab.key == 'semua');
                             return GestureDetector(
-                              onTap: () => setState(() => _filterStatus = tab.key == 'semua' ? 'Semua' : tab.key),
-                              child: Container(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                setState(() => _filterStatus = tab.key == 'semua' ? 'Semua' : tab.key);
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeInOut,
                                 margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
                                 decoration: BoxDecoration(
                                   color: isSelected ? tab.color : AppColors.card,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: isSelected ? tab.color : AppColors.border,
+                                    color: isSelected ? tab.color : const Color(0xFFE8E2D9),
+                                    width: isSelected ? 1.2 : 1.0,
                                   ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: tab.color.withValues(alpha: 0.30),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ]
+                                      : [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.02),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1),
+                                          ),
+                                        ],
                                 ),
-                                child: Text(
-                                  '${tab.label} (${tab.count})',
-                                  style: AppTextStyles.captionSemiBold.copyWith(
-                                    fontSize: 12,
-                                    color: isSelected ? Colors.white : AppColors.textBody,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: isSelected ? Colors.white : tab.dotColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6.5),
+                                    Text(
+                                      tab.label,
+                                      style: AppTextStyles.captionSemiBold.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                        color: isSelected ? Colors.white : AppColors.textBody,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             );
@@ -298,13 +322,70 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
                             style: AppTextStyles.captionRegular.copyWith(fontSize: 12, color: AppColors.textMuted),
                           ),
                         ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 72),
                     ],
                   ),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+
+      floatingActionButton: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              AppColors.primaryDark,
+              AppColors.primaryStrong,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDark.withValues(alpha: 0.38),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () async {
+              HapticFeedback.lightImpact();
+              await Navigator.pushNamed(context, AppRoutes.kaderTambahBalita);
+              _loadData();
+            },
+            borderRadius: BorderRadius.circular(24),
+            splashColor: Colors.white.withValues(alpha: 0.25),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // const Icon(
+                  //   Icons.person_add_alt_1_rounded,
+                  //   size: 19,
+                  //   color: Colors.white,
+                  // ),
+                  // const SizedBox(width: 8),
+                  Text(
+                    '+ balita',
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
 
@@ -347,8 +428,8 @@ class _KaderMonitoringPageState extends State<KaderMonitoringPage> {
               Text(
                 'Monitoring Balita',
                 style: AppTextStyles.h1.copyWith(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.5,
                   color: AppColors.judulhalaman,
                   height: 1.2,
