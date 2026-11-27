@@ -121,6 +121,20 @@ class EdukasiService {
           final m = item as Map<String, dynamic>;
           final tag = m['kategori']?.toString() ?? 'Edukasi';
           final konten = m['konten']?.toString() ?? '';
+          final rawDate = m['created_at']?.toString();
+          DateTime? parsedDate;
+          if (rawDate != null) {
+            parsedDate = DateTime.tryParse(rawDate);
+          }
+          String? tglFormatted = m['tanggal_formatted']?.toString();
+          if (tglFormatted == null && parsedDate != null) {
+            const months = [
+              'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+              'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+            ];
+            tglFormatted =
+                '${parsedDate.day} ${months[parsedDate.month - 1]} ${parsedDate.year}';
+          }
 
           return ArticleModel(
             id: m['id']?.toString() ?? '',
@@ -128,9 +142,11 @@ class EdukasiService {
             tagColor: _getTagColor(tag),
             title: m['judul']?.toString() ?? '',
             description: konten.length > 120 ? '${konten.substring(0, 120)}...' : konten,
-            readTime: '',
+            readTime: '3 mnt',
             konten: konten,
             imageUrl: _resolveImageUrl(m),
+            tanggalFormatted: tglFormatted,
+            createdAt: parsedDate,
           );
         }).toList();
 

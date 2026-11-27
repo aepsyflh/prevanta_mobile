@@ -5,6 +5,8 @@ import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
+import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
+import 'package:prevanta_mobile/features/widgets/edukasi_card.dart';
 import '../models/anakku_model.dart';
 
 class AnakkuColors {
@@ -1142,6 +1144,345 @@ class AnakCard extends StatelessWidget {
       showActions: false,
       onLihatKms: onLihatKms ?? onTap,
       initiallyExpanded: initiallyExpanded,
+    );
+  }
+}
+
+/// Kartu Edukasi Terbaru / Terpopuler untuk Dashboard Orang Tua (Anakku).
+/// Sesuai dengan desain web anakku.blade.php dan screenshot.
+class EdukasiTerbaruCard extends StatelessWidget {
+  final ArticleModel article;
+  final double width;
+  final VoidCallback? onTap;
+
+  const EdukasiTerbaruCard({
+    super.key,
+    required this.article,
+    required this.width,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback defaultAction =
+        onTap ?? () => Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+
+    return GestureDetector(
+      onTap: defaultAction,
+      child: Container(
+        width: width,
+        height: 330,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header: Kategori Tag (kiri) & Tanggal (kanan)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE4E6),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      article.tag,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFE11D48),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 13,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      article.tanggalFormatted ?? '-',
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Gambar Cover
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  article.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: const Color(0xFFF1F5F9),
+                    child: const Center(
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        color: Color(0xFF94A3B8),
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Judul
+            Text(
+              article.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // Deskripsi Singkat
+            Text(
+              article.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF64748B),
+                height: 1.35,
+              ),
+            ),
+
+            const Spacer(),
+
+            // Footer: Selengkapnya → ke halaman Edukasi
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Selengkapnya',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFE11D48),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 13,
+                    color: Color(0xFFE11D48),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Section Edukasi Terbaru dengan rentang waktu 2 minggu dan tombol Selengkapnya.
+class EdukasiTerbaruSection extends StatelessWidget {
+  final List<ArticleModel> articles;
+  final VoidCallback onSelengkapnyaTap;
+
+  const EdukasiTerbaruSection({
+    super.key,
+    required this.articles,
+    required this.onSelengkapnyaTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final lebarLayar = MediaQuery.of(context).size.width;
+    final cardWidth = (lebarLayar * 0.72).clamp(255.0, 285.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Head
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.newspaper_rounded,
+                    color: Color(0xFFE11D48),
+                    size: 22,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Edukasi Terpopuler',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                ],
+              ),
+              InkWell(
+                onTap: onSelengkapnyaTap,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE4E6),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Selengkapnya',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFE11D48),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 13,
+                        color: Color(0xFFE11D48),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Tips gizi seimbang, stimulasi perkembangan, serta panduan kesehatan terkini.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF64748B),
+              height: 1.35,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        if (articles.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.menu_book_outlined,
+                    size: 40,
+                    color: Color(0xFFCBD5E1),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Belum Ada Materi Edukasi Aktif',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Materi edukasi baru ditampilkan selama periode 2 minggu setelah diunggah oleh kader posyandu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: onSelengkapnyaTap,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFE11D48),
+                      side: const BorderSide(color: Color(0xFFF6C9D2)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    child: const Text('Lihat Semua Arsip Edukasi'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 340,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: articles.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => EdukasiTerbaruCard(
+                article: articles[i],
+                width: cardWidth,
+                onTap: () => Navigator.pushReplacementNamed(
+                  context,
+                  AppRoutes.ortuEdukasi,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

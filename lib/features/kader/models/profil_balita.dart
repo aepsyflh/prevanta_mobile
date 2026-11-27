@@ -1,3 +1,5 @@
+import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
+
 class ProfilBalita {
   final int id;
   final String kode;
@@ -12,6 +14,7 @@ class ProfilBalita {
   final String posyandu;
   final List<RiwayatPengukuran> pengukuran;
   final List<RiwayatLayanan> riwayatLayanan;
+  final Map<String, GrowthChartModel> webGrowthCharts;
 
   const ProfilBalita({
     required this.id,
@@ -27,7 +30,17 @@ class ProfilBalita {
     required this.posyandu,
     required this.pengukuran,
     required this.riwayatLayanan,
+    this.webGrowthCharts = const {},
   });
+
+  String get namaPanggilan {
+    final names = nama
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((name) => name.isNotEmpty);
+    if (names.isEmpty) return 'Anak';
+    return names.length > 1 ? names.elementAt(1) : names.first;
+  }
 
   factory ProfilBalita.fromJson(Map<String, dynamic> json) => ProfilBalita(
     id: _toInt(json['id']),
@@ -49,7 +62,22 @@ class ProfilBalita {
         .whereType<Map<String, dynamic>>()
         .map(RiwayatLayanan.fromJson)
         .toList(),
+    webGrowthCharts: _parseWebGrowthCharts(json['growth_charts']),
   );
+}
+
+Map<String, GrowthChartModel> _parseWebGrowthCharts(dynamic value) {
+  if (value is! Map<String, dynamic>) return const {};
+
+  return value.map((key, chart) {
+    return MapEntry(
+      key,
+      GrowthChartModel.fromJson(
+        key,
+        chart is Map<String, dynamic> ? chart : const {},
+      ),
+    );
+  });
 }
 
 class RiwayatLayanan {
