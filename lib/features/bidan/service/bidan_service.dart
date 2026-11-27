@@ -12,8 +12,8 @@ class BidanService {
   factory BidanService() => _instance;
   BidanService._internal();
 
-  /// State data balita verifikasi (real data dari database prevanta)
-  final List<BalitaVerifikasi> _balitaList = List.of(realBalitaVerifikasi);
+  /// State data balita verifikasi (diisi dari backend melalui syncWithBackend)
+  final List<BalitaVerifikasi> _balitaList = [];
 
   List<BalitaVerifikasi> get allBalita => List.unmodifiable(_balitaList);
 
@@ -102,31 +102,33 @@ class BidanService {
     }).toList();
   }
 
-  /// Verifikasi data balita oleh Bidan
+  /// Verifikasi data pengukuran balita oleh Bidan (berdasarkan pengukuranId atau balitaId)
   Future<bool> verifikasiBalita({
     required String balitaId,
+    int? pengukuranId,
     required StatusGizi status,
     required String catatan,
     required Set<String> tindakLanjut,
   }) async {
-    final index = _balitaList.indexWhere((x) => x.id == balitaId);
+    // Cari index berdasarkan pengukuranId jika tersedia, atau balitaId
+    int index = -1;
+    if (pengukuranId != null) {
+      index = _balitaList.indexWhere((x) => x.pengukuranId == pengukuranId);
+    }
+    if (index == -1) {
+      index = _balitaList.indexWhere((x) => x.id == balitaId);
+    }
     if (index == -1) return false;
 
     final target = _balitaList[index];
     final tindakLanjutStr = tindakLanjut.contains('rujukan') ? 'perlu' : 'tidak_perlu';
+    final targetPengukuranId = target.pengukuranId ?? pengukuranId;
 
-    _balitaList[index] = target.copyWith(
-      status: status,
-      sudahSah: true,
-      catatanPenyuluhan: catatan,
-      tindakLanjut: tindakLanjutStr,
-    );
-
-    // Coba kirim ke backend Laravel jika online
-    if (AuthService.currentToken != null && target.pengukuranId != null) {
+    // Kirim ke backend Laravel jika online dan pastikan berhasil sebelum update state lokal
+    if (AuthService.currentToken != null && targetPengukuranId != null) {
       try {
-        final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi/${target.pengukuranId}');
-        await http.post(
+        final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi/$targetPengukuranId');
+        final res = await http.post(
           url,
           headers: ApiConfig.headers(token: AuthService.currentToken),
           body: jsonEncode({
@@ -135,10 +137,20 @@ class BidanService {
             'catatan_penyuluhan': catatan,
           }),
         );
+        if (res.statusCode != 200 && res.statusCode != 201) {
+          return false;
+        }
       } catch (_) {
-        // Fallback aman: data lokal sudah terupdate
+        return false;
       }
     }
+
+    _balitaList[index] = target.copyWith(
+      status: status,
+      sudahSah: true,
+      catatanPenyuluhan: catatan,
+      tindakLanjut: tindakLanjutStr,
+    );
 
     return true;
   }
@@ -182,14 +194,9 @@ class BidanService {
         final data = jsonDecode(res.body);
         if (data['data'] is List) {
           final List list = data['data'];
+          _balitaList.clear();
           for (final item in list) {
-            final parsed = BalitaVerifikasi.fromJson(item);
-            final idx = _balitaList.indexWhere((b) => b.id == parsed.id);
-            if (idx != -1) {
-              _balitaList[idx] = parsed;
-            } else {
-              _balitaList.add(parsed);
-            }
+            _balitaList.add(BalitaVerifikasi.fromJson(item));
           }
         }
       }
