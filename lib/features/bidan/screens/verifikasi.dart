@@ -32,11 +32,16 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   }
 
   // ---------- DATA ----------
-  // Data balita yang tampil pada verifikasi HANYA yang sudah diukur oleh kader
-  // dan BELUM diverifikasi oleh Bidan (data belum diukur & sudah diverifikasi tidak muncul).
-  List<BalitaVerifikasi> get _all => _bidanService.allBalita
-      .where((b) => b.sudahDiukur && !b.sudahSah)
-      .toList();
+  // Data balita yang tampil pada verifikasi HANYA pengukuran yang sudah diukur oleh kader
+  // dan BELUM diverifikasi oleh Bidan (pengukuran berbeda dengan balita yang sama tampil sebagai card terpisah),
+  // diurutkan berdasarkan tanggal pengukuran terlama (FIFO).
+  List<BalitaVerifikasi> get _all {
+    final list = _bidanService.allBalita
+        .where((b) => b.sudahDiukur && !b.sudahSah)
+        .toList();
+    list.sort((a, b) => a.tanggalUkurDateTime.compareTo(b.tanggalUkurDateTime));
+    return list;
+  }
 
   List<BalitaVerifikasi> get _filtered => _all;
 
@@ -44,24 +49,34 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
     final hasil = await showPemeriksaanSheet(context, b);
     if (hasil == null || !mounted) return;
 
-    await _bidanService.verifikasiBalita(
+    final success = await _bidanService.verifikasiBalita(
       balitaId: b.id,
+      pengukuranId: b.pengukuranId,
       status: hasil.status,
       catatan: hasil.catatan,
       tindakLanjut: hasil.tindakLanjut,
     );
 
     if (mounted) {
-      setState(() {
-        _expandedId = null;
-      });
+      if (success) {
+        setState(() {
+          _expandedId = null;
+        });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Data ${b.nama} berhasil diverifikasi & dipindahkan'),
-          backgroundColor: AppColors.primaryDark,
-        ),
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Pengukuran ${b.nama} (${b.tanggalUkur}) berhasil diverifikasi'),
+            backgroundColor: AppColors.primaryDark,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal memverifikasi data ke server. Silakan coba lagi.'),
+            backgroundColor: AppColors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -280,12 +295,12 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                         children: [
                           for (final b in pageItems)
                             BalitaVerifikasiCard(
-                              key: ValueKey(b.id),
+                              key: ValueKey(b.cardKey),
                               balita: b,
-                              isExpanded: _expandedId == b.id,
+                              isExpanded: _expandedId == b.cardKey,
                               onToggle: () => setState(() {
                                 _expandedId =
-                                    _expandedId == b.id ? null : b.id;
+                                    _expandedId == b.cardKey ? null : b.cardKey;
                               }),
                               onPeriksa: () => _onPeriksa(b),
                             ),
