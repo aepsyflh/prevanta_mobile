@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/routes/app_routes.dart'; // berisi AppRoutes
-import '../service/anakku_service.dart'; // berisi AnakkuService
-
+import '../../kader/service/edukasi_service.dart';
 import '../models/anakku_model.dart';
+import '../models/article_model.dart';
+import '../service/anakku_service.dart'; // berisi AnakkuService
 import '../widgets/anakku_widgets.dart';
 import '../widgets/bottom_nav_orangTua.dart';
 
@@ -30,10 +31,45 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
     setState(() => _isLoading = true);
     final data = await _service.getDashboardData();
     if (!mounted) return;
+
+    List<ArticleModel> edukasi = data.edukasiTerbaruList;
+    if (edukasi.isEmpty) {
+      final edukasiResult = await EdukasiService().getEdukasi();
+      if (edukasiResult.success && edukasiResult.articles.isNotEmpty) {
+        edukasi = edukasiResult.articles;
+      }
+    }
+    if (edukasi.isEmpty) {
+      edukasi = _service.getDummyFigmaData().edukasiTerbaruList;
+    }
+
     setState(() {
-      _dashboardData = data;
+      _dashboardData = data.copyWith(edukasiTerbaruList: edukasi);
       _isLoading = false;
     });
+  }
+
+  /// Filter materi edukasi yang memiliki rentang waktu dalam 2 minggu terakhir (14 hari).
+  List<ArticleModel> _getEdukasiDuaMinggu(List<ArticleModel> articles) {
+    if (articles.isEmpty) return [];
+
+    final now = DateTime.now();
+    final twoWeeksAgo = now.subtract(const Duration(days: 14));
+
+    // Filter yang diupload/dibuat dalam 14 hari terakhir
+    final filtered = articles.where((art) {
+      if (art.createdAt == null) {
+        return true; // Jika dari dummy atau sudah difilter oleh backend
+      }
+      return !art.createdAt!.isBefore(twoWeeksAgo);
+    }).toList();
+
+    // Fallback jika belum ada dalam 14 hari terakhir agar tampilan card tidak kosong
+    if (filtered.isEmpty) {
+      return articles.take(5).toList();
+    }
+
+    return filtered;
   }
 
     // navigasi bottom bar: 0=Dashboard, 1=Riwayat, 2=Edukasi, 3=Profil
@@ -187,6 +223,16 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   }).toList(),
                 ),
               ),
+
+            const SizedBox(height: 28),
+
+            // ---- Edukasi Terbaru / Terpopuler (Rentang 2 Minggu) ----
+            EdukasiTerbaruSection(
+              articles: _getEdukasiDuaMinggu(data.edukasiTerbaruList),
+              onSelengkapnyaTap: () {
+                Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+              },
+            ),
           ],
         ),
       ),
