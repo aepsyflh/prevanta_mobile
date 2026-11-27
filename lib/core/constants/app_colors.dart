@@ -14,6 +14,25 @@ class AppColors {
   static const Color primaryTint = Color(0xFFFBE1E7);     // Background badge / pill pink
   static const Color wine = Color(0xFFC85A7A);            // Soft Wine accent
   
+  // ==========================================
+  // FRESH PINK PALETTE (Segar, Bersahabat & Relevan Posyandu)
+  // ==========================================
+  static const Color freshPinkStart = Color(0xFFC7365F); // Vibrant Rose (Awal gradasi pink segar)
+  static const Color freshPinkMid = Color(0xFFE2536F);   // Raspberry Pink Segar (Primary utama)
+  static const Color freshPinkEnd = Color(0xFFF27B93);   // Fresh Blossom Pink (Pendaran glow cerah)
+
+  // Gradient Fresh Pink Siap Pakai
+  static const LinearGradient freshPinkGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.45, 1.0],
+    colors: [
+      freshPinkStart,
+      freshPinkMid,
+      freshPinkEnd,
+    ],
+  );
+
   // Card Sapaan Hero Dashboard (Gradasi Berdimensi & Aksesoris)
   static const Color heroGradientStart = Color(0xFF6E142F); // Deep Luxury Maroon (Warna awal gradasi & soft drop shadow)
   static const Color heroGradientMid = Color(0xFF9E234F);   // Rich Brand Wine (Warna transisi tengah gradasi)
@@ -78,4 +97,12 @@ class AppColors {
       Color(0xFFF7CDD6),
     ],
   );
+
+  // ==========================================
+  // 7. GLASSMORPHISM & LOGO GLOW (Luminous Core)
+  // ==========================================
+  static const Color glassSurface = Color(0x38FFFFFF);      // Frosted white glass ~22%
+  static const Color glassBorder = Color(0x7AFFFFFF);       // Crisp glass border ~48%
+  static const Color logoLuminousCore = Color(0xEEFFFFFF);  // Bright white backlight ~93%
+  static const Color logoLuminousHalo = Color(0x33FFFFFF);  // Outer soft halo glow ~20%
 }
