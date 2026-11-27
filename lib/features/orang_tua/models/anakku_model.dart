@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+import 'article_model.dart';
 
 class AgendaPosyanduModel {
   final String prioritasLabel;
@@ -187,6 +188,7 @@ class AnakkuDashboardModel {
   final String periodeSiklus;
   final List<AgendaPosyanduModel> agendaList;
   final List<BalitaAnakkuModel> anakList;
+  final List<ArticleModel> edukasiTerbaruList;
 
   const AnakkuDashboardModel({
     required this.posyanduNama,
@@ -196,7 +198,30 @@ class AnakkuDashboardModel {
     required this.periodeSiklus,
     required this.agendaList,
     required this.anakList,
+    this.edukasiTerbaruList = const [],
   });
+
+  AnakkuDashboardModel copyWith({
+    String? posyanduNama,
+    int? notifCount,
+    String? sapaanKeluarga,
+    String? tanggalHariIni,
+    String? periodeSiklus,
+    List<AgendaPosyanduModel>? agendaList,
+    List<BalitaAnakkuModel>? anakList,
+    List<ArticleModel>? edukasiTerbaruList,
+  }) {
+    return AnakkuDashboardModel(
+      posyanduNama: posyanduNama ?? this.posyanduNama,
+      notifCount: notifCount ?? this.notifCount,
+      sapaanKeluarga: sapaanKeluarga ?? this.sapaanKeluarga,
+      tanggalHariIni: tanggalHariIni ?? this.tanggalHariIni,
+      periodeSiklus: periodeSiklus ?? this.periodeSiklus,
+      agendaList: agendaList ?? this.agendaList,
+      anakList: anakList ?? this.anakList,
+      edukasiTerbaruList: edukasiTerbaruList ?? this.edukasiTerbaruList,
+    );
+  }
 
   factory AnakkuDashboardModel.fromJson(Map<String, dynamic> json) {
     final data = json['data'] is Map<String, dynamic>
@@ -209,6 +234,11 @@ class AnakkuDashboardModel {
     final List<dynamic> rawAnak = data['anak_list'] is List
         ? data['anak_list'] as List<dynamic>
         : [];
+    final List<dynamic> rawEdukasi = data['edukasi_terbaru'] is List
+        ? data['edukasi_terbaru'] as List<dynamic>
+        : (data['edukasi_list'] is List
+            ? data['edukasi_list'] as List<dynamic>
+            : []);
 
     return AnakkuDashboardModel(
       posyanduNama:
@@ -227,6 +257,10 @@ class AnakkuDashboardModel {
       anakList: rawAnak
           .whereType<Map<String, dynamic>>()
           .map(BalitaAnakkuModel.fromJson)
+          .toList(),
+      edukasiTerbaruList: rawEdukasi
+          .whereType<Map<String, dynamic>>()
+          .map(ArticleModel.fromJson)
           .toList(),
     );
   }

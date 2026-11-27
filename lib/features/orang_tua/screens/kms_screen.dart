@@ -1,5 +1,7 @@
-﻿// File: lib/features/orang_tua/screens/kms_screen.dart
+// File: lib/features/orang_tua/screens/kms_screen.dart
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/shared/widgets/kms_growth_chart.dart';
+
 import '../../../app/routes/app_routes.dart';
 import '../models/kms_model.dart';
 import '../service/kms_service.dart';
@@ -48,11 +50,8 @@ class _KmsScreenState extends State<KmsScreen> {
     });
   }
 
-
-
-
   // [TEMPEL BLOK 4B DI SINI: Navigasi & Method build() + _buildBody()]
-    void _kembaliKeAnakku() {
+  void _kembaliKeAnakku() {
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     } else {
@@ -60,7 +59,7 @@ class _KmsScreenState extends State<KmsScreen> {
     }
   }
 
-    void _handleBottomNavTap(int index) {
+  void _handleBottomNavTap(int index) {
     if (index == 0) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuAnakku);
     } else if (index == 1) {

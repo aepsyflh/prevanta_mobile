@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/anakku_model.dart';
+import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 
 class AnakkuService {
   /// Mengambil data Dashboard Orang Tua (Anakku) dari API Laravel.
@@ -40,7 +41,7 @@ class AnakkuService {
 
   /// Data fallback jika aplikasi dijalankan tanpa server Laravel
   AnakkuDashboardModel getDummyFigmaData() {
-    return const AnakkuDashboardModel(
+    return AnakkuDashboardModel(
       posyanduNama: 'Posyandu Jambu 77 - Desa Rowo Indah',
       notifCount: 3,
       sapaanKeluarga: 'Budi Santoso!',
@@ -91,6 +92,38 @@ class AnakkuService {
           tindakLanjutLabel: 'Perlu Tindak Lanjut & Intervensi',
           catatanPenyuluhan:
               'Perlu intervensi PMT pemulihan tinggi protein hewani (telur & ikan) serta evaluasi berat badan berkala.',
+        ),
+      ],
+      edukasiTerbaruList: [
+        ArticleModel(
+          id: '101',
+          tag: 'Stimulasi & Tumbuh Kembang',
+          tagColor: Color(0xFF0D9488),
+          title:
+              'Main Bareng Ayah Bunda Rahasia Anak Cerdas dan Aktif Tanpa Ketergantungan...',
+          description:
+              'Tahukah Ayah dan Bunda bahwa bermain bersama anak adalah cara terbaik untuk membangun...',
+          konten:
+              'Tahukah Ayah dan Bunda bahwa bermain bersama anak adalah cara terbaik untuk membangun ikatan emosional dan menstimulasi kecerdasan motorik serta kognitif anak secara optimal. Melalui interaksi bermain yang aktif, anak belajar mengenali ekspresi emosi, mengasah daya imajinasi, dan mengurangi risiko ketergantungan pada gawai sejak usia dini.',
+          readTime: '3 mnt',
+          imageUrl:
+              'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
+          tanggalFormatted: '25 Nov 2026',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+        ArticleModel(
+          id: '102',
+          tag: 'Gizi & MP-ASI',
+          tagColor: const Color(0xFFD97706),
+          title: 'gizi',
+          description: 'naksnhdkmwbsknabsjjfnf',
+          konten:
+              'Pemenuhan gizi seimbang serta asupan nutrisi makro dan mikro yang adekuat sangat penting untuk mendukung tumbuh kembang balita secara optimal dan bebas dari stunting.',
+          readTime: '2 mnt',
+          imageUrl:
+              'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80',
+          tanggalFormatted: '18 Nov 2026',
+          createdAt: DateTime.now().subtract(const Duration(days: 8)),
         ),
       ],
     );

@@ -78,6 +78,55 @@ class BalitaVerifikasi {
 
   String get zScoreLabel => '${zScore.toStringAsFixed(2)} SD';
 
+  /// Inisial huruf pertama nama balita (misal: 'A' untuk 'aselole')
+  String get inisial =>
+      nama.trim().isNotEmpty ? nama.trim()[0].toUpperCase() : 'B';
+
+  /// Nilai pembantu untuk pengurutan tanggal pengukuran (terlama ke terbaru)
+  DateTime get tanggalUkurDateTime {
+    if (tanggalUkur.isEmpty || tanggalUkur == '-') {
+      return DateTime(2099);
+    }
+    // Coba parse ISO standar jika format yyyy-MM-dd
+    final direct = DateTime.tryParse(tanggalUkur);
+    if (direct != null) return direct;
+
+    // Parsing format lokal 'dd MMM yyyy' seperti '20 Okt 2026'
+    try {
+      final parts = tanggalUkur.trim().split(' ');
+      if (parts.length >= 3) {
+        final day = int.tryParse(parts[0]) ?? 1;
+        final year = int.tryParse(parts[2]) ?? 2026;
+        final monthStr = parts[1].toLowerCase();
+        const monthMap = {
+          'jan': 1,
+          'feb': 2,
+          'mar': 3,
+          'apr': 4,
+          'mei': 5,
+          'may': 5,
+          'jun': 6,
+          'jul': 7,
+          'agu': 8,
+          'aug': 8,
+          'sep': 9,
+          'okt': 10,
+          'oct': 10,
+          'nov': 11,
+          'des': 12,
+          'dec': 12,
+        };
+        final prefix = monthStr.length >= 3 ? monthStr.substring(0, 3) : monthStr;
+        final month = monthMap[prefix] ?? 1;
+        return DateTime(year, month, day);
+      }
+    } catch (_) {}
+    return DateTime(2099);
+  }
+
+  /// Key unik kartu verifikasi (pengukuranId jika ada, atau id balita)
+  String get cardKey => pengukuranId != null ? 'p_$pengukuranId' : 'b_$id';
+
   /// Memeriksa apakah balita sudah diukur oleh kader/posyandu
   bool get sudahDiukur =>
       pengukuranId != null &&
