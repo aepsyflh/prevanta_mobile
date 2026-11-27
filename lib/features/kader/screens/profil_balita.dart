@@ -4,6 +4,7 @@ import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 import 'package:prevanta_mobile/features/kader/screens/catat_pengukuran.dart';
 import 'package:prevanta_mobile/features/kader/service/profil_balita_service.dart';
+import 'package:prevanta_mobile/features/kader/widgets/kader_growth_chart_card.dart';
 
 class KaderProfilBalitaPage extends StatefulWidget {
   const KaderProfilBalitaPage({super.key});
@@ -17,6 +18,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
   Future<ProfilBalita>? _profilFuture;
   int? _balitaId;
   int _selectedHistoryTab = 0;
+  String _activeChartKey = 'tb-u';
 
   @override
   void didChangeDependencies() {
@@ -152,6 +154,14 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         ),
         const SizedBox(height: 14),
         _ProfileCard(profil: profil),
+        const SizedBox(height: 16),
+        KaderGrowthChartCard(
+          activeChartKey: _activeChartKey,
+          onChartTabChanged: (chartKey) {
+            setState(() => _activeChartKey = chartKey);
+          },
+          charts: profil.webGrowthCharts,
+        ),
         const SizedBox(height: 16),
         _buildHistoryTabs(),
         const SizedBox(height: 18),
