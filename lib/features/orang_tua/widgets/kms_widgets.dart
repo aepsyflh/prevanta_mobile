@@ -1,62 +1,98 @@
 // File: lib/features/orang_tua/widgets/kms_widgets.dart
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import '../models/kms_model.dart';
-import 'anakku_widgets.dart'; // Menggunakan AnakkuColors & LevelStyle yang sudah ada
 
-// [TEMPEL BLOK 3A DI SINI: KmsBackButton]
-class KmsBackButton extends StatelessWidget {
-  final VoidCallback onTap;
+BoxDecoration kmsCardDecoration() => BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.borderSoft),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.03),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    );
 
-  const KmsBackButton({super.key, required this.onTap});
+Color kmsStatusColor(String status) {
+  final s = status.toLowerCase();
+  if (s.contains('sangat pendek') ||
+      s.contains('sangat kurus') ||
+      s.contains('gizi buruk')) {
+    return AppColors.red;
+  }
+  if (s.contains('pendek') || s.contains('kurang') || s.contains('kurus')) {
+    return AppColors.amber;
+  }
+  if (s.contains('normal') || s.contains('baik')) {
+    return AppColors.green;
+  }
+  return AppColors.primaryDark;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 1. TOP BAR (Tombol Kembali & Label Posyandu)
+// ─────────────────────────────────────────────────────────────
+class KmsTopBar extends StatelessWidget {
+  final VoidCallback onKembali;
+  final String posyanduNama;
+
+  const KmsTopBar({
+    super.key,
+    required this.onKembali,
+    required this.posyanduNama,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AnakkuColors.divider),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.chevron_left_rounded,
-              size: 18,
-              color: AnakkuColors.textDark,
-            ),
-            SizedBox(width: 4),
-            Text(
-              'Kembali ke Daftar Anakku',
+    return Container(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      color: Colors.white,
+      child: Row(
+        children: [
+          TextButton.icon(
+            onPressed: onKembali,
+            icon: const Icon(Icons.chevron_left, size: 22),
+            label: const Text(
+              'Kembali',
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AnakkuColors.textDark,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryDark,
+              padding: EdgeInsets.zero,
+            ),
+          ),
+          const Spacer(),
+          const Icon(Icons.place_outlined, size: 14, color: AppColors.green),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              posyanduNama,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.captionMedium.copyWith(
+                color: AppColors.greenDark,
+                fontSize: 11.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-
-
-
-// [TEMPEL BLOK 3B DI SINI: KmsProfileCard]
+// ─────────────────────────────────────────────────────────────
+// 2. KARTU PROFIL BALITA (Desain Seragam dengan Kader/Bidan)
+// ─────────────────────────────────────────────────────────────
 class KmsProfileCard extends StatelessWidget {
   final KmsPageModel data;
 
@@ -65,265 +101,279 @@ class KmsProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pengukuran = data.pengukuranTerakhir;
-    final String tone = pengukuran?.tone ?? 'ok';
-    final LevelStyle style = LevelStyle.dari(tone);
-    final String tindakLanjutText = pengukuran?.tindakLanjut ??
-        'Lakukan pengukuran pertama di Posyandu untuk memulai pemantauan.';
+    final status = pengukuran?.statusPertumbuhan ?? 'Normal';
+    final initial = getInitialsFromName(data.nama);
+    final isLakiLaki = data.isLakiLaki;
 
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AnakkuColors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(16),
+      decoration: kmsCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Garis gradasi atas sesuai Figma
-          Container(
-            height: 4,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xFFB83253),
-                  Color(0xFFE15B64),
-                  Color(0xFFF59E0B),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Baris Avatar + Nama & Tanggal Lahir
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Builder(
-                      builder: (context) {
-                        final initial = getInitialsFromName(data.nama);
-                        final isLakiLaki = data.isLakiLaki;
-
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF9B2A4A),
-                                shape: BoxShape.circle,
-                                image: data.fotoProfil != null && data.fotoProfil!.isNotEmpty
-                                    ? DecorationImage(
-                                        image: data.fotoProfil!.startsWith('assets/')
-                                            ? AssetImage(data.fotoProfil!) as ImageProvider
-                                            : NetworkImage(data.fotoProfil!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
-                              child: (data.fotoProfil == null || data.fotoProfil!.isEmpty)
-                                  ? Center(
-                                      child: Text(
-                                        initial,
-                                        style: TextStyle(
-                                          fontSize: initial.length > 1 ? 18 : 22,
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: initial.length > 1 ? 0.5 : 0,
-                                        ),
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                            Positioned(
-                              right: -1,
-                              bottom: -1,
-                              child: Container(
-                                width: 19,
-                                height: 19,
-                                decoration: BoxDecoration(
-                                  color: isLakiLaki
-                                      ? const Color(0xFF2563EB)
-                                      : const Color(0xFFEC4899),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    isLakiLaki ? 'L' : 'P',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.0,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+          // Baris Avatar, Nama, ID Balita & Status Badge
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Avatar lingkaran khas Prevanta dengan inisial otomatis & badge gender
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF9B2A4A),
+                      shape: BoxShape.circle,
+                      image: data.fotoProfil != null &&
+                              data.fotoProfil!.isNotEmpty
+                          ? DecorationImage(
+                              image: data.fotoProfil!.startsWith('assets/')
+                                  ? AssetImage(data.fotoProfil!) as ImageProvider
+                                  : NetworkImage(data.fotoProfil!),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              data.nama,
-                              style: const TextStyle(
-                                fontSize: 17,
+                    child: (data.fotoProfil == null || data.fotoProfil!.isEmpty)
+                        ? Center(
+                            child: Text(
+                              initial,
+                              style: TextStyle(
+                                fontSize: initial.length > 1 ? 17 : 20,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w800,
-                                color: AnakkuColors.textDark,
+                                letterSpacing: initial.length > 1 ? 0.5 : 0,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${data.tanggalLahirLabel} (${data.usiaSekarangLabel})',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AnakkuColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Grid 2x2: Baris 1 (NIK BALITA & ID BALITA)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoBox(
-                        label: 'NIK BALITA',
-                        value: data.nik,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildInfoBox(
-                        label: 'ID BALITA',
-                        value: data.kodeBalita,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Grid 2x2: Baris 2 (ORANG TUA / WALI & DOMISILI)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildInfoBox(
-                        label: 'ORANG TUA / WALI',
-                        value: data.namaOrangTua,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildInfoBox(
-                        label: 'DOMISILI',
-                        value: data.domisili,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Kotak Status Tindak Lanjut (Merah/Kuning/Hijau sesuai status)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: style.soft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: style.border),
+                          )
+                        : null,
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: style.chipBg,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.priority_high_rounded,
-                          size: 13,
-                          color: style.chipText,
-                        ),
+                  Positioned(
+                    right: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: isLakiLaki
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFFEC4899),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
+                      child: Center(
                         child: Text(
-                          'Status Tindak Lanjut: $tindakLanjutText',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.4,
+                          isLakiLaki ? 'L' : 'P',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
                             fontWeight: FontWeight.w800,
-                            color: style.chipText,
+                            height: 1.0,
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.nama,
+                      style: AppTextStyles.bodySemiBold.copyWith(
+                        fontSize: 14.5,
+                        color: AppColors.textDark,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'ID Balita: ${data.kodeBalita}',
+                      style: AppTextStyles.captionRegular.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    KmsStatusBadge(status: status),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Divider(height: 1, color: AppColors.borderSoft),
+          ),
+
+          // Grid 2 Kolom Data Identitas Balita
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _KmsProfileField(label: 'NIK', value: data.nik),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _KmsProfileField(
+                  label: 'Tgl Lahir & Usia',
+                  value:
+                      '${data.tanggalLahirLabel} (${data.usiaSekarangLabel})',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _KmsProfileField(
+                  label: 'Nama Orang Tua',
+                  value: data.namaOrangTua,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _KmsProfileField(
+                  label: 'Domisili',
+                  value: data.domisili,
+                ),
+              ),
+            ],
+          ),
+
+          // Alert Tindak Lanjut jika ada rekomendasi khusus / stunting
+          if (pengukuran != null &&
+              (pengukuran.tone != 'ok' ||
+                  pengukuran.tindakLanjut.isNotEmpty)) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: pengukuran.tone == 'danger'
+                    ? AppColors.redTint
+                    : AppColors.amberTint,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: pengukuran.tone == 'danger'
+                      ? AppColors.redBorder
+                      : const Color(0xFFFDE68A),
+                ),
+              ),
+              child: Text(
+                'Status Tindak Lanjut: ${pengukuran.tindakLanjut}',
+                style: AppTextStyles.captionSemiBold.copyWith(
+                  color: pengukuran.tone == 'danger'
+                      ? AppColors.red
+                      : AppColors.amber,
+                  height: 1.4,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _buildInfoBox({required String label, required String value}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9F8F8),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+class _KmsProfileField extends StatelessWidget {
+  final String label;
+  final String value;
+  const _KmsProfileField({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: AnakkuColors.textHint,
-              letterSpacing: 0.3,
+            style: AppTextStyles.captionRegular.copyWith(
+              fontSize: 10,
+              color: AppColors.textMuted,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             value,
-            maxLines: 1,
+            style: AppTextStyles.captionMedium.copyWith(
+              fontSize: 11,
+              color: AppColors.textDark,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AnakkuColors.textDark,
+          ),
+        ],
+      );
+}
+
+// ─────────────────────────────────────────────────────────────
+// 3. BADGE STATUS & VERIFIKASI
+// ─────────────────────────────────────────────────────────────
+class KmsStatusBadge extends StatelessWidget {
+  final String status;
+  const KmsStatusBadge({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = kmsStatusColor(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: .25)),
+      ),
+      child: Text(
+        status,
+        style: AppTextStyles.captionSemiBold.copyWith(
+          fontSize: 9.5,
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class KmsVerificationBadge extends StatelessWidget {
+  final bool verified;
+  const KmsVerificationBadge({super.key, required this.verified});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = verified ? AppColors.greenDark : AppColors.amber;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: verified ? AppColors.greenTint : AppColors.amberTint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            verified ? Icons.verified_rounded : Icons.schedule_rounded,
+            size: 12,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            verified ? 'Verif Bidan' : 'Menunggu',
+            style: AppTextStyles.captionSemiBold.copyWith(
+              fontSize: 9,
+              color: color,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -332,486 +382,370 @@ class KmsProfileCard extends StatelessWidget {
   }
 }
 
-
-
-
-// [TEMPEL BLOK 3C DI SINI: KmsTabbedMeasurementCard & _MetricGridTile]
-class KmsTabbedMeasurementCard extends StatelessWidget {
-  final KmsMeasurementModel? pengukuran;
-  final List<KmsImmunizationRecordModel> imunisasiList;
-  final int selectedTabIndex;
+// ─────────────────────────────────────────────────────────────
+// 4. PILL SWITCHER TABS RIWAYAT
+// ─────────────────────────────────────────────────────────────
+class KmsHistoryTabs extends StatelessWidget {
+  final int selectedIndex;
   final ValueChanged<int> onTabChanged;
 
-  const KmsTabbedMeasurementCard({
+  const KmsHistoryTabs({
     super.key,
-    required this.pengukuran,
-    required this.imunisasiList,
-    required this.selectedTabIndex,
+    required this.selectedIndex,
     required this.onTabChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AnakkuColors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: const Color(0xFFE8EDF2),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          // Pill Tab Switcher (Pengukuran Terakhir | Imunisasi & vitamin)
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFDF8F5),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: const Color(0xFFF3E8E2)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildTabButton(
-                    index: 0,
-                    icon: Icons.assignment_outlined,
-                    label: 'Pengukuran Terakhir',
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _buildTabButton(
-                    index: 1,
-                    icon: Icons.medical_services_outlined,
-                    label: 'Imunisasi & vitamin',
-                  ),
-                ),
-              ],
+          Expanded(
+            child: _HistoryTabButton(
+              title: 'Pengukuran Antropometri',
+              icon: Icons.bar_chart_rounded,
+              selected: selectedIndex == 0,
+              onTap: () => onTabChanged(0),
             ),
           ),
-          const SizedBox(height: 12),
-
-          // Isi Konten sesuai Tab yang aktif
-          if (selectedTabIndex == 0)
-            _buildPengukuranPanel()
-          else
-            _buildImunisasiPanel(),
+          Expanded(
+            child: _HistoryTabButton(
+              title: 'Imunisasi & Vit',
+              icon: Icons.vaccines_outlined,
+              selected: selectedIndex == 1,
+              onTap: () => onTabChanged(1),
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildTabButton({
-    required int index,
-    required IconData icon,
-    required String label,
-  }) {
-    final bool isActive = selectedTabIndex == index;
+class _HistoryTabButton extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _HistoryTabButton({
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => onTabChanged(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF9E334B) : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
-              size: 14,
-              color: isActive ? Colors.white : AnakkuColors.textDark,
+              size: 15,
+              color: selected ? AppColors.primaryDark : AppColors.textMuted,
             ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: isActive ? Colors.white : AnakkuColors.textDark,
-                ),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: AppTextStyles.captionSemiBold.copyWith(
+                fontSize: 10.5,
+                color: selected ? AppColors.primaryDark : AppColors.textMuted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPengukuranPanel() {
-    final m = pengukuran;
-    if (m == null) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: Text(
-            'Belum ada data pengukuran yang terverifikasi.',
-            style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${m.tanggal} • ${m.usiaLabel}',
-          style: const TextStyle(
-            fontSize: 11.5,
-            color: AnakkuColors.textMuted,
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Pita Hijau Verifikasi Bidan
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AnakkuColors.greenSoft,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AnakkuColors.greenBorder),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.check_circle_rounded,
-                size: 16,
-                color: AnakkuColors.green,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  m.verifikasiLabel,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: AnakkuColors.greenDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Grid 2x2: Baris 1 (Tinggi TB & Berat BB)
-        Row(
-          children: [
-            Expanded(
-              child: _MetricGridTile(
-                title: 'Tinggi (TB)',
-                value: m.tinggiBadan.toStringAsFixed(1),
-                unit: 'cm',
-                badgeText: m.tbBadgeLabel,
-                tone: m.tone,
-                icon: Icons.swap_vert_rounded,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _MetricGridTile(
-                title: 'Berat (BB)',
-                value: m.beratBadan.toStringAsFixed(2),
-                unit: 'kg',
-                badgeText: m.bbBadge,
-                tone: 'ok',
-                icon: Icons.monitor_weight_outlined,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // Grid 2x2: Baris 2 (LILA & Lingkar Kepala)
-        Row(
-          children: [
-            Expanded(
-              child: _MetricGridTile(
-                title: 'LILA',
-                value: m.lila.toStringAsFixed(1),
-                unit: 'cm',
-                badgeText: m.lilaBadge,
-                tone: m.lilaTone,
-                icon: Icons.open_in_full_rounded,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _MetricGridTile(
-                title: 'Lingkar Kepala',
-                value: m.lingkarKepala.toStringAsFixed(1),
-                unit: 'cm',
-                badgeText: m.lkBadge,
-                tone: 'ok',
-                icon: Icons.sentiment_satisfied_alt_rounded,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildImunisasiPanel() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Catatan berkala imunisasi dan pemberian vitamin Balita',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: AnakkuColors.textMuted,
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (imunisasiList.isEmpty)
-          // Tampilan Empty State persis Gambar Figma 2
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 44),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AnakkuColors.divider),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.verified_user_outlined,
-                  size: 22,
-                  color: Color(0xFF0D9488),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0D9488),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Belum ada riwayat imunisasi dan vitamin',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Catatan pemberian imunisasi dan vitamin anak akan tampil disini',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: AnakkuColors.textHint,
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: imunisasiList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (_, i) {
-              final item = imunisasiList[i];
-              final bool isImun = item.tipe.toLowerCase() == 'imunisasi';
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AnakkuColors.divider),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: isImun
-                            ? AnakkuColors.primarySoft
-                            : AnakkuColors.greenSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        isImun
-                            ? Icons.vaccines_outlined
-                            : Icons.medication_outlined,
-                        color: isImun
-                            ? AnakkuColors.primary
-                            : AnakkuColors.green,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.nama,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              color: AnakkuColors.textDark,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${item.tanggal} • ${item.usiaLabel} • ${item.petugas}',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              color: AnakkuColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AnakkuColors.greenSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        item.status,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AnakkuColors.greenDark,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-      ],
     );
   }
 }
 
-class _MetricGridTile extends StatelessWidget {
-  final String title;
-  final String value;
-  final String unit;
-  final String badgeText;
-  final String tone; // 'danger' | 'warning' | 'ok'
-  final IconData icon;
-
-  const _MetricGridTile({
-    required this.title,
-    required this.value,
-    required this.unit,
-    required this.badgeText,
-    required this.tone,
-    required this.icon,
-  });
+// ─────────────────────────────────────────────────────────────
+// 5. KARTU RIWAYAT PENGUKURAN (Desain Seragam dengan Kader/Bidan)
+// ─────────────────────────────────────────────────────────────
+class KmsMeasurementCard extends StatelessWidget {
+  final KmsMeasurementModel item;
+  const KmsMeasurementCard({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
-    final bool isDanger = tone == 'danger';
-    final bool isWarning = tone == 'warning';
-
-    final Color bgColor = isDanger
-        ? const Color(0xFFFFF8F9)
-        : (isWarning ? const Color(0xFFFFFDF5) : const Color(0xFFF6FEF9));
-    final Color borderColor = isDanger
-        ? const Color(0xFFFAC5D0)
-        : (isWarning ? const Color(0xFFFDE68A) : const Color(0xFFBBF7D0));
-    final Color badgeBg = isDanger
-        ? const Color(0xFFE11D48)
-        : (isWarning ? const Color(0xFFF59E0B) : const Color(0xFF0D9488));
+    final statusColor = kmsStatusColor(item.statusPertumbuhan);
+    final String zScoreStr = item.zScore != null
+        ? '${item.zScore! > 0 ? '+' : ''}${item.zScore!.toStringAsFixed(2)} SD'
+        : item.statusPertumbuhan;
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1.2),
-      ),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: kmsCardDecoration(),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AnakkuColors.textMuted,
+              const Icon(
+                Icons.calendar_month_outlined,
+                color: AppColors.primaryDark,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pemeriksaan ${item.usiaLabel}',
+                      style: AppTextStyles.bodySemiBold.copyWith(
+                        fontSize: 12.5,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    Text(
+                      '${item.tanggal} • Posyandu',
+                      style: AppTextStyles.captionRegular.copyWith(
+                        fontSize: 10,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Icon(icon, size: 15, color: badgeBg),
+              KmsVerificationBadge(verified: item.isVerified),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: AppColors.borderSoft),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _KmsMetricTile(
+                  label: 'Tinggi (TB)',
+                  value: item.tinggiBadan.toStringAsFixed(1),
+                  unit: 'cm',
+                  note: zScoreStr,
+                  color: statusColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _KmsMetricTile(
+                  label: 'Berat (BB)',
+                  value: item.beratBadan.toStringAsFixed(2),
+                  unit: 'kg',
+                  note: item.bbBadge,
+                  color: AppColors.primaryDark,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
+          Row(
+            children: [
+              Expanded(
+                child: _KmsMetricTile(
+                  label: 'LiLA',
+                  value: item.lila.toStringAsFixed(1),
+                  unit: 'cm',
+                  note: item.lilaBadge,
+                  color: item.lilaTone == 'danger'
+                      ? AppColors.red
+                      : (item.lilaTone == 'warning'
+                          ? AppColors.amber
+                          : AppColors.green),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _KmsMetricTile(
+                  label: 'Lingkar Kepala',
+                  value: item.lingkarKepala.toStringAsFixed(1),
+                  unit: 'cm',
+                  note: item.lkBadge,
+                  color: AppColors.greenDark,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KmsMetricTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final String unit;
+  final String note;
+  final Color color;
+
+  const _KmsMetricTile({
+    required this.label,
+    required this.value,
+    required this.unit,
+    required this.note,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minHeight: 78),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color == AppColors.red
+              ? const Color(0xFFFFF5F6)
+              : const Color(0xFFF7F9FB),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: color == AppColors.red
+                ? AppColors.redBorder
+                : AppColors.borderSoft,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.captionSemiBold.copyWith(
+                fontSize: 9.5,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: value,
+                    style: AppTextStyles.bodySemiBold.copyWith(
+                      fontSize: 16,
+                      color: AppColors.textDark,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' $unit',
+                    style: AppTextStyles.captionRegular.copyWith(
+                      fontSize: 9.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              note,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.captionSemiBold.copyWith(
+                fontSize: 9,
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+// ─────────────────────────────────────────────────────────────
+// 6. KARTU RIWAYAT IMUNISASI & VITAMIN (Desain Seragam dengan Kader/Bidan)
+// ─────────────────────────────────────────────────────────────
+class KmsServiceHistoryCard extends StatelessWidget {
+  final KmsImmunizationRecordModel item;
+  const KmsServiceHistoryCard({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final isImunisasi = item.tipe.toLowerCase() == 'imunisasi';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: kmsCardDecoration(),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isImunisasi
+                  ? AppColors.primaryLight
+                  : AppColors.greenTint,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              isImunisasi
+                  ? Icons.vaccines_outlined
+                  : Icons.medication_outlined,
+              size: 20,
+              color: isImunisasi
+                  ? AppColors.primaryDark
+                  : AppColors.greenDark,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                    color: AnakkuColors.textDark,
+                Text(
+                  item.nama,
+                  style: AppTextStyles.bodySemiBold.copyWith(
+                    fontSize: 12.5,
+                    color: AppColors.textDark,
                   ),
                 ),
-                TextSpan(
-                  text: ' $unit',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AnakkuColors.textMuted,
+                const SizedBox(height: 2),
+                Text(
+                  '${item.tanggal} • ${item.usiaLabel} • ${item.petugas}',
+                  style: AppTextStyles.captionRegular.copyWith(
+                    fontSize: 10,
+                    color: AppColors.textMuted,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(6),
+              color: AppColors.greenTint,
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              badgeText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              item.status,
+              style: AppTextStyles.captionSemiBold.copyWith(
                 fontSize: 9.5,
-                fontWeight: FontWeight.w800,
+                color: AppColors.greenDark,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -821,10 +755,9 @@ class _MetricGridTile extends StatelessWidget {
   }
 }
 
-
-
-
-// [TEMPEL BLOK 3E DI SINI: KmsCounselingCard]
+// ─────────────────────────────────────────────────────────────
+// 7. KARTU CATATAN PENYULUHAN & PENDAMPINGAN
+// ─────────────────────────────────────────────────────────────
 class KmsCounselingCard extends StatelessWidget {
   final KmsMeasurementModel? pengukuran;
 
@@ -841,56 +774,43 @@ class KmsCounselingCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AnakkuColors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: kmsCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Kartu Penyuluhan
           Row(
             children: [
               Container(
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: AnakkuColors.primarySoft,
+                  color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 17,
-                  color: AnakkuColors.primary,
+                  color: AppColors.primaryDark,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Catatan Penyuluhan & Pendampingan',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: AnakkuColors.textDark,
+                      style: AppTextStyles.bodySemiBold.copyWith(
+                        fontSize: 13,
+                        color: AppColors.textDark,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'Log konseling gizi dan kepatuhan PMT berkala',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: AnakkuColors.textMuted,
+                      style: AppTextStyles.captionRegular.copyWith(
+                        fontSize: 10,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ],
@@ -898,16 +818,14 @@ class KmsCounselingCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // Kotak Isi Catatan & Meta Konselor/Pendamping
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAF9F9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AnakkuColors.divider),
+              color: const Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderSoft),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -916,16 +834,15 @@ class KmsCounselingCard extends StatelessWidget {
                   catatan,
                   style: const TextStyle(
                     fontSize: 11.5,
-                    height: 1.55,
-                    color: AnakkuColors.textDark,
+                    height: 1.5,
+                    color: AppColors.textDark,
                   ),
                 ),
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: AnakkuColors.divider),
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(height: 1, color: AppColors.borderSoft),
                 ),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: Column(
@@ -934,8 +851,8 @@ class KmsCounselingCard extends StatelessWidget {
                           Text.rich(
                             TextSpan(
                               style: const TextStyle(
-                                fontSize: 10.5,
-                                color: AnakkuColors.textMuted,
+                                fontSize: 10,
+                                color: AppColors.textMuted,
                               ),
                               children: [
                                 const TextSpan(text: 'Konselor: '),
@@ -943,18 +860,18 @@ class KmsCounselingCard extends StatelessWidget {
                                   text: konselor,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AnakkuColors.textDark,
+                                    color: AppColors.textDark,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text.rich(
                             TextSpan(
                               style: const TextStyle(
-                                fontSize: 10.5,
-                                color: AnakkuColors.textMuted,
+                                fontSize: 10,
+                                color: AppColors.textMuted,
                               ),
                               children: [
                                 const TextSpan(text: 'Pendamping: '),
@@ -962,7 +879,7 @@ class KmsCounselingCard extends StatelessWidget {
                                   text: pendamping,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AnakkuColors.textDark,
+                                    color: AppColors.textDark,
                                   ),
                                 ),
                               ],
@@ -971,23 +888,22 @@ class KmsCounselingCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
                     const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.check_circle_rounded,
+                          Icons.verified_rounded,
                           size: 14,
-                          color: Color(0xFF0D9488),
+                          color: AppColors.greenDark,
                         ),
                         SizedBox(width: 4),
                         Text(
                           'Kohort\nPosyandu',
                           style: TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 9,
                             height: 1.15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0D9488),
+                            color: AppColors.greenDark,
                           ),
                         ),
                       ],
