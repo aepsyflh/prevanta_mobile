@@ -245,11 +245,16 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen>
     );
   }
 
+  String _formatWaitLabel() {
+    if (_isCooldownLock && _remainingWaitSeconds <= 60) {
+      return '$_remainingWaitSeconds detik';
+    }
+    return OrangTuaValidators.formatWaitDuration(_remainingWaitSeconds);
+  }
+
   String? _resolveBannerText() {
     if (_remainingWaitSeconds > 0) {
-      final waitText = OrangTuaValidators.formatWaitDuration(
-        _remainingWaitSeconds,
-      );
+      final waitText = _formatWaitLabel();
       if (_isCooldownLock) {
         return 'Mohon tunggu $waitText sebelum meminta kode OTP baru.';
       }
@@ -262,7 +267,7 @@ class _ForgotPasswordEmailScreenState extends State<ForgotPasswordEmailScreen>
   Widget build(BuildContext context) {
     final bool isWaiting = _remainingWaitSeconds > 0;
     final String buttonLabel = isWaiting
-        ? 'Coba lagi dalam ${OrangTuaValidators.formatWaitDuration(_remainingWaitSeconds)}'
+        ? 'Coba lagi dalam ${_formatWaitLabel()}'
         : 'Kirim Kode OTP';
 
     return ForgotPasswordScaffoldLayout(

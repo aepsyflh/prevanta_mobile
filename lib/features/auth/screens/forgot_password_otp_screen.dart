@@ -288,7 +288,9 @@ class _ForgotPasswordOtpScreenState extends State<ForgotPasswordOtpScreen>
         !_isResending;
     final bool isResendLocked = _remainingResendSeconds > 0;
     final String waitLabel = isResendLocked
-        ? OrangTuaValidators.formatWaitDuration(_remainingResendSeconds)
+        ? ((!_isHourlyRateLimitLock && _remainingResendSeconds <= 60)
+              ? '$_remainingResendSeconds detik'
+              : OrangTuaValidators.formatWaitDuration(_remainingResendSeconds))
         : '';
 
     return ForgotPasswordScaffoldLayout(
