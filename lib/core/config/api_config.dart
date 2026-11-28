@@ -20,6 +20,12 @@ class ApiConfig {
   static String get register => '$baseUrl/register';
   static String get logout => '$baseUrl/logout';
   static String get me => '$baseUrl/me';
+  static String get forgotPasswordRequestOtp =>
+      '$baseUrl/forgot-password/request-otp';
+  static String get forgotPasswordVerifyOtp =>
+      '$baseUrl/forgot-password/verify-otp';
+  static String get forgotPasswordResetPassword =>
+      '$baseUrl/forgot-password/reset-password';
 
   // --- Endpoints Kader (/api/kader/...) ---
   static String get kaderDashboard => '$baseUrl/kader/dashboard';
