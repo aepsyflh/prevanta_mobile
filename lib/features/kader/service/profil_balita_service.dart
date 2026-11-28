@@ -7,12 +7,35 @@ import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 
 class ProfilBalitaService {
   Future<ProfilBalita> getProfil(int balitaId) async {
-    final response = await http
+    final isBidan = AuthService.currentUser?.role.toLowerCase() == 'bidan';
+    final primaryUrl = isBidan
+        ? ApiConfig.bidanBalitaKms(balitaId)
+        : ApiConfig.kaderBalitaKms(balitaId);
+
+    var response = await http
         .get(
-          Uri.parse(ApiConfig.kaderBalitaKms(balitaId)),
+          Uri.parse(primaryUrl),
           headers: ApiConfig.headers(token: AuthService.currentToken),
         )
         .timeout(const Duration(seconds: 10));
+
+    // Fallback ke endpoint kader jika route /bidan/balita/{id}/kms belum tersedia (404)
+    if (isBidan && response.statusCode == 404) {
+      response = await http
+          .get(
+            Uri.parse(ApiConfig.kaderBalitaKms(balitaId)),
+            headers: ApiConfig.headers(token: AuthService.currentToken),
+          )
+          .timeout(const Duration(seconds: 10));
+    } else if (!isBidan && response.statusCode == 403) {
+      // Fallback ke endpoint bidan jika currentUser null/berbeda tetapi token milik bidan
+      response = await http
+          .get(
+            Uri.parse(ApiConfig.bidanBalitaKms(balitaId)),
+            headers: ApiConfig.headers(token: AuthService.currentToken),
+          )
+          .timeout(const Duration(seconds: 10));
+    }
 
     final body = jsonDecode(response.body);
     if (response.statusCode != 200 ||

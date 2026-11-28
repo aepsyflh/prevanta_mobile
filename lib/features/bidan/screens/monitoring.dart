@@ -247,7 +247,8 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                             onLihatKms: () => Navigator.pushNamed(
                               context,
                               AppRoutes.kaderProfilBalita,
-                              arguments: int.tryParse(item.id),
+                              arguments: int.tryParse(item.id) ??
+                                  int.tryParse(item.id.replaceAll(RegExp(r'[^0-9]'), '')),
                             ),
                             onEdit: () {
                               // Navigasi Edit

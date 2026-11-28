@@ -47,6 +47,7 @@ class ApiConfig {
   static String get bidanDashboard => '$baseUrl/bidan/dashboard';
   static String get bidanMonitoringBalita => '$baseUrl/bidan/monitoring-balita';
   static String get bidanBalita => '$baseUrl/bidan/balita';
+  static String bidanBalitaKms(int balitaId) => '$bidanBalita/$balitaId/kms';
 
   // --- Endpoints Orang Tua (/api/ortu/...) ---
   static String get ortuEdukasi => '$baseUrl/orangtua/edukasi';

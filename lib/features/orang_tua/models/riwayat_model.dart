@@ -7,6 +7,7 @@ class AnakRingkasModel {
   final String usiaLabel; // '18 Bulan'
   final String jenisKelaminLabel; // 'Laki-laki'
   final String infoPosyandu; // 'Posyandu Mawar Melati • Data tersinkronisasi KMS'
+  final String? fotoProfil;
 
   const AnakRingkasModel({
     required this.id,
@@ -15,7 +16,12 @@ class AnakRingkasModel {
     required this.usiaLabel,
     required this.jenisKelaminLabel,
     required this.infoPosyandu,
+    this.fotoProfil,
   });
+
+  bool get isLakiLaki =>
+      jenisKelaminLabel.toLowerCase().contains('laki') ||
+      jenisKelaminLabel.toUpperCase() == 'L';
 
   factory AnakRingkasModel.fromJson(Map<String, dynamic> json) {
     return AnakRingkasModel(
@@ -25,6 +31,7 @@ class AnakRingkasModel {
       usiaLabel: (json['usia_label'] ?? '- Bulan').toString(),
       jenisKelaminLabel: (json['jenis_kelamin_label'] ?? 'Laki-laki').toString(),
       infoPosyandu: (json['info_posyandu'] ?? 'Posyandu Terpadu • Data tersinkronisasi KMS').toString(),
+      fotoProfil: (json['foto_profil_url'] ?? json['foto_profil'])?.toString(),
     );
   }
 }

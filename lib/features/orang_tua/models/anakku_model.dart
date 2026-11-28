@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'article_model.dart';
 
@@ -59,6 +60,7 @@ class BalitaAnakkuModel {
   final String? zScoreTerakhirNote;// Contoh: 'Z-Score terakhir: -2.35 SD'
   final String? tindakLanjutLabel; // Contoh: 'Perlu Tindak Lanjut & Intervensi'
   final String? catatanPenyuluhan; // Catatan dari Bidan
+  final String? fotoProfil;
 
   const BalitaAnakkuModel({
     required this.id,
@@ -79,6 +81,7 @@ class BalitaAnakkuModel {
     this.zScoreTerakhirNote,
     this.tindakLanjutLabel,
     this.catatanPenyuluhan,
+    this.fotoProfil,
   });
 
   factory BalitaAnakkuModel.fromJson(Map<String, dynamic> json) {
@@ -138,6 +141,7 @@ class BalitaAnakkuModel {
           : null,
       tindakLanjutLabel: json['tindak_lanjut_label']?.toString(),
       catatanPenyuluhan: json['catatan_penyuluhan']?.toString(),
+      fotoProfil: json['foto_profil_url']?.toString() ?? json['foto_profil']?.toString(),
     );
   }
 
@@ -152,9 +156,7 @@ class BalitaAnakkuModel {
       statusKey = 'info';
     }
 
-    final String rawNama = nama;
-    final String initial =
-        rawNama.isNotEmpty ? rawNama.trim()[0].toUpperCase() : 'A';
+    final String initial = getInitialsFromName(nama);
     final Color avatarColor = jenisKelamin.toUpperCase() == 'L'
         ? const Color(0xFF2563EB)
         : const Color(0xFFEC4899);
@@ -175,7 +177,10 @@ class BalitaAnakkuModel {
       referralLabel: tindakLanjutLabel,
       initial: initial,
       avatarColor: avatarColor,
+      avatarBgColor: const Color(0xFF9B2A4A),
+      avatarTextColor: Colors.white,
       jenisKelamin: jenisKelamin,
+      photoUrl: fotoProfil,
     );
   }
 }

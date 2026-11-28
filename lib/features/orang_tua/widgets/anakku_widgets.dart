@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
@@ -126,7 +127,7 @@ void showPrevantaLogoutDialog(BuildContext context) {
       : 'Orang Tua';
   final roleLabel = rawRole.replaceAll('_', ' ').toUpperCase();
   final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
-  final initial = userName[0].toUpperCase();
+  final initial = getInitialsFromName(userName, fallback: 'U');
 
   showDialog<void>(
     context: context,
@@ -409,9 +410,7 @@ class PrevantaAppBar extends StatelessWidget {
           ValueListenableBuilder<UserModel?>(
             valueListenable: AuthService.currentUserNotifier,
             builder: (context, currentUser, child) {
-              final inisial = (currentUser?.nama.trim().isNotEmpty == true)
-                  ? currentUser!.nama.trim()[0].toUpperCase()
-                  : 'U';
+              final inisial = getInitialsFromName(currentUser?.nama, fallback: 'U');
               final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
 
               return InkWell(
@@ -565,13 +564,13 @@ class WelcomeBanner extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.auto_awesome,
+                          Icons.groups_rounded,
                           size: 12,
-                          color: AppColors.heroGold,
+                          color: Colors.white,
                         ),
                         SizedBox(width: 5),
                         Text(
-                          'PORTAL POSYANDU TERPADU',
+                          'Portal Mandiri Keluarga Sehat',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -598,7 +597,7 @@ class WelcomeBanner extends StatelessWidget {
 
                   // Subtitle
                   const Text(
-                    'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
+                    'Pantau tumbuh kembang, KMS WHO, dan jadwal posyandu buah hati dari genggaman Anda.',
                     style: TextStyle(
                       color: Color(0xF2FFFFFF),
                       fontSize: 12.5,
