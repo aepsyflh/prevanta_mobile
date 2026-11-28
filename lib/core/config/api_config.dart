@@ -43,6 +43,7 @@ class ApiConfig {
   static const String bidanMonitoringBalita =
       '$baseUrl/bidan/monitoring-balita';
   static const String bidanBalita = '$baseUrl/bidan/balita';
+  static String bidanBalitaKms(int balitaId) => '$bidanBalita/$balitaId/kms';
 
   // --- Endpoints Orang Tua (/api/ortu/...) ---
   static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
