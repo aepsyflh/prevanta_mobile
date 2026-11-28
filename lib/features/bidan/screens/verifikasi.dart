@@ -136,106 +136,40 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Hero Banner (Pink berry sesuai gambar) ──
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            AppColors.primaryDark,
-                            AppColors.primaryDarkDeep
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    // ── Title Section (ukuran & style persis sama dengan Monitoring Bidan) ──
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'BIDAN PUSKESMAS',
+                          style: AppTextStyles.captionSemiBold.copyWith(
+                            fontSize: 11,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF9E385D),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryDark.withValues(alpha: 0.25),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Verifikasi Balita',
+                          style: AppTextStyles.h1.copyWith(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: AppColors.judulhalaman,
+                            height: 1.2,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(Icons.monitor_heart_outlined,
-                                    color: Colors.white, size: 24),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Verifikasi Balita',
-                                      style: AppTextStyles.h2.copyWith(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      'Tinjau rekaman penimbangan & validasi status gizi antropometri balita.',
-                                      style: AppTextStyles.bodyRegular.copyWith(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.85),
-                                          fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tinjau rekaman penimbangan & validasi status gizi balita',
+                          style: AppTextStyles.bodyRegular.copyWith(
+                            fontSize: 13,
+                            color: const Color(0xFF6B5864),
+                            height: 1.35,
                           ),
-                          const SizedBox(height: 12),
-                          Container(
-                            height: 1,
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFACC15),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${filtered.length} Data Balita butuh persetujuan',
-                                    style: AppTextStyles.captionSemiBold.copyWith(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                _formatTanggalIndonesia(DateTime.now()),
-                                style: AppTextStyles.bodyRegular.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 

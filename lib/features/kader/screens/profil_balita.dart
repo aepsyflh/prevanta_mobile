@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 import 'package:prevanta_mobile/features/kader/screens/catat_pengukuran.dart';
 import 'package:prevanta_mobile/features/kader/service/profil_balita_service.dart';
@@ -117,9 +118,10 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           style: AppTextStyles.captionMedium,
         ),
         const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
+        if (AuthService.currentUser?.role.toLowerCase() != 'bidan') ...[
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
             onPressed: () async {
               final saved = await Navigator.push<bool>(
                 context,
@@ -153,6 +155,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           ),
         ),
         const SizedBox(height: 14),
+        ],
         _ProfileCard(profil: profil),
         const SizedBox(height: 16),
         KaderGrowthChartCard(
@@ -277,14 +280,45 @@ class _ProfileCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 27,
-                backgroundColor: AppColors.primaryLight,
-                child: Icon(
-                  isBoy ? Icons.boy_rounded : Icons.girl_rounded,
-                  color: AppColors.primaryDark,
-                  size: 32,
-                ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 27,
+                    backgroundColor: AppColors.primaryLight,
+                    child: Text(
+                      profil.nama.trim().isNotEmpty
+                          ? profil.nama.trim()[0].toUpperCase()
+                          : 'B',
+                      style: AppTextStyles.h2.copyWith(
+                        color: AppColors.primaryDark,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isBoy ? const Color(0xFF2563EB) : AppColors.primaryDark,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.8),
+                      ),
+                      child: Text(
+                        isBoy ? 'L' : 'P',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 12),
               Expanded(
