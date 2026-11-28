@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/routes/app_routes.dart'; // berisi AppRoutes
+import '../../auth/service/auth_service.dart';
 import '../../kader/service/edukasi_service.dart';
 import '../models/anakku_model.dart';
 import '../models/article_model.dart';
@@ -18,6 +19,7 @@ class AnakkuScreen extends StatefulWidget {
 class _AnakkuScreenState extends State<AnakkuScreen> {
   final AnakkuService _service = AnakkuService();
   AnakkuDashboardModel? _dashboardData;
+  String? _errorMessage;
   bool _isLoading = true;
 
   @override
@@ -28,23 +30,47 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
   // fetch data dari API Laravel
   Future<void> _loadDashboard() async {
-    setState(() => _isLoading = true);
-    final data = await _service.getDashboardData();
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final result = await _service.getDashboardData();
     if (!mounted) return;
+
+    if (result.isUnauthorized) {
+      await AuthService().logout();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.login,
+        (route) => false,
+      );
+      return;
+    }
+
+    final data = result.data;
+    if (data == null) {
+      setState(() {
+        _dashboardData = null;
+        _errorMessage = result.errorMessage ?? 'Data belum bisa dimuat.';
+        _isLoading = false;
+      });
+      return;
+    }
 
     List<ArticleModel> edukasi = data.edukasiTerbaruList;
     if (edukasi.isEmpty) {
       final edukasiResult = await EdukasiService().getEdukasi();
+      if (!mounted) return;
       if (edukasiResult.success && edukasiResult.articles.isNotEmpty) {
         edukasi = edukasiResult.articles;
       }
     }
-    if (edukasi.isEmpty) {
-      edukasi = _service.getDummyFigmaData().edukasiTerbaruList;
-    }
 
     setState(() {
       _dashboardData = data.copyWith(edukasiTerbaruList: edukasi);
+      _errorMessage = null;
       _isLoading = false;
     });
   }
@@ -109,21 +135,11 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
     final data = _dashboardData;
     if (data == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Data belum bisa dimuat.',
-              style: TextStyle(color: AnakkuColors.textMuted),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _loadDashboard,
-              child: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
+      return OrtuErrorStateView(
+        title: 'Dashboard Belum Dapat Dimuat',
+        message: _errorMessage ??
+            'Terjadi kendala saat mengambil data. Silakan periksa koneksi Anda lalu coba lagi.',
+        onRetry: _loadDashboard,
       );
     }
 
@@ -204,12 +220,9 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
             const SizedBox(height: 14),
             if (data.anakList.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Belum ada data anak.',
-                  style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: EmptyAnakCard(onRefresh: _loadDashboard),
               )
             else
               Padding(

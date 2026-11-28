@@ -206,7 +206,7 @@ class RiwayatDashboardModel {
   final String posyanduNama;
   final int notifCount;
   final String statusPendampingan;
-  final AnakRingkasModel anakAktif;
+  final AnakRingkasModel? anakAktif;
   final List<AnakRingkasModel> daftarAnak;
   final List<PemeriksaanModel> pengukuran;
   final List<ImunisasiModel> imunisasi;
@@ -216,7 +216,7 @@ class RiwayatDashboardModel {
     required this.posyanduNama,
     required this.notifCount,
     required this.statusPendampingan,
-    required this.anakAktif,
+    this.anakAktif,
     required this.daftarAnak,
     required this.pengukuran,
     required this.imunisasi,
@@ -230,7 +230,7 @@ class RiwayatDashboardModel {
 
     final rawAnakAktif = data['anak_aktif'] is Map<String, dynamic>
         ? data['anak_aktif'] as Map<String, dynamic>
-        : <String, dynamic>{};
+        : null;
 
     final rawDaftarAnak = data['daftar_anak'] is List
         ? data['daftar_anak'] as List<dynamic>
@@ -244,15 +244,23 @@ class RiwayatDashboardModel {
         ? data['imunisasi'] as List<dynamic>
         : [];
 
+    final daftarAnak = rawDaftarAnak
+        .whereType<Map<String, dynamic>>()
+        .map(AnakRingkasModel.fromJson)
+        .toList();
+
+    final AnakRingkasModel? parsedAnakAktif =
+        (rawAnakAktif != null && rawAnakAktif.isNotEmpty)
+            ? AnakRingkasModel.fromJson(rawAnakAktif)
+            : (daftarAnak.isNotEmpty ? daftarAnak.first : null);
+
     return RiwayatDashboardModel(
-      posyanduNama: (data['posyandu_nama'] ?? 'Posyandu Terpadu Prevanta').toString(),
+      posyanduNama:
+          (data['posyandu_nama'] ?? 'Posyandu Terpadu Prevanta').toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
       statusPendampingan: (data['status_pendampingan'] ?? 'Normal').toString(),
-      anakAktif: AnakRingkasModel.fromJson(rawAnakAktif),
-      daftarAnak: rawDaftarAnak
-          .whereType<Map<String, dynamic>>()
-          .map(AnakRingkasModel.fromJson)
-          .toList(),
+      anakAktif: parsedAnakAktif,
+      daftarAnak: daftarAnak,
       pengukuran: rawPengukuran
           .whereType<Map<String, dynamic>>()
           .map(PemeriksaanModel.fromJson)

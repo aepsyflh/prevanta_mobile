@@ -257,8 +257,7 @@ class KmsPageModel {
       namaOrangTua: (data['nama_orang_tua'] ?? '-').toString(),
       domisili: (data['domisili'] ?? '-').toString(),
       posyanduNama:
-          (data['posyandu_nama'] ?? 'Posyandu Jambu 77 - Desa Rowo Indah')
-              .toString(),
+          (data['posyandu_nama'] ?? 'Posyandu Terpadu').toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
       fotoProfil: (data['foto_profil_url'] ?? data['foto_profil'])?.toString(),
       pengukuranTerakhir: rawPengukuran is Map<String, dynamic>

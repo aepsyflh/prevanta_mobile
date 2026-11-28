@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/utils/initials_helper.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'article_model.dart';
 
@@ -245,16 +246,24 @@ class AnakkuDashboardModel {
             ? data['edukasi_list'] as List<dynamic>
             : []);
 
+    final String defaultSapaan =
+        (AuthService.currentUser?.nama.trim().isNotEmpty == true)
+            ? '${AuthService.currentUser!.nama.trim()}!'
+            : 'Bunda & Ayah!';
+
+    final String rawPosyandu = (data['posyandu_nama'] ?? '').toString().trim();
+    final String rawSapaan = (data['sapaan_keluarga'] ?? '').toString().trim();
+    final String rawTanggal = (data['tanggal_hari_ini'] ?? '').toString().trim();
+    final String rawSiklus = (data['periode_siklus'] ?? '').toString().trim();
+
     return AnakkuDashboardModel(
-      posyanduNama:
-          (data['posyandu_nama'] ?? 'Posyandu Jambu 77 - Desa Rowo Indah')
-              .toString(),
+      posyanduNama: rawPosyandu.isNotEmpty ? rawPosyandu : 'Posyandu Terpadu',
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
-      sapaanKeluarga: (data['sapaan_keluarga'] ?? 'Bunda & Ayah!').toString(),
+      sapaanKeluarga: rawSapaan.isNotEmpty ? rawSapaan : defaultSapaan,
       tanggalHariIni:
-          (data['tanggal_hari_ini'] ?? 'Kamis, 29 Oktober 2026').toString(),
+          rawTanggal.isNotEmpty ? rawTanggal : _formatTanggalHariIniIndonesia(),
       periodeSiklus:
-          (data['periode_siklus'] ?? 'Siklus Okt 2026').toString(),
+          rawSiklus.isNotEmpty ? rawSiklus : _formatPeriodeSiklusIndonesia(),
       agendaList: rawAgenda
           .whereType<Map<String, dynamic>>()
           .map(AgendaPosyanduModel.fromJson)
@@ -268,5 +277,52 @@ class AnakkuDashboardModel {
           .map(ArticleModel.fromJson)
           .toList(),
     );
+  }
+
+  static String _formatTanggalHariIniIndonesia() {
+    const namaHari = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const namaBulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final now = DateTime.now();
+    return '${namaHari[now.weekday - 1]}, ${now.day} ${namaBulan[now.month - 1]} ${now.year}';
+  }
+
+  static String _formatPeriodeSiklusIndonesia() {
+    const bulanSingkat = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final now = DateTime.now();
+    return 'Siklus ${bulanSingkat[now.month - 1]} ${now.year}';
   }
 }
