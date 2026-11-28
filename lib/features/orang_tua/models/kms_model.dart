@@ -168,6 +168,7 @@ class KmsPageModel {
   final String domisili;
   final String posyanduNama;
   final int notifCount;
+  final String? fotoProfil;
   final KmsMeasurementModel? pengukuranTerakhir;
   final List<KmsImmunizationRecordModel> imunisasiVitaminList;
   final Map<String, List<KmsChartPointModel>> charts;
@@ -184,10 +185,13 @@ class KmsPageModel {
     required this.domisili,
     required this.posyanduNama,
     required this.notifCount,
+    this.fotoProfil,
     this.pengukuranTerakhir,
     required this.imunisasiVitaminList,
     required this.charts,
   });
+
+  bool get isLakiLaki => jenisKelamin.toUpperCase() == 'L';
 
   /// Nama panggilan pendek anak untuk legenda grafik (contoh: "Pertumbuhan Arka")
   String get namaPanggilan {
@@ -243,6 +247,7 @@ class KmsPageModel {
           (data['posyandu_nama'] ?? 'Posyandu Jambu 77 - Desa Rowo Indah')
               .toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
+      fotoProfil: (data['foto_profil_url'] ?? data['foto_profil'])?.toString(),
       pengukuranTerakhir: rawPengukuran is Map<String, dynamic>
           ? KmsMeasurementModel.fromJson(rawPengukuran)
           : null,

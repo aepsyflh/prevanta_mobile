@@ -1,5 +1,6 @@
 // File: lib/features/orang_tua/widgets/kms_widgets.dart
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import '../models/kms_model.dart';
 import 'anakku_widgets.dart'; // Menggunakan AnakkuColors & LevelStyle yang sudah ada
 
@@ -108,45 +109,72 @@ class KmsProfileCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: data.jenisKelamin == 'L'
-                                ? AnakkuColors.avatarLaki
-                                : AnakkuColors.avatarPerempuan,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            Icons.child_care_rounded,
-                            size: 34,
-                            color: data.jenisKelamin == 'L'
-                                ? AnakkuColors.amber
-                                : AnakkuColors.primaryDark,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0D9488),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            data.jenisKelamin == 'L' ? '♂ L' : '♀ P',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                    Builder(
+                      builder: (context) {
+                        final initial = getInitialsFromName(data.nama);
+                        final isLakiLaki = data.isLakiLaki;
+
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF9B2A4A),
+                                shape: BoxShape.circle,
+                                image: data.fotoProfil != null && data.fotoProfil!.isNotEmpty
+                                    ? DecorationImage(
+                                        image: data.fotoProfil!.startsWith('assets/')
+                                            ? AssetImage(data.fotoProfil!) as ImageProvider
+                                            : NetworkImage(data.fotoProfil!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: (data.fotoProfil == null || data.fotoProfil!.isEmpty)
+                                  ? Center(
+                                      child: Text(
+                                        initial,
+                                        style: TextStyle(
+                                          fontSize: initial.length > 1 ? 18 : 22,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: initial.length > 1 ? 0.5 : 0,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
                             ),
-                          ),
-                        ),
-                      ],
+                            Positioned(
+                              right: -1,
+                              bottom: -1,
+                              child: Container(
+                                width: 19,
+                                height: 19,
+                                decoration: BoxDecoration(
+                                  color: isLakiLaki
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFFEC4899),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    isLakiLaki ? 'L' : 'P',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(width: 14),
                     Expanded(

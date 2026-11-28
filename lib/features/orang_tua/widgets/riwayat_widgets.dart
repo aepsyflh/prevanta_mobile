@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import '../models/riwayat_model.dart';
 import 'anakku_widgets.dart';
 
@@ -115,37 +116,72 @@ class AnakSelectorCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      color: AnakkuColors.avatarLaki,
-                      shape: BoxShape.circle,
-                      border:
-                          Border.all(color: AnakkuColors.primary, width: 2),
-                    ),
-                    child: const Icon(Icons.child_care_rounded,
-                        color: AnakkuColors.primaryDark, size: 28),
-                  ),
-                  Positioned(
-                    left: -2,
-                    bottom: -2,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B82F6),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+              Builder(
+                builder: (context) {
+                  final initial = getInitialsFromName(anak.nama);
+                  final isLakiLaki = anak.isLakiLaki;
+
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF9B2A4A),
+                          shape: BoxShape.circle,
+                          image: anak.fotoProfil != null && anak.fotoProfil!.isNotEmpty
+                              ? DecorationImage(
+                                  image: anak.fotoProfil!.startsWith('assets/')
+                                      ? AssetImage(anak.fotoProfil!) as ImageProvider
+                                      : NetworkImage(anak.fotoProfil!),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        child: (anak.fotoProfil == null || anak.fotoProfil!.isEmpty)
+                            ? Center(
+                                child: Text(
+                                  initial,
+                                  style: TextStyle(
+                                    fontSize: initial.length > 1 ? 16 : 18,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: initial.length > 1 ? 0.5 : 0,
+                                  ),
+                                ),
+                              )
+                            : null,
                       ),
-                      child: const Icon(Icons.person,
-                          color: Colors.white, size: 11),
-                    ),
-                  ),
-                ],
+                      Positioned(
+                        right: -1,
+                        bottom: -1,
+                        child: Container(
+                          width: 17,
+                          height: 17,
+                          decoration: BoxDecoration(
+                            color: isLakiLaki
+                                ? const Color(0xFF2563EB)
+                                : const Color(0xFFEC4899),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Center(
+                            child: Text(
+                              isLakiLaki ? 'L' : 'P',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(width: 12),
               Expanded(

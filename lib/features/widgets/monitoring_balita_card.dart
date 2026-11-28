@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 
 // ─────────────────────────────────────────────
 // MODEL DATA BALITA MONITORING
@@ -21,6 +22,8 @@ class BalitaMonitoringItem {
   final String? referralLabel;
   final String initial;
   final Color avatarColor;
+  final Color? avatarBgColor;
+  final Color? avatarTextColor;
   final String jenisKelamin; // 'L' atau 'P'
   final String? photoUrl;
 
@@ -40,6 +43,8 @@ class BalitaMonitoringItem {
     this.referralLabel,
     required this.initial,
     required this.avatarColor,
+    this.avatarBgColor,
+    this.avatarTextColor,
     this.jenisKelamin = 'L',
     this.photoUrl,
   });
@@ -211,64 +216,75 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                       SizedBox(
                         width: 48,
                         height: 48,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: item.avatarColor.withValues(alpha: 0.12),
-                                image: item.photoUrl != null && item.photoUrl!.isNotEmpty
-                                    ? DecorationImage(
-                                        image: item.photoUrl!.startsWith('assets/')
-                                            ? AssetImage(item.photoUrl!) as ImageProvider
-                                            : NetworkImage(item.photoUrl!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
-                              child: (item.photoUrl == null || item.photoUrl!.isEmpty)
-                                  ? Center(
+                        child: Builder(
+                          builder: (context) {
+                            final effectiveInitial = item.nama.trim().isNotEmpty
+                                ? getInitialsFromName(item.nama, fallback: item.initial.isNotEmpty ? item.initial : 'A')
+                                : (item.initial.isNotEmpty ? item.initial : 'A');
+                            final avatarBg = item.avatarBgColor ?? item.avatarColor.withValues(alpha: 0.12);
+                            final avatarText = item.avatarTextColor ?? (item.avatarBgColor != null ? Colors.white : item.avatarColor);
+
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: avatarBg,
+                                    image: item.photoUrl != null && item.photoUrl!.isNotEmpty
+                                        ? DecorationImage(
+                                            image: item.photoUrl!.startsWith('assets/')
+                                                ? AssetImage(item.photoUrl!) as ImageProvider
+                                                : NetworkImage(item.photoUrl!),
+                                            fit: BoxFit.cover,
+                                          )
+                                        : null,
+                                  ),
+                                  child: (item.photoUrl == null || item.photoUrl!.isEmpty)
+                                      ? Center(
+                                          child: Text(
+                                            effectiveInitial,
+                                            style: TextStyle(
+                                              fontSize: effectiveInitial.length > 1 ? 16 : 18,
+                                              color: avatarText,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: effectiveInitial.length > 1 ? 0.5 : 0,
+                                            ),
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                Positioned(
+                                  right: -1,
+                                  bottom: -1,
+                                  child: Container(
+                                    width: 17,
+                                    height: 17,
+                                    decoration: BoxDecoration(
+                                      color: isLakiLaki
+                                          ? const Color(0xFF2563EB)
+                                          : const Color(0xFFEC4899),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                    child: Center(
                                       child: Text(
-                                        item.initial,
-                                        style: AppTextStyles.h3.copyWith(
-                                          fontSize: 18,
-                                          color: item.avatarColor,
-                                          fontWeight: FontWeight.w700,
+                                        isLakiLaki ? 'L' : 'P',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.0,
                                         ),
                                       ),
-                                    )
-                                  : null,
-                            ),
-                            Positioned(
-                              right: -1,
-                              bottom: -1,
-                              child: Container(
-                                width: 17,
-                                height: 17,
-                                decoration: BoxDecoration(
-                                  color: isLakiLaki
-                                      ? const Color(0xFF2563EB)
-                                      : const Color(0xFFEC4899),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    isLakiLaki ? 'L' : 'P',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.0,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),
