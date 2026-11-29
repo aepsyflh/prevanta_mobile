@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
+import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
+import 'package:prevanta_mobile/features/widgets/edukasi_card.dart';
 import '../models/anakku_model.dart';
 
 class AnakkuColors {
@@ -124,7 +127,7 @@ void showPrevantaLogoutDialog(BuildContext context) {
       : 'Orang Tua';
   final roleLabel = rawRole.replaceAll('_', ' ').toUpperCase();
   final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
-  final initial = userName[0].toUpperCase();
+  final initial = getInitialsFromName(userName, fallback: 'U');
 
   showDialog<void>(
     context: context,
@@ -407,9 +410,7 @@ class PrevantaAppBar extends StatelessWidget {
           ValueListenableBuilder<UserModel?>(
             valueListenable: AuthService.currentUserNotifier,
             builder: (context, currentUser, child) {
-              final inisial = (currentUser?.nama.trim().isNotEmpty == true)
-                  ? currentUser!.nama.trim()[0].toUpperCase()
-                  : 'U';
+              final inisial = getInitialsFromName(currentUser?.nama, fallback: 'U');
               final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
 
               return InkWell(
@@ -563,13 +564,13 @@ class WelcomeBanner extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.auto_awesome,
+                          Icons.groups_rounded,
                           size: 12,
-                          color: AppColors.heroGold,
+                          color: Colors.white,
                         ),
                         SizedBox(width: 5),
                         Text(
-                          'PORTAL POSYANDU TERPADU',
+                          'Portal Mandiri Keluarga Sehat',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -596,7 +597,7 @@ class WelcomeBanner extends StatelessWidget {
 
                   // Subtitle
                   const Text(
-                    'Pantau nutrisi, grafik, KMS WHO balita tercinta, serta jadwal posyandu dan imunisasi terjadwal langsung dari genggaman anda',
+                    'Pantau tumbuh kembang, KMS WHO, dan jadwal posyandu buah hati dari genggaman Anda.',
                     style: TextStyle(
                       color: Color(0xF2FFFFFF),
                       fontSize: 12.5,
@@ -1142,6 +1143,534 @@ class AnakCard extends StatelessWidget {
       showActions: false,
       onLihatKms: onLihatKms ?? onTap,
       initiallyExpanded: initiallyExpanded,
+    );
+  }
+}
+
+/// Kartu Edukasi Terbaru / Terpopuler untuk Dashboard Orang Tua (Anakku).
+/// Sesuai dengan desain web anakku.blade.php dan screenshot.
+class EdukasiTerbaruCard extends StatelessWidget {
+  final ArticleModel article;
+  final double width;
+  final VoidCallback? onTap;
+
+  const EdukasiTerbaruCard({
+    super.key,
+    required this.article,
+    required this.width,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback defaultAction =
+        onTap ?? () => Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+
+    return GestureDetector(
+      onTap: defaultAction,
+      child: Container(
+        width: width,
+        height: 330,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header: Kategori Tag (kiri) & Tanggal (kanan)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFE4E6),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      article.tag,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFE11D48),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 13,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      article.tanggalFormatted ?? '-',
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Gambar Cover
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  article.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: const Color(0xFFF1F5F9),
+                    child: const Center(
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        color: Color(0xFF94A3B8),
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Judul
+            Text(
+              article.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // Deskripsi Singkat
+            Text(
+              article.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF64748B),
+                height: 1.35,
+              ),
+            ),
+
+            const Spacer(),
+
+            // Footer: Selengkapnya → ke halaman Edukasi
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Selengkapnya',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFE11D48),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 13,
+                    color: Color(0xFFE11D48),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Section Edukasi Terbaru dengan rentang waktu 2 minggu dan tombol Selengkapnya.
+class EdukasiTerbaruSection extends StatelessWidget {
+  final List<ArticleModel> articles;
+  final VoidCallback onSelengkapnyaTap;
+
+  const EdukasiTerbaruSection({
+    super.key,
+    required this.articles,
+    required this.onSelengkapnyaTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final lebarLayar = MediaQuery.of(context).size.width;
+    final cardWidth = (lebarLayar * 0.72).clamp(255.0, 285.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Head
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.newspaper_rounded,
+                    color: Color(0xFFE11D48),
+                    size: 22,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Edukasi Terpopuler',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                ],
+              ),
+              InkWell(
+                onTap: onSelengkapnyaTap,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFE4E6),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Selengkapnya',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFE11D48),
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 13,
+                        color: Color(0xFFE11D48),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Tips gizi seimbang, stimulasi perkembangan, serta panduan kesehatan terkini.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF64748B),
+              height: 1.35,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        if (articles.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.menu_book_outlined,
+                    size: 40,
+                    color: Color(0xFFCBD5E1),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Belum Ada Materi Edukasi Aktif',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Materi edukasi baru ditampilkan selama periode 2 minggu setelah diunggah oleh kader posyandu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: onSelengkapnyaTap,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFE11D48),
+                      side: const BorderSide(color: Color(0xFFF6C9D2)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    child: const Text('Lihat Semua Arsip Edukasi'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          SizedBox(
+            height: 340,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: articles.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => EdukasiTerbaruCard(
+                article: articles[i],
+                width: cardWidth,
+                onTap: () => Navigator.pushReplacementNamed(
+                  context,
+                  AppRoutes.ortuEdukasi,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Kartu empty state informatif ketika orang tua belum memiliki anak yang didaftarkan oleh kader.
+class EmptyAnakCard extends StatelessWidget {
+  final VoidCallback? onRefresh;
+  final String title;
+  final String subtitle;
+
+  const EmptyAnakCard({
+    super.key,
+    this.onRefresh,
+    this.title = 'Belum Ada Anak Terdaftar',
+    this.subtitle =
+        'Data buah hati Anda belum didaftarkan oleh kader Posyandu. Silakan hubungi kader Posyandu setempat untuk mendaftarkan data anak Anda.',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AnakkuColors.primaryBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AnakkuColors.primary.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: const BoxDecoration(
+              color: AnakkuColors.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.child_care_rounded,
+              size: 30,
+              color: AnakkuColors.primary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AnakkuColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.45,
+              color: AnakkuColors.textMuted,
+            ),
+          ),
+          if (onRefresh != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text(
+                'Muat Ulang Data',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AnakkuColors.primaryDark,
+                side: const BorderSide(color: AnakkuColors.primaryBorder),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Tampilan error standar saat data orang tua gagal dimuat dari server.
+class OrtuErrorStateView extends StatelessWidget {
+  final String title;
+  final String message;
+  final VoidCallback onRetry;
+
+  const OrtuErrorStateView({
+    super.key,
+    this.title = 'Gagal Memuat Data',
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AnakkuColors.divider),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: const BoxDecoration(
+                  color: AnakkuColors.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 28,
+                  color: AnakkuColors.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: AnakkuColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: AnakkuColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ElevatedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded, size: 17),
+                label: const Text(
+                  'Coba Lagi',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AnakkuColors.primaryDark,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

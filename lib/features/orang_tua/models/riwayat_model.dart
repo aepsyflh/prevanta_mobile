@@ -7,6 +7,7 @@ class AnakRingkasModel {
   final String usiaLabel; // '18 Bulan'
   final String jenisKelaminLabel; // 'Laki-laki'
   final String infoPosyandu; // 'Posyandu Mawar Melati • Data tersinkronisasi KMS'
+  final String? fotoProfil;
 
   const AnakRingkasModel({
     required this.id,
@@ -15,7 +16,12 @@ class AnakRingkasModel {
     required this.usiaLabel,
     required this.jenisKelaminLabel,
     required this.infoPosyandu,
+    this.fotoProfil,
   });
+
+  bool get isLakiLaki =>
+      jenisKelaminLabel.toLowerCase().contains('laki') ||
+      jenisKelaminLabel.toUpperCase() == 'L';
 
   factory AnakRingkasModel.fromJson(Map<String, dynamic> json) {
     return AnakRingkasModel(
@@ -25,6 +31,7 @@ class AnakRingkasModel {
       usiaLabel: (json['usia_label'] ?? '- Bulan').toString(),
       jenisKelaminLabel: (json['jenis_kelamin_label'] ?? 'Laki-laki').toString(),
       infoPosyandu: (json['info_posyandu'] ?? 'Posyandu Terpadu • Data tersinkronisasi KMS').toString(),
+      fotoProfil: (json['foto_profil_url'] ?? json['foto_profil'])?.toString(),
     );
   }
 }
@@ -199,7 +206,7 @@ class RiwayatDashboardModel {
   final String posyanduNama;
   final int notifCount;
   final String statusPendampingan;
-  final AnakRingkasModel anakAktif;
+  final AnakRingkasModel? anakAktif;
   final List<AnakRingkasModel> daftarAnak;
   final List<PemeriksaanModel> pengukuran;
   final List<ImunisasiModel> imunisasi;
@@ -209,7 +216,7 @@ class RiwayatDashboardModel {
     required this.posyanduNama,
     required this.notifCount,
     required this.statusPendampingan,
-    required this.anakAktif,
+    this.anakAktif,
     required this.daftarAnak,
     required this.pengukuran,
     required this.imunisasi,
@@ -223,7 +230,7 @@ class RiwayatDashboardModel {
 
     final rawAnakAktif = data['anak_aktif'] is Map<String, dynamic>
         ? data['anak_aktif'] as Map<String, dynamic>
-        : <String, dynamic>{};
+        : null;
 
     final rawDaftarAnak = data['daftar_anak'] is List
         ? data['daftar_anak'] as List<dynamic>
@@ -237,15 +244,23 @@ class RiwayatDashboardModel {
         ? data['imunisasi'] as List<dynamic>
         : [];
 
+    final daftarAnak = rawDaftarAnak
+        .whereType<Map<String, dynamic>>()
+        .map(AnakRingkasModel.fromJson)
+        .toList();
+
+    final AnakRingkasModel? parsedAnakAktif =
+        (rawAnakAktif != null && rawAnakAktif.isNotEmpty)
+            ? AnakRingkasModel.fromJson(rawAnakAktif)
+            : (daftarAnak.isNotEmpty ? daftarAnak.first : null);
+
     return RiwayatDashboardModel(
-      posyanduNama: (data['posyandu_nama'] ?? 'Posyandu Terpadu Prevanta').toString(),
+      posyanduNama:
+          (data['posyandu_nama'] ?? 'Posyandu Terpadu Prevanta').toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
       statusPendampingan: (data['status_pendampingan'] ?? 'Normal').toString(),
-      anakAktif: AnakRingkasModel.fromJson(rawAnakAktif),
-      daftarAnak: rawDaftarAnak
-          .whereType<Map<String, dynamic>>()
-          .map(AnakRingkasModel.fromJson)
-          .toList(),
+      anakAktif: parsedAnakAktif,
+      daftarAnak: daftarAnak,
       pengukuran: rawPengukuran
           .whereType<Map<String, dynamic>>()
           .map(PemeriksaanModel.fromJson)

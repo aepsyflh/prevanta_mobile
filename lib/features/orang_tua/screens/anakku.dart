@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/routes/app_routes.dart'; // berisi AppRoutes
-import '../service/anakku_service.dart'; // berisi AnakkuService
-
+import '../../auth/service/auth_service.dart';
+import '../../kader/service/edukasi_service.dart';
 import '../models/anakku_model.dart';
+import '../models/article_model.dart';
+import '../service/anakku_service.dart'; // berisi AnakkuService
 import '../widgets/anakku_widgets.dart';
 import '../widgets/bottom_nav_orangTua.dart';
 
@@ -17,6 +19,7 @@ class AnakkuScreen extends StatefulWidget {
 class _AnakkuScreenState extends State<AnakkuScreen> {
   final AnakkuService _service = AnakkuService();
   AnakkuDashboardModel? _dashboardData;
+  String? _errorMessage;
   bool _isLoading = true;
 
   @override
@@ -27,13 +30,72 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
   // fetch data dari API Laravel
   Future<void> _loadDashboard() async {
-    setState(() => _isLoading = true);
-    final data = await _service.getDashboardData();
-    if (!mounted) return;
     setState(() {
-      _dashboardData = data;
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final result = await _service.getDashboardData();
+    if (!mounted) return;
+
+    if (result.isUnauthorized) {
+      await AuthService().logout();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.login,
+        (route) => false,
+      );
+      return;
+    }
+
+    final data = result.data;
+    if (data == null) {
+      setState(() {
+        _dashboardData = null;
+        _errorMessage = result.errorMessage ?? 'Data belum bisa dimuat.';
+        _isLoading = false;
+      });
+      return;
+    }
+
+    List<ArticleModel> edukasi = data.edukasiTerbaruList;
+    if (edukasi.isEmpty) {
+      final edukasiResult = await EdukasiService().getEdukasi();
+      if (!mounted) return;
+      if (edukasiResult.success && edukasiResult.articles.isNotEmpty) {
+        edukasi = edukasiResult.articles;
+      }
+    }
+
+    setState(() {
+      _dashboardData = data.copyWith(edukasiTerbaruList: edukasi);
+      _errorMessage = null;
       _isLoading = false;
     });
+  }
+
+  /// Filter materi edukasi yang memiliki rentang waktu dalam 2 minggu terakhir (14 hari).
+  List<ArticleModel> _getEdukasiDuaMinggu(List<ArticleModel> articles) {
+    if (articles.isEmpty) return [];
+
+    final now = DateTime.now();
+    final twoWeeksAgo = now.subtract(const Duration(days: 14));
+
+    // Filter yang diupload/dibuat dalam 14 hari terakhir
+    final filtered = articles.where((art) {
+      if (art.createdAt == null) {
+        return true; // Jika dari dummy atau sudah difilter oleh backend
+      }
+      return !art.createdAt!.isBefore(twoWeeksAgo);
+    }).toList();
+
+    // Fallback jika belum ada dalam 14 hari terakhir agar tampilan card tidak kosong
+    if (filtered.isEmpty) {
+      return articles.take(5).toList();
+    }
+
+    return filtered;
   }
 
     // navigasi bottom bar: 0=Dashboard, 1=Riwayat, 2=Edukasi, 3=Profil
@@ -73,21 +135,11 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
     final data = _dashboardData;
     if (data == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Data belum bisa dimuat.',
-              style: TextStyle(color: AnakkuColors.textMuted),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _loadDashboard,
-              child: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
+      return OrtuErrorStateView(
+        title: 'Dashboard Belum Dapat Dimuat',
+        message: _errorMessage ??
+            'Terjadi kendala saat mengambil data. Silakan periksa koneksi Anda lalu coba lagi.',
+        onRetry: _loadDashboard,
       );
     }
 
@@ -168,12 +220,9 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
 
             const SizedBox(height: 14),
             if (data.anakList.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Belum ada data anak.',
-                  style: TextStyle(fontSize: 12, color: AnakkuColors.textMuted),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: EmptyAnakCard(onRefresh: _loadDashboard),
               )
             else
               Padding(
@@ -187,6 +236,16 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
                   }).toList(),
                 ),
               ),
+
+            const SizedBox(height: 28),
+
+            // ---- Edukasi Terbaru / Terpopuler (Rentang 2 Minggu) ----
+            EdukasiTerbaruSection(
+              articles: _getEdukasiDuaMinggu(data.edukasiTerbaruList),
+              onSelengkapnyaTap: () {
+                Navigator.pushReplacementNamed(context, AppRoutes.ortuEdukasi);
+              },
+            ),
           ],
         ),
       ),

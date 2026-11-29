@@ -86,6 +86,7 @@ class OrangTuaValidators {
   static const int currentPasswordMaxLength = 72;
   static const int passwordMinLength = 8;
   static const int passwordMaxLength = 64;
+  static const int otpExactLength = 6;
 
   static final RegExp namaRegex = RegExp(r'^[a-zA-Z]+(?: [a-zA-Z]+)*$');
   static final RegExp emailRegex = RegExp(
@@ -261,5 +262,59 @@ class OrangTuaValidators {
       return 'Konfirmasi kata sandi tidak cocok.';
     }
     return null;
+  }
+
+    static String? validateOtp(String? value) {
+    final digits = (value ?? '').replaceAll(RegExp(r'\D+'), '');
+    if (digits.isEmpty) {
+      return 'Kode OTP wajib diisi.';
+    }
+    if (digits.length != otpExactLength) {
+      return 'Kode OTP harus berupa tepat $otpExactLength digit angka.';
+    }
+    return null;
+  }
+
+  /// Menyamarkan email untuk tampilan UI (fallback jika server belum menyertakan masked_email).
+  static String maskEmail(String raw) {
+    final normalized = normalizeEmail(raw);
+    final atIndex = normalized.indexOf('@');
+    if (atIndex <= 0) {
+      return normalized;
+    }
+
+    final local = normalized.substring(0, atIndex);
+    final domain = normalized.substring(atIndex + 1);
+
+    if (local.length <= 2) {
+      return '${local.substring(0, 1)}***@$domain';
+    }
+
+    final starCount = (local.length - 2).clamp(1, 5);
+    return '${local.substring(0, 2)}${'*' * starCount}@$domain';
+  }
+
+  /// Memformat sisa detik tunggu menjadi teks ramah pengguna (detik / menit / jam),
+  static String formatWaitDuration(int seconds) {
+    final safeSeconds = seconds < 1 ? 1 : seconds;
+
+    if (safeSeconds < 60) {
+      return '$safeSeconds detik';
+    }
+
+    final totalMinutes = (safeSeconds / 60).ceil();
+
+    if (totalMinutes < 60) {
+      return '$totalMinutes menit';
+    }
+
+    final hours = totalMinutes ~/ 60;
+    final remainingMinutes = totalMinutes % 60;
+
+    if (remainingMinutes == 0) {
+      return '$hours jam';
+    }
+
+    return '$hours jam $remainingMinutes menit';
   }
 }

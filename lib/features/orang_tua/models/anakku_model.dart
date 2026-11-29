@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
+import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+import 'article_model.dart';
 
 class AgendaPosyanduModel {
   final String prioritasLabel;
@@ -58,6 +61,7 @@ class BalitaAnakkuModel {
   final String? zScoreTerakhirNote;// Contoh: 'Z-Score terakhir: -2.35 SD'
   final String? tindakLanjutLabel; // Contoh: 'Perlu Tindak Lanjut & Intervensi'
   final String? catatanPenyuluhan; // Catatan dari Bidan
+  final String? fotoProfil;
 
   const BalitaAnakkuModel({
     required this.id,
@@ -78,6 +82,7 @@ class BalitaAnakkuModel {
     this.zScoreTerakhirNote,
     this.tindakLanjutLabel,
     this.catatanPenyuluhan,
+    this.fotoProfil,
   });
 
   factory BalitaAnakkuModel.fromJson(Map<String, dynamic> json) {
@@ -137,6 +142,7 @@ class BalitaAnakkuModel {
           : null,
       tindakLanjutLabel: json['tindak_lanjut_label']?.toString(),
       catatanPenyuluhan: json['catatan_penyuluhan']?.toString(),
+      fotoProfil: json['foto_profil_url']?.toString() ?? json['foto_profil']?.toString(),
     );
   }
 
@@ -151,9 +157,7 @@ class BalitaAnakkuModel {
       statusKey = 'info';
     }
 
-    final String rawNama = nama;
-    final String initial =
-        rawNama.isNotEmpty ? rawNama.trim()[0].toUpperCase() : 'A';
+    final String initial = getInitialsFromName(nama);
     final Color avatarColor = jenisKelamin.toUpperCase() == 'L'
         ? const Color(0xFF2563EB)
         : const Color(0xFFEC4899);
@@ -174,7 +178,10 @@ class BalitaAnakkuModel {
       referralLabel: tindakLanjutLabel,
       initial: initial,
       avatarColor: avatarColor,
+      avatarBgColor: const Color(0xFF9B2A4A),
+      avatarTextColor: Colors.white,
       jenisKelamin: jenisKelamin,
+      photoUrl: fotoProfil,
     );
   }
 }
@@ -187,6 +194,7 @@ class AnakkuDashboardModel {
   final String periodeSiklus;
   final List<AgendaPosyanduModel> agendaList;
   final List<BalitaAnakkuModel> anakList;
+  final List<ArticleModel> edukasiTerbaruList;
 
   const AnakkuDashboardModel({
     required this.posyanduNama,
@@ -196,7 +204,30 @@ class AnakkuDashboardModel {
     required this.periodeSiklus,
     required this.agendaList,
     required this.anakList,
+    this.edukasiTerbaruList = const [],
   });
+
+  AnakkuDashboardModel copyWith({
+    String? posyanduNama,
+    int? notifCount,
+    String? sapaanKeluarga,
+    String? tanggalHariIni,
+    String? periodeSiklus,
+    List<AgendaPosyanduModel>? agendaList,
+    List<BalitaAnakkuModel>? anakList,
+    List<ArticleModel>? edukasiTerbaruList,
+  }) {
+    return AnakkuDashboardModel(
+      posyanduNama: posyanduNama ?? this.posyanduNama,
+      notifCount: notifCount ?? this.notifCount,
+      sapaanKeluarga: sapaanKeluarga ?? this.sapaanKeluarga,
+      tanggalHariIni: tanggalHariIni ?? this.tanggalHariIni,
+      periodeSiklus: periodeSiklus ?? this.periodeSiklus,
+      agendaList: agendaList ?? this.agendaList,
+      anakList: anakList ?? this.anakList,
+      edukasiTerbaruList: edukasiTerbaruList ?? this.edukasiTerbaruList,
+    );
+  }
 
   factory AnakkuDashboardModel.fromJson(Map<String, dynamic> json) {
     final data = json['data'] is Map<String, dynamic>
@@ -209,17 +240,30 @@ class AnakkuDashboardModel {
     final List<dynamic> rawAnak = data['anak_list'] is List
         ? data['anak_list'] as List<dynamic>
         : [];
+    final List<dynamic> rawEdukasi = data['edukasi_terbaru'] is List
+        ? data['edukasi_terbaru'] as List<dynamic>
+        : (data['edukasi_list'] is List
+            ? data['edukasi_list'] as List<dynamic>
+            : []);
+
+    final String defaultSapaan =
+        (AuthService.currentUser?.nama.trim().isNotEmpty == true)
+            ? '${AuthService.currentUser!.nama.trim()}!'
+            : 'Bunda & Ayah!';
+
+    final String rawPosyandu = (data['posyandu_nama'] ?? '').toString().trim();
+    final String rawSapaan = (data['sapaan_keluarga'] ?? '').toString().trim();
+    final String rawTanggal = (data['tanggal_hari_ini'] ?? '').toString().trim();
+    final String rawSiklus = (data['periode_siklus'] ?? '').toString().trim();
 
     return AnakkuDashboardModel(
-      posyanduNama:
-          (data['posyandu_nama'] ?? 'Posyandu Jambu 77 - Desa Rowo Indah')
-              .toString(),
+      posyanduNama: rawPosyandu.isNotEmpty ? rawPosyandu : 'Posyandu Terpadu',
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
-      sapaanKeluarga: (data['sapaan_keluarga'] ?? 'Bunda & Ayah!').toString(),
+      sapaanKeluarga: rawSapaan.isNotEmpty ? rawSapaan : defaultSapaan,
       tanggalHariIni:
-          (data['tanggal_hari_ini'] ?? 'Kamis, 29 Oktober 2026').toString(),
+          rawTanggal.isNotEmpty ? rawTanggal : _formatTanggalHariIniIndonesia(),
       periodeSiklus:
-          (data['periode_siklus'] ?? 'Siklus Okt 2026').toString(),
+          rawSiklus.isNotEmpty ? rawSiklus : _formatPeriodeSiklusIndonesia(),
       agendaList: rawAgenda
           .whereType<Map<String, dynamic>>()
           .map(AgendaPosyanduModel.fromJson)
@@ -228,6 +272,57 @@ class AnakkuDashboardModel {
           .whereType<Map<String, dynamic>>()
           .map(BalitaAnakkuModel.fromJson)
           .toList(),
+      edukasiTerbaruList: rawEdukasi
+          .whereType<Map<String, dynamic>>()
+          .map(ArticleModel.fromJson)
+          .toList(),
     );
+  }
+
+  static String _formatTanggalHariIniIndonesia() {
+    const namaHari = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const namaBulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final now = DateTime.now();
+    return '${namaHari[now.weekday - 1]}, ${now.day} ${namaBulan[now.month - 1]} ${now.year}';
+  }
+
+  static String _formatPeriodeSiklusIndonesia() {
+    const bulanSingkat = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final now = DateTime.now();
+    return 'Siklus ${bulanSingkat[now.month - 1]} ${now.year}';
   }
 }

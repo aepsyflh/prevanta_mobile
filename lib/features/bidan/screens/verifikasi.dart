@@ -4,6 +4,7 @@ import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
+import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
 import '../models/balita_verifikasi.dart';
 import '../widgets/pemeriksaan_sheet.dart';
@@ -32,36 +33,80 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   }
 
   // ---------- DATA ----------
-  // Data balita yang tampil pada verifikasi HANYA yang sudah diukur oleh kader
-  // dan BELUM diverifikasi oleh Bidan (data belum diukur & sudah diverifikasi tidak muncul).
-  List<BalitaVerifikasi> get _all => _bidanService.allBalita
-      .where((b) => b.sudahDiukur && !b.sudahSah)
-      .toList();
+  // Data balita yang tampil pada verifikasi HANYA pengukuran yang sudah diukur oleh kader
+  // dan BELUM diverifikasi oleh Bidan (pengukuran berbeda dengan balita yang sama tampil sebagai card terpisah),
+  // diurutkan berdasarkan tanggal pengukuran terlama (FIFO).
+  List<BalitaVerifikasi> get _all {
+    final list = _bidanService.allBalita
+        .where((b) => b.sudahDiukur && !b.sudahSah)
+        .toList();
+    list.sort((a, b) => a.tanggalUkurDateTime.compareTo(b.tanggalUkurDateTime));
+    return list;
+  }
 
   List<BalitaVerifikasi> get _filtered => _all;
+
+  String _formatTanggalIndonesia(DateTime date) {
+    const hari = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const bulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final namaHari = hari[date.weekday - 1];
+    final namaBulan = bulan[date.month - 1];
+    return '$namaHari, ${date.day} $namaBulan ${date.year}';
+  }
 
   Future<void> _onPeriksa(BalitaVerifikasi b) async {
     final hasil = await showPemeriksaanSheet(context, b);
     if (hasil == null || !mounted) return;
 
-    await _bidanService.verifikasiBalita(
+    final success = await _bidanService.verifikasiBalita(
       balitaId: b.id,
+      pengukuranId: b.pengukuranId,
       status: hasil.status,
       catatan: hasil.catatan,
       tindakLanjut: hasil.tindakLanjut,
     );
 
     if (mounted) {
-      setState(() {
-        _expandedId = null;
-      });
+      if (success) {
+        setState(() {
+          _expandedId = null;
+        });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Data ${b.nama} berhasil diverifikasi & dipindahkan'),
-          backgroundColor: AppColors.primaryDark,
-        ),
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Pengukuran ${b.nama} (${b.tanggalUkur}) berhasil diverifikasi'),
+            backgroundColor: AppColors.primaryDark,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal memverifikasi data ke server. Silakan coba lagi.'),
+            backgroundColor: AppColors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -79,60 +124,8 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Bidan Top Bar (sesuai gambar) ──
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: AppColors.card,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                            size: 18, color: AppColors.textDark),
-                        onPressed: () {
-                          if (Navigator.canPop(context)) {
-                            Navigator.pop(context);
-                          } else {
-                            Navigator.pushReplacementNamed(
-                                context, AppRoutes.bidanDashboard);
-                          }
-                        },
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Verifikasi Balita',
-                        style: AppTextStyles.h3.copyWith(
-                            fontSize: 16, color: AppColors.textDark),
-                      ),
-                    ],
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.medical_services_outlined,
-                            size: 14, color: AppColors.primaryDark),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Mode Bidan',
-                          style: AppTextStyles.captionSemiBold.copyWith(
-                              fontSize: 11, color: AppColors.primaryDark),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // ── Bidan Top Bar (sama dengan Monitoring) ──
+            const KaderHeader(horizontalPadding: 16),
 
             // ── Body Scrollable ──
             Expanded(
@@ -143,64 +136,40 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Hero Banner (Pink berry sesuai gambar) ──
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            AppColors.primaryDark,
-                            AppColors.primaryDarkDeep
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    // ── Title Section (ukuran & style persis sama dengan Monitoring Bidan) ──
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'BIDAN PUSKESMAS',
+                          style: AppTextStyles.captionSemiBold.copyWith(
+                            fontSize: 11,
+                            letterSpacing: 1.4,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF9E385D),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryDark.withValues(alpha: 0.25),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Verifikasi Balita',
+                          style: AppTextStyles.h1.copyWith(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: AppColors.judulhalaman,
+                            height: 1.2,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.monitor_heart_outlined,
-                                color: Colors.white, size: 24),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tinjau rekaman penimbangan & validasi status gizi balita',
+                          style: AppTextStyles.bodyRegular.copyWith(
+                            fontSize: 13,
+                            color: const Color(0xFF6B5864),
+                            height: 1.35,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Verifikasi Balita',
-                                  style: AppTextStyles.h2.copyWith(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Tinjau rekaman penimbangan & validasi gizi balita',
-                                  style: AppTextStyles.bodyRegular.copyWith(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.8),
-                                      fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 
@@ -280,12 +249,12 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                         children: [
                           for (final b in pageItems)
                             BalitaVerifikasiCard(
-                              key: ValueKey(b.id),
+                              key: ValueKey(b.cardKey),
                               balita: b,
-                              isExpanded: _expandedId == b.id,
+                              isExpanded: _expandedId == b.cardKey,
                               onToggle: () => setState(() {
                                 _expandedId =
-                                    _expandedId == b.id ? null : b.id;
+                                    _expandedId == b.cardKey ? null : b.cardKey;
                               }),
                               onPeriksa: () => _onPeriksa(b),
                             ),

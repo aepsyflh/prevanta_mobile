@@ -684,48 +684,59 @@ class BalitaVerifikasiCard extends StatelessWidget {
   Widget _buildAvatar() {
     final b = balita;
     final isL = b.jenisKelamin == JenisKelamin.lakiLaki;
+    final avatarColor = b.status.color;
     return SizedBox(
-      width: 46,
-      height: 46,
+      width: 48,
+      height: 48,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFFBE4E8),
-              border: Border.all(color: const Color(0xFFF3C6CF), width: 1.5),
+              color: avatarColor.withValues(alpha: 0.12),
+              border: Border.all(
+                color: avatarColor.withValues(alpha: 0.25),
+                width: 1.5,
+              ),
             ),
-            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
             child: b.fotoAsset != null
-                ? Image.asset(
-                    b.fotoAsset!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => _avatarFallback(),
+                ? ClipOval(
+                    child: Image.asset(
+                      b.fotoAsset!,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _avatarFallback(avatarColor),
+                    ),
                   )
-                : _avatarFallback(),
+                : _avatarFallback(avatarColor),
           ),
           Positioned(
-            right: -2,
-            bottom: -2,
+            right: -1,
+            bottom: -1,
             child: Container(
-              width: 16,
-              height: 16,
+              width: 17,
+              height: 17,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: VColors.primary,
+                color: isL ? const Color(0xFF2563EB) : const Color(0xFFEC4899),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: Colors.white, width: 2),
               ),
-              child: Text(
-                isL ? 'L' : 'P',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 8,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
+              child: Center(
+                child: Text(
+                  isL ? 'L' : 'P',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
+                  ),
                 ),
               ),
             ),
@@ -735,8 +746,14 @@ class BalitaVerifikasiCard extends StatelessWidget {
     );
   }
 
-  Widget _avatarFallback() =>
-      const Icon(Icons.child_care_rounded, color: VColors.primary, size: 26);
+  Widget _avatarFallback(Color color) => Text(
+        balita.inisial,
+        style: TextStyle(
+          fontSize: 18,
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      );
 
   // Pill umur, atau pill "Sah" kalau sudah disahkan
   Widget _buildTag() {

@@ -1,9 +1,12 @@
-﻿// File: lib/features/orang_tua/screens/kms_screen.dart
+// File: lib/features/orang_tua/screens/kms_screen.dart
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/shared/widgets/kms_growth_chart.dart';
+
 import '../../../app/routes/app_routes.dart';
 import '../models/kms_model.dart';
 import '../service/kms_service.dart';
-import '../widgets/anakku_widgets.dart';
 import '../widgets/bottom_nav_orangTua.dart';
 import '../widgets/kms_widgets.dart';
 
@@ -17,14 +20,13 @@ class KmsScreen extends StatefulWidget {
 }
 
 class _KmsScreenState extends State<KmsScreen> {
-  // [TEMPEL BLOK 4A DI SINI: State Variables & Pemanggilan Service]
   final KmsService _service = KmsService();
   KmsPageModel? _kmsData;
   bool _isLoading = true;
   bool _hasLoadedInitial = false;
 
   int? _resolvedBalitaId;
-  int _selectedTabIndex = 0; // 0: Pengukuran Terakhir, 1: Imunisasi & vitamin
+  int _selectedHistoryTab = 0; // 0: Pengukuran Antropometri, 1: Imunisasi & Vit
   String _activeChartKey = 'tb-u'; // 'tb-u' | 'bb-u' | 'bb-tb'
 
   @override
@@ -48,11 +50,7 @@ class _KmsScreenState extends State<KmsScreen> {
     });
   }
 
-
-
-
-  // [TEMPEL BLOK 4B DI SINI: Navigasi & Method build() + _buildBody()]
-    void _kembaliKeAnakku() {
+  void _kembaliKeAnakku() {
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     } else {
@@ -60,7 +58,7 @@ class _KmsScreenState extends State<KmsScreen> {
     }
   }
 
-    void _handleBottomNavTap(int index) {
+  void _handleBottomNavTap(int index) {
     if (index == 0) {
       Navigator.pushReplacementNamed(context, AppRoutes.ortuAnakku);
     } else if (index == 1) {
@@ -79,10 +77,23 @@ class _KmsScreenState extends State<KmsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AnakkuColors.background,
-      body: SafeArea(child: _buildBody()),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top Bar dengan Tombol Kembali & Label Posyandu (Persis Kader/Bidan)
+            KmsTopBar(
+              onKembali: _kembaliKeAnakku,
+              posyanduNama: _kmsData?.posyanduNama ?? 'Posyandu Terpadu',
+            ),
+            Expanded(
+              child: _buildBody(),
+            ),
+          ],
+        ),
+      ),
       bottomNavigationBar: BottomNav(
-        currentIndex: 0, // KMS adalah sub-halaman dari Dashboard (Anakku)
+        currentIndex: 0,
         onTap: _handleBottomNavTap,
       ),
     );
@@ -91,7 +102,7 @@ class _KmsScreenState extends State<KmsScreen> {
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: AnakkuColors.primary),
+        child: CircularProgressIndicator(color: AppColors.primaryDark),
       );
     }
 
@@ -101,9 +112,15 @@ class _KmsScreenState extends State<KmsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 40,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(height: 10),
             const Text(
               'Data Buku KMS belum dapat dimuat.',
-              style: TextStyle(color: AnakkuColors.textMuted),
+              style: TextStyle(color: AppColors.textMuted),
             ),
             const SizedBox(height: 12),
             OutlinedButton(
@@ -115,66 +132,108 @@ class _KmsScreenState extends State<KmsScreen> {
       );
     }
 
+    final measurements = data.riwayatPengukuran.isNotEmpty
+        ? data.riwayatPengukuran
+        : (data.pengukuranTerakhir != null
+            ? [data.pengukuranTerakhir!]
+            : <KmsMeasurementModel>[]);
+
     return RefreshIndicator(
-      color: AnakkuColors.primary,
+      color: AppColors.primaryDark,
       onRefresh: _loadKmsData,
-      child: SingleChildScrollView(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Header AppBar Prevanta
-            PrevantaAppBar(
-              namaPosyandu: data.posyanduNama,
-              jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {
-                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
-              },
-            ),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        children: [
+          // 1. Judul Halaman (Persis Kader/Bidan)
+          Text('Profil Balita', style: AppTextStyles.h1.copyWith(fontSize: 23)),
+          const SizedBox(height: 2),
+          Text(
+            'Tumbuh kembang anak & riwayat Posyandu',
+            style: AppTextStyles.captionMedium,
+          ),
+          const SizedBox(height: 14),
 
-            // Konten dengan Padding Horizontal 16px dan Gap SizedBox yang konsisten
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 2. Tombol Kembali ke Daftar Anakku
-                  KmsBackButton(onTap: _kembaliKeAnakku),
-                  const SizedBox(height: 14),
+          // 2. Kartu Profil Balita
+          KmsProfileCard(data: data),
+          const SizedBox(height: 16),
 
-                  // 3. Kartu Profil Balita + Status Tindak Lanjut
-                  KmsProfileCard(data: data),
-                  const SizedBox(height: 16),
+          // 3. Grafik Pertumbuhan (KMS Digital) WHO
+          KmsGrowthChartCard(
+            namaPanggilan: data.namaPanggilan,
+            activeChartKey: _activeChartKey,
+            onChartTabChanged: (key) {
+              setState(() => _activeChartKey = key);
+            },
+            charts: data.charts,
+          ),
+          const SizedBox(height: 16),
 
-                  // 4. Kartu Tab: Pengukuran Terakhir vs Imunisasi & Vitamin
-                  KmsTabbedMeasurementCard(
-                    pengukuran: data.pengukuranTerakhir,
-                    imunisasiList: data.imunisasiVitaminList,
-                    selectedTabIndex: _selectedTabIndex,
-                    onTabChanged: (idx) {
-                      setState(() => _selectedTabIndex = idx);
-                    },
-                  ),
-                  const SizedBox(height: 16),
+          // 4. Pill Switcher Riwayat
+          KmsHistoryTabs(
+            selectedIndex: _selectedHistoryTab,
+            onTabChanged: (idx) {
+              setState(() => _selectedHistoryTab = idx);
+            },
+          ),
+          const SizedBox(height: 18),
 
-                  // 5. Kartu Grafik Pertumbuhan (KMS Digital) WHO
-                  KmsGrowthChartCard(
-                    namaPanggilan: data.namaPanggilan,
-                    activeChartKey: _activeChartKey,
-                    onChartTabChanged: (key) {
-                      setState(() => _activeChartKey = key);
-                    },
-                    charts: data.charts,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 6. Kartu Catatan Penyuluhan & Pendampingan
-                  KmsCounselingCard(pengukuran: data.pengukuranTerakhir),
-                ],
+          // 5. Header Section Riwayat
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _selectedHistoryTab == 0
+                    ? 'RIWAYAT PENGUKURAN BERKALA'
+                    : 'RIWAYAT IMUNISASI & VITAMIN',
+                style: AppTextStyles.captionSemiBold.copyWith(
+                  letterSpacing: .6,
+                  color: AppColors.textBody,
+                ),
               ),
-            ),
+              Text(
+                'Semua data',
+                style: AppTextStyles.captionRegular.copyWith(fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // 6. Konten Riwayat Berdasarkan Tab
+          if (_selectedHistoryTab == 0) ...[
+            if (measurements.isEmpty)
+              _buildEmptyState('Belum ada riwayat pengukuran.')
+            else
+              ...measurements.map(
+                (item) => KmsMeasurementCard(item: item),
+              ),
+          ] else ...[
+            if (data.imunisasiVitaminList.isEmpty)
+              _buildEmptyState('Belum ada riwayat imunisasi atau vitamin.')
+            else
+              ...data.imunisasiVitaminList.map(
+                (item) => KmsServiceHistoryCard(item: item),
+              ),
           ],
+
+          const SizedBox(height: 14),
+
+          // 7. Catatan Penyuluhan & Pendampingan
+          KmsCounselingCard(pengukuran: data.pengukuranTerakhir),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      decoration: kmsCardDecoration(),
+      alignment: Alignment.center,
+      child: Text(
+        message,
+        style: AppTextStyles.captionRegular.copyWith(
+          color: AppColors.textMuted,
         ),
       ),
     );

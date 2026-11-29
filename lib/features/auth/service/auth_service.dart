@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -5,9 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
+import 'package:prevanta_mobile/features/auth/models/password_reset_models.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 
+
 class AuthService {
+  final http.Client? _httpClient;
+  AuthService({this._httpClient});
+
   // Sesi statis dalam memori + ValueNotifier untuk sinkronisasi UI real-time
   static String? currentToken;
   static final ValueNotifier<UserModel?> currentUserNotifier = ValueNotifier<UserModel?>(null);
@@ -195,12 +201,21 @@ class AuthService {
     final url = Uri.parse(ApiConfig.me);
 
     try {
-      final response = await http
-          .get(
-            url,
-            headers: ApiConfig.headers(token: currentToken),
-          )
+      final response = await (_httpClient != null
+              ? _httpClient.get(
+                  url,
+                  headers: ApiConfig.headers(token: currentToken),
+                )
+              : http.get(
+                  url,
+                  headers: ApiConfig.headers(token: currentToken),
+                ))
           .timeout(const Duration(seconds: 6));
+
+      if (response.statusCode == 401) {
+        await clearSession();
+        return null;
+      }
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
@@ -216,6 +231,157 @@ class AuthService {
       return null;
     } catch (_) {
       return null;
+    }
+  }
+
+    Future<http.Response> _postJson(
+    Uri url,
+    Map<String, dynamic> payload, {
+    required Duration timeout,
+  }) {
+    final future = _httpClient != null
+        ? _httpClient.post(
+            url,
+            headers: ApiConfig.headers(),
+            body: jsonEncode(payload),
+          )
+        : http.post(
+            url,
+            headers: ApiConfig.headers(),
+            body: jsonEncode(payload),
+          );
+
+    return future.timeout(timeout);
+  }
+
+  Map<String, dynamic> _tryDecodeJson(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } catch (_) {}
+    return <String, dynamic>{};
+  }
+
+  int? _parseRetryAfterHeader(Map<String, String> headers) {
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'retry-after') {
+        return int.tryParse(entry.value.trim());
+      }
+    }
+    return null;
+  }
+
+  /// Tahap 1 & Kirim Ulang: Meminta kode OTP 6 digit ke email terdaftar.
+  Future<PasswordOtpRequestResult> requestPasswordOtp({
+    required String email,
+    bool isResend = false,
+  }) async {
+    final normalizedEmail = OrangTuaValidators.normalizeEmail(email);
+    final url = Uri.parse(ApiConfig.forgotPasswordRequestOtp);
+
+    try {
+      final response = await _postJson(
+        url,
+        {
+          'email': normalizedEmail,
+          'is_resend': isResend,
+        },
+        timeout: const Duration(seconds: 20),
+      );
+
+      final data = _tryDecodeJson(response.body);
+      return PasswordOtpRequestResult.fromJson(
+        data,
+        statusCode: response.statusCode,
+        headerRetryAfter: _parseRetryAfterHeader(response.headers),
+        fallbackEmail: normalizedEmail,
+      );
+    } on TimeoutException {
+      return PasswordOtpRequestResult.failed(
+        'Waktu permintaan habis saat mengirim email OTP. Silakan periksa koneksi internet dan coba lagi.',
+      );
+    } catch (_) {
+      return PasswordOtpRequestResult.failed(
+        'Gagal terhubung ke server backend. Pastikan koneksi internet & server aktif.',
+      );
+    }
+  }
+
+  /// Tahap 2: Memverifikasi 6 digit OTP untuk mendapatkan reset_token sementara.
+  Future<PasswordOtpVerifyResult> verifyPasswordOtp({
+    required String email,
+    required String otp,
+  }) async {
+    final normalizedEmail = OrangTuaValidators.normalizeEmail(email);
+    final cleanedOtp = otp.replaceAll(RegExp(r'\D+'), '');
+    final url = Uri.parse(ApiConfig.forgotPasswordVerifyOtp);
+
+    try {
+      final response = await _postJson(
+        url,
+        {
+          'email': normalizedEmail,
+          'otp': cleanedOtp,
+        },
+        timeout: const Duration(seconds: 12),
+      );
+
+      final data = _tryDecodeJson(response.body);
+      return PasswordOtpVerifyResult.fromJson(
+        data,
+        statusCode: response.statusCode,
+        headerRetryAfter: _parseRetryAfterHeader(response.headers),
+        fallbackEmail: normalizedEmail,
+      );
+    } on TimeoutException {
+      return PasswordOtpVerifyResult.failed(
+        'Waktu verifikasi habis. Silakan periksa koneksi internet Anda lalu coba lagi.',
+      );
+    } catch (_) {
+      return PasswordOtpVerifyResult.failed(
+        'Gagal terhubung ke server backend. Pastikan koneksi internet & server aktif.',
+      );
+    }
+  }
+
+  /// Tahap 3: Menyimpan kata sandi baru (password TIDAK di-trim).
+  Future<PasswordResetSubmitResult> resetPasswordWithOtp({
+    required String email,
+    required String resetToken,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final normalizedEmail = OrangTuaValidators.normalizeEmail(email);
+    final url = Uri.parse(ApiConfig.forgotPasswordResetPassword);
+
+    try {
+      final response = await _postJson(
+        url,
+        {
+          'email': normalizedEmail,
+          'reset_token': resetToken.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+        timeout: const Duration(seconds: 12),
+      );
+
+      final data = _tryDecodeJson(response.body);
+      return PasswordResetSubmitResult.fromJson(
+        data,
+        statusCode: response.statusCode,
+        headerRetryAfter: _parseRetryAfterHeader(response.headers),
+      );
+    } on TimeoutException {
+      return PasswordResetSubmitResult.failed(
+        'Waktu penyimpanan kata sandi habis. Silakan coba lagi.',
+      );
+    } catch (_) {
+      return PasswordResetSubmitResult.failed(
+        'Gagal terhubung ke server backend. Pastikan koneksi internet & server aktif.',
+      );
     }
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 
 // ─────────────────────────────────────────────
 // MODEL DATA BALITA MONITORING
@@ -21,6 +22,8 @@ class BalitaMonitoringItem {
   final String? referralLabel;
   final String initial;
   final Color avatarColor;
+  final Color? avatarBgColor;
+  final Color? avatarTextColor;
   final String jenisKelamin; // 'L' atau 'P'
   final String? photoUrl;
 
@@ -40,6 +43,8 @@ class BalitaMonitoringItem {
     this.referralLabel,
     required this.initial,
     required this.avatarColor,
+    this.avatarBgColor,
+    this.avatarTextColor,
     this.jenisKelamin = 'L',
     this.photoUrl,
   });
@@ -279,9 +284,9 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),

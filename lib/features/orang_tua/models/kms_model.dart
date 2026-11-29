@@ -1,4 +1,5 @@
 // File: lib/features/orang_tua/models/kms_model.dart
+import 'package:prevanta_mobile/shared/models/kms_chart_point_model.dart';
 
 // [TEMPEL BLOK 1A DI SINI: KmsMeasurementModel]
 class KmsMeasurementModel {
@@ -154,36 +155,6 @@ class KmsImmunizationRecordModel {
 
 
 
-// [TEMPEL BLOK 1C DI SINI: KmsChartPointModel]
-class KmsChartPointModel {
-  final double x;
-  final double y;
-  final String labelX;
-  final String calloutTitle;
-  final String calloutSub;
-
-  const KmsChartPointModel({
-    required this.x,
-    required this.y,
-    required this.labelX,
-    required this.calloutTitle,
-    required this.calloutSub,
-  });
-
-  factory KmsChartPointModel.fromJson(Map<String, dynamic> json) {
-    return KmsChartPointModel(
-      x: double.tryParse('${json['x'] ?? 0}') ?? 0.0,
-      y: double.tryParse('${json['y'] ?? 0}') ?? 0.0,
-      labelX: (json['label_x'] ?? '').toString(),
-      calloutTitle: (json['callout_title'] ?? '').toString(),
-      calloutSub: (json['callout_sub'] ?? '').toString(),
-    );
-  }
-}
-
-
-
-
 // [TEMPEL BLOK 1D DI SINI: KmsPageModel]
 class KmsPageModel {
   final int id;
@@ -197,7 +168,9 @@ class KmsPageModel {
   final String domisili;
   final String posyanduNama;
   final int notifCount;
+  final String? fotoProfil;
   final KmsMeasurementModel? pengukuranTerakhir;
+  final List<KmsMeasurementModel> riwayatPengukuran;
   final List<KmsImmunizationRecordModel> imunisasiVitaminList;
   final Map<String, List<KmsChartPointModel>> charts;
 
@@ -213,15 +186,18 @@ class KmsPageModel {
     required this.domisili,
     required this.posyanduNama,
     required this.notifCount,
+    this.fotoProfil,
     this.pengukuranTerakhir,
+    this.riwayatPengukuran = const [],
     required this.imunisasiVitaminList,
     required this.charts,
   });
 
-  /// Nama panggilan pendek anak untuk legenda grafik (contoh: "Pertumbuhan Arka")
+  bool get isLakiLaki => jenisKelamin.toUpperCase() == 'L';
+
+  /// Nama panggilan pendek anak untuk legenda grafik (contoh: "Pertumbuhan Revalino")
   String get namaPanggilan {
     final parts = nama.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) return parts[1];
     return parts.first;
   }
 
@@ -231,6 +207,18 @@ class KmsPageModel {
         : json;
 
     final rawPengukuran = data['pengukuran_terakhir'];
+    final rawRiwayat = data['riwayat_pengukuran'] ?? data['pengukuran'];
+    List<KmsMeasurementModel> riwayatList = [];
+    if (rawRiwayat is List) {
+      riwayatList = rawRiwayat
+          .whereType<Map<String, dynamic>>()
+          .map(KmsMeasurementModel.fromJson)
+          .toList();
+    }
+    if (riwayatList.isEmpty && rawPengukuran is Map<String, dynamic>) {
+      riwayatList = [KmsMeasurementModel.fromJson(rawPengukuran)];
+    }
+
     final rawImunisasi = data['imunisasi_vitamin'] is List
         ? data['imunisasi_vitamin'] as List<dynamic>
         : const [];
@@ -269,12 +257,13 @@ class KmsPageModel {
       namaOrangTua: (data['nama_orang_tua'] ?? '-').toString(),
       domisili: (data['domisili'] ?? '-').toString(),
       posyanduNama:
-          (data['posyandu_nama'] ?? 'Posyandu Jambu 77 - Desa Rowo Indah')
-              .toString(),
+          (data['posyandu_nama'] ?? 'Posyandu Terpadu').toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
+      fotoProfil: (data['foto_profil_url'] ?? data['foto_profil'])?.toString(),
       pengukuranTerakhir: rawPengukuran is Map<String, dynamic>
           ? KmsMeasurementModel.fromJson(rawPengukuran)
           : null,
+      riwayatPengukuran: riwayatList,
       imunisasiVitaminList: rawImunisasi
           .whereType<Map<String, dynamic>>()
           .map(KmsImmunizationRecordModel.fromJson)

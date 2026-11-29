@@ -1,58 +1,68 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+
 class ApiConfig {
-  /// Base URL API Laravel.
-  /// Sesuaikan dengan platform yang kamu gunakan:
-  /// - Android Emulator : 'http://10.0.2.2:8000/api'
-  /// - Windows / Web / iOS Sim : 'http://127.0.0.1:8000/api'
-  /// - HP Fisik (Wi-Fi) : 'http://IP_KOMPUTER_ANDA:8000/api'
-  static const String baseUrl = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'http://127.0.0.1:8000/api',
-  );
+  static const String _envBaseUrl = String.fromEnvironment('API_URL');
+  static String get baseUrl {
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl;
+    }
+    //url web chrome
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000/api';
+    }
+    //url emulator android
+    return 'http://127.0.0.1:8000/api';
+  }
 
   // --- Endpoints Auth (Public & Shared) ---
-  static const String login = '$baseUrl/login';
-  static const String register = '$baseUrl/register';
-  static const String logout = '$baseUrl/logout';
-  static const String me = '$baseUrl/me';
+  static String get login => '$baseUrl/login';
+  static String get register => '$baseUrl/register';
+  static String get logout => '$baseUrl/logout';
+  static String get me => '$baseUrl/me';
+  static String get forgotPasswordRequestOtp =>
+      '$baseUrl/forgot-password/request-otp';
+  static String get forgotPasswordVerifyOtp =>
+      '$baseUrl/forgot-password/verify-otp';
+  static String get forgotPasswordResetPassword =>
+      '$baseUrl/forgot-password/reset-password';
 
   // --- Endpoints Kader (/api/kader/...) ---
-  static const String kaderDashboard = '$baseUrl/kader/dashboard';
-  static const String kaderMonitoringBalita =
-      '$baseUrl/kader/monitoring-balita';
-  static const String kaderBalita = '$baseUrl/kader/balita';
+  static String get kaderDashboard => '$baseUrl/kader/dashboard';
+  static String get kaderMonitoringBalita => '$baseUrl/kader/monitoring-balita';
+  static String get kaderBalita => '$baseUrl/kader/balita';
   static String kaderBalitaKms(int balitaId) => '$kaderBalita/$balitaId/kms';
-  static const String kaderPengukuranOptions =
+  static String get kaderPengukuranOptions =>
       '$baseUrl/kader/pengukuran/options';
   static String kaderBalitaPengukuran(int balitaId) =>
       '$kaderBalita/$balitaId/pengukuran';
-  static const String kaderOrangTua = '$baseUrl/kader/orang-tua';
-  static const String kaderJadwal = '$baseUrl/kader/jadwal';
-  static const String kaderEdukasi = '$baseUrl/kader/edukasi';
-  static const String kaderEdukasiKategori = '$baseUrl/kader/edukasi/kategori';
+  static String get kaderOrangTua => '$baseUrl/kader/orang-tua';
+  static String get kaderJadwal => '$baseUrl/kader/jadwal';
+  static String get kaderEdukasi => '$baseUrl/kader/edukasi';
+  static String get kaderEdukasiKategori => '$baseUrl/kader/edukasi/kategori';
 
   // Backward compatibility aliases
-  static const String dashboard = kaderDashboard;
-  static const String monitoringBalita = kaderMonitoringBalita;
-  static const String balita = kaderBalita;
-  static const String orangTua = kaderOrangTua;
-  static const String jadwal = kaderJadwal;
-  static const String edukasi = kaderEdukasi;
+  static String get dashboard => kaderDashboard;
+  static String get monitoringBalita => kaderMonitoringBalita;
+  static String get balita => kaderBalita;
+  static String get orangTua => kaderOrangTua;
+  static String get jadwal => kaderJadwal;
+  static String get edukasi => kaderEdukasi;
 
   // --- Endpoints Bidan (/api/bidan/...) ---
-  static const String bidanDashboard = '$baseUrl/bidan/dashboard';
-  static const String bidanMonitoringBalita =
-      '$baseUrl/bidan/monitoring-balita';
-  static const String bidanBalita = '$baseUrl/bidan/balita';
+  static String get bidanDashboard => '$baseUrl/bidan/dashboard';
+  static String get bidanMonitoringBalita => '$baseUrl/bidan/monitoring-balita';
+  static String get bidanBalita => '$baseUrl/bidan/balita';
+  static String bidanBalitaKms(int balitaId) => '$bidanBalita/$balitaId/kms';
 
   // --- Endpoints Orang Tua (/api/ortu/...) ---
-  static const String ortuEdukasi = '$baseUrl/orangtua/edukasi';
-  static const String ortuEdukasiKategori =
-      '$baseUrl/orangtua/edukasi/kategori';
-  static const String ortuDashboard = '$baseUrl/ortu/dashboard';
-  static const String ortuMonitoring = '$baseUrl/ortu/monitoring';
-  static const String ortuRiwayat = '$baseUrl/ortu/riwayat';
-  static const String ortuJadwal = '$baseUrl/ortu/jadwal';
-  static const String ortuProfil = '$baseUrl/ortu/profil';
+  static String get ortuEdukasi => '$baseUrl/orangtua/edukasi';
+  static String get ortuEdukasiKategori => '$baseUrl/orangtua/edukasi/kategori';
+  static String get ortuDashboard => '$baseUrl/ortu/dashboard';
+  static String get ortuMonitoring => '$baseUrl/ortu/monitoring';
+  static String get ortuRiwayat => '$baseUrl/ortu/riwayat';
+  static String get ortuJadwal => '$baseUrl/ortu/jadwal';
+  static String get ortuProfil => '$baseUrl/ortu/profil';
 
   // --- Helper Headers ---
     /// Menyusun URL penuh untuk berkas publik Laravel Storage (`disk: public`)

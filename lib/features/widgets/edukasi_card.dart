@@ -13,13 +13,17 @@ class EdukasiCard extends StatelessWidget {
     this.onTap,
   });
 
-  void _showDetail(BuildContext context) {
+  static void showDetail(BuildContext context, ArticleModel article) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _EdukasiDetailSheet(article: article),
+      builder: (_) => EdukasiDetailSheet(article: article),
     );
+  }
+
+  void _showDetail(BuildContext context) {
+    showDetail(context, article);
   }
 
   @override
@@ -185,10 +189,10 @@ class EdukasiCard extends StatelessWidget {
 }
 
 /// Bottom sheet detail artikel edukasi
-class _EdukasiDetailSheet extends StatelessWidget {
+class EdukasiDetailSheet extends StatelessWidget {
   final ArticleModel article;
 
-  const _EdukasiDetailSheet({required this.article});
+  const EdukasiDetailSheet({super.key, required this.article});
 
   @override
   Widget build(BuildContext context) {

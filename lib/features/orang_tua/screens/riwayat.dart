@@ -67,17 +67,19 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
 
     final data = _data;
     if (data == null) {
-      return Center(
-        child: OutlinedButton(
-          onPressed: _load,
-          child: const Text('Coba Lagi'),
-        ),
+      return OrtuErrorStateView(
+        title: 'Riwayat Belum Dapat Dimuat',
+        message:
+            'Tidak dapat mengambil data riwayat anak dari server. Periksa koneksi internet Anda lalu coba lagi.',
+        onRetry: _load,
       );
     }
 
+    final anakAktif = data.anakAktif;
+
     return RefreshIndicator(
       color: AnakkuColors.primary,
-      onRefresh: () => _load(anakId: data.anakAktif.id),
+      onRefresh: () => _load(anakId: anakAktif?.id),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
@@ -114,26 +116,34 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  AnakSelectorCard(
-                    anak: data.anakAktif,
-                    daftarAnak: data.daftarAnak,
-                    onGanti: (id) => _load(anakId: id),
-                  ),
-                  const SizedBox(height: 20),
-                  RiwayatTabSwitcher(
-                    index: _tabIndex,
-                    onChanged: (i) => setState(() => _tabIndex = i),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_tabIndex == 0)
-                    ..._tabAntropometri(data)
-                  else
-                    ..._tabImunisasi(data),
-                  const SizedBox(height: 20),
-                  if (_tabIndex == 0)
-                    const EnkripsiFooter()
-                  else
-                    SyncInfoBox(diperbarui: data.diperbaruiLabel),
+                  if (anakAktif == null || data.daftarAnak.isEmpty)
+                    EmptyAnakCard(
+                      onRefresh: _load,
+                      subtitle:
+                          'Belum ada data anak yang terdaftar pada akun Anda. Silakan hubungi kader Posyandu setempat untuk mendaftarkan buah hati Anda agar riwayat pemeriksaan dapat ditampilkan.',
+                    )
+                  else ...[
+                    AnakSelectorCard(
+                      anak: anakAktif,
+                      daftarAnak: data.daftarAnak,
+                      onGanti: (id) => _load(anakId: id),
+                    ),
+                    const SizedBox(height: 20),
+                    RiwayatTabSwitcher(
+                      index: _tabIndex,
+                      onChanged: (i) => setState(() => _tabIndex = i),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_tabIndex == 0)
+                      ..._tabAntropometri(data)
+                    else
+                      ..._tabImunisasi(data),
+                    const SizedBox(height: 20),
+                    if (_tabIndex == 0)
+                      const EnkripsiFooter()
+                    else
+                      SyncInfoBox(diperbarui: data.diperbaruiLabel),
+                  ],
                 ],
               ),
             ),
