@@ -1,17 +1,49 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 
 /// Widget root aplikasi Prevanta.
 ///
-/// Berisi konfigurasi MaterialApp: tema, routing, dan pengaturan umum.
-class PrevantaApp extends StatelessWidget {
+/// Berisi konfigurasi MaterialApp: tema, routing, global navigatorKey (deep-link notifikasi),
+/// dan sinkronisasi pengingat lokal otomatis saat aplikasi kembali aktif (resumed).
+class PrevantaApp extends StatefulWidget {
   const PrevantaApp({super.key});
+
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
+  @override
+  State<PrevantaApp> createState() => _PrevantaAppState();
+}
+
+class _PrevantaAppState extends State<PrevantaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Sinkronisasi Diff & Reconcile (ter-throttle 15 menit agar hemat baterai)
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: PrevantaApp.navigatorKey,
       title: 'Prevanta',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

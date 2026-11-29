@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/core/widgets/app_text_field.dart';
 import 'package:prevanta_mobile/features/kader/service/jadwal_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
+import 'package:prevanta_mobile/features/orang_tua/widgets/notifikasi_settings_sheet.dart';
 
 class JadwalPage extends StatefulWidget {
   const JadwalPage({super.key});
@@ -19,6 +22,10 @@ class _JadwalPageState extends State<JadwalPage> {
 
   final TextEditingController _namaKegiatanController = TextEditingController();
   final TextEditingController _tanggalController = TextEditingController();
+  final TextEditingController _waktuMulaiController =
+      TextEditingController(text: '08:00');
+  final TextEditingController _waktuSelesaiController =
+      TextEditingController(text: '11:30');
   final TextEditingController _lokasiController = TextEditingController();
   final TextEditingController _keteranganController = TextEditingController();
 
@@ -34,12 +41,19 @@ class _JadwalPageState extends State<JadwalPage> {
   void initState() {
     super.initState();
     _loadJadwal();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(showNotificationPermissionPrePrompt(context));
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi());
+    });
   }
 
   @override
   void dispose() {
     _namaKegiatanController.dispose();
     _tanggalController.dispose();
+    _waktuMulaiController.dispose();
+    _waktuSelesaiController.dispose();
     _lokasiController.dispose();
     _keteranganController.dispose();
     super.dispose();
@@ -94,6 +108,37 @@ class _JadwalPageState extends State<JadwalPage> {
     }
   }
 
+  /// Memilih jam mulai / selesai kegiatan
+  Future<void> _selectTime(TextEditingController controller) async {
+    final parts = controller.text.split(':');
+    final initial = TimeOfDay(
+      hour: int.tryParse(parts.isNotEmpty ? parts[0] : '8') ?? 8,
+      minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primaryDark,
+              onPrimary: Colors.white,
+              onSurface: AppColors.textDark,
+            ),
+          ),
+          child: child!,
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      final hh = picked.hour.toString().padLeft(2, '0');
+      final mm = picked.minute.toString().padLeft(2, '0');
+      setState(() => controller.text = '$hh:$mm');
+    }
+  }
+
   /// Menyimpan jadwal baru via API
   Future<void> _simpanJadwal() async {
     if (!_formKey.currentState!.validate()) return;
@@ -109,6 +154,8 @@ class _JadwalPageState extends State<JadwalPage> {
     final result = await _jadwalService.createJadwal(
       jenisKegiatan: _namaKegiatanController.text.trim(),
       tanggal: _selectedDateApi,
+      waktuMulai: _waktuMulaiController.text.trim(),
+      waktuSelesai: _waktuSelesaiController.text.trim(),
       lokasi: _lokasiController.text.trim(),
       keterangan: _keteranganController.text.trim(),
     );
@@ -119,11 +166,14 @@ class _JadwalPageState extends State<JadwalPage> {
     if (result.success) {
       _namaKegiatanController.clear();
       _tanggalController.clear();
+      _waktuMulaiController.text = '08:00';
+      _waktuSelesaiController.text = '11:30';
       _lokasiController.clear();
       _keteranganController.clear();
       _selectedDateApi = '';
 
       _loadJadwal();
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi(force: true));
 
       showModalBottomSheet(
         context: context,
@@ -233,6 +283,9 @@ class _JadwalPageState extends State<JadwalPage> {
       );
       if (result.success) {
         _loadJadwal();
+        unawaited(
+          PushNotificationService.instance.syncSchedulesFromApi(force: true),
+        );
       }
     }
   }
@@ -389,24 +442,52 @@ class _JadwalPageState extends State<JadwalPage> {
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: const Color(0xFF881337).withValues(alpha: 0.15),
-                      width: 1,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFF881337).withValues(alpha: 0.15),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        '${_daftarJadwal.length} Kegiatan',
+                        style: const TextStyle(
+                          color: Color(0xFF881337),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '${_daftarJadwal.length} Kegiatan',
-                    style: const TextStyle(
-                      color: Color(0xFF881337),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () => showNotifikasiSettingsSheet(context),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF881337).withValues(alpha: 0.15),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.tune_rounded,
+                          size: 16,
+                          color: Color(0xFF881337),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -573,6 +654,25 @@ class _JadwalPageState extends State<JadwalPage> {
                         ),
                       ],
                     ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 12,
+                          color: Color(0xFFE11D48),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          item.waktuLabel,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
                     if (item.lokasi.isNotEmpty)
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -722,6 +822,42 @@ class _JadwalPageState extends State<JadwalPage> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppTextField(
+                        controller: _waktuMulaiController,
+                        label: 'Jam Mulai',
+                        hintText: '08:00',
+                        isRequired: true,
+                        readOnly: true,
+                        onTap: () => _selectTime(_waktuMulaiController),
+                        suffixIcon: const Icon(
+                          Icons.access_time_rounded,
+                          size: 18,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppTextField(
+                        controller: _waktuSelesaiController,
+                        label: 'Jam Selesai',
+                        hintText: '11:30',
+                        isRequired: false,
+                        readOnly: true,
+                        onTap: () => _selectTime(_waktuSelesaiController),
+                        suffixIcon: const Icon(
+                          Icons.access_time_outlined,
+                          size: 18,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 AppTextField(

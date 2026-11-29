@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "842976264766",
+    "project_id": "prevanta-posyandu",
+    "storage_bucket": "prevanta-posyandu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:842976264766:android:a7392261c31a105e81076f",
+        "android_client_info": {
+          "package_name": "com.example.prevanta_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMkHvhg3iTPibZeRWNAAzwAQlzsW-k5uM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
