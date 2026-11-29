@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
@@ -108,11 +109,22 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       children: [
-        Text('Profil Balita', style: AppTextStyles.h1.copyWith(fontSize: 23)),
-        const SizedBox(height: 2),
+        Text(
+          'Profil Balita',
+          style: AppTextStyles.h1.copyWith(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            color: AppColors.judulhalaman,
+          ),
+        ),
+        const SizedBox(height: 3),
         Text(
           'Tumbuh kembang anak & riwayat Posyandu',
-          style: AppTextStyles.captionMedium,
+          style: AppTextStyles.bodyRegular.copyWith(
+            fontSize: 13,
+            color: const Color(0xFF475569),
+          ),
         ),
         const SizedBox(height: 16),
         SizedBox(
@@ -267,15 +279,7 @@ class _ProfileCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 27,
-                backgroundColor: AppColors.primaryLight,
-                child: Icon(
-                  isBoy ? Icons.boy_rounded : Icons.girl_rounded,
-                  color: AppColors.primaryDark,
-                  size: 32,
-                ),
-              ),
+              _AvatarBalita(profil: profil, isBoy: isBoy),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -738,6 +742,75 @@ class _ServiceHistoryCard extends StatelessWidget {
   }
 }
 
+/// Widget avatar balita: foto dari server → inisial nama → icon gender.
+class _AvatarBalita extends StatelessWidget {
+  final ProfilBalita profil;
+  final bool isBoy;
+  const _AvatarBalita({required this.profil, required this.isBoy});
+
+  @override
+  Widget build(BuildContext context) {
+    final fotoUrl = profil.fotoProfil != null
+        ? ApiConfig.resolveStorageUrl(profil.fotoProfil)
+        : null;
+
+    final isCustomPhoto = fotoUrl != null &&
+        fotoUrl.isNotEmpty &&
+        !fotoUrl.contains('ui-avatars.com');
+
+    // Ada foto upload asli dari server
+    if (isCustomPhoto) {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: AppColors.primaryDark,
+        child: ClipOval(
+          child: Image.network(
+            fotoUrl,
+            width: 54,
+            height: 54,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => _fallbackInisial(),
+          ),
+        ),
+      );
+    }
+
+    // Inisial brand Prevanta (#B02A5A + teks putih) seperti di web
+    return _fallbackInisial();
+  }
+
+  Widget _fallbackInisial() {
+    final inisial = profil.inisial;
+    if (inisial != null && inisial.isNotEmpty) {
+      return CircleAvatar(
+        radius: 27,
+        backgroundColor: AppColors.primaryDark,
+        child: Text(
+          inisial,
+          style: AppTextStyles.bodySemiBold.copyWith(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    }
+
+    // Fallback icon gender jika tidak ada nama/inisial
+    return CircleAvatar(
+      radius: 27,
+      backgroundColor: AppColors.primaryDark,
+      child: _fallbackIcon(isBoy),
+    );
+  }
+
+  Widget _fallbackIcon(bool isBoy) => Icon(
+    isBoy ? Icons.boy_rounded : Icons.girl_rounded,
+    color: Colors.white,
+    size: 32,
+  );
+}
+
 class _EmptyHistory extends StatelessWidget {
   final String message;
   const _EmptyHistory({required this.message});
@@ -765,10 +838,12 @@ BoxDecoration _cardDecoration() => BoxDecoration(
 
 Color _statusColor(String status) {
   final normalized = status.toLowerCase();
-  if (normalized.contains('sangat pendek') || normalized.contains('buruk'))
+  if (normalized.contains('sangat pendek') || normalized.contains('buruk')) {
     return AppColors.red;
-  if (normalized.contains('pendek') || normalized.contains('kurang'))
+  }
+  if (normalized.contains('pendek') || normalized.contains('kurang')) {
     return AppColors.amber;
+  }
   return AppColors.greenDark;
 }
 

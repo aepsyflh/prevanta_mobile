@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 // --- Import semua screen ---
 import 'package:prevanta_mobile/features/auth/screens/splash_screen.dart';
 import 'package:prevanta_mobile/features/auth/screens/login.dart';
 import 'package:prevanta_mobile/shared/screens/dashboard.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
+import 'package:prevanta_mobile/features/kader/screens/edit_balita.dart';
 import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
@@ -18,6 +19,7 @@ import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/profil_orang_tua.dart';
 import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
 import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
+import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 
 class AppRoutes {
   // --- Auth ---
@@ -29,6 +31,7 @@ class AppRoutes {
   static const String kaderMonitoring = '/kader/monitoring';
   static const String kaderProfilBalita = '/kader/balita/kms';
   static const String kaderTambahBalita = '/kader/tambah-balita';
+  static const String kaderEditBalita = '/kader/edit-balita';
   static const String kaderJadwal = '/kader/jadwal';
   static const String kaderEdukasi = '/kader/edukasi';
   static const String kaderCreateEdukasi = '/kader/create-edukasi';
@@ -60,6 +63,16 @@ class AppRoutes {
       kaderMonitoring: (context) => const KaderMonitoringPage(),
       kaderProfilBalita: (context) => const KaderProfilBalitaPage(),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
+      kaderEditBalita: (context) {
+        final args = ModalRoute.of(context)?.settings.arguments;
+        if (args is Map<String, dynamic>) {
+          return EditBalitaScreen(
+            balitaId: args['balitaId']?.toString() ?? '',
+            initialItem: args['initialItem'] as BalitaMonitoringItem?,
+          );
+        }
+        return EditBalitaScreen(balitaId: args?.toString() ?? '');
+      },
       kaderJadwal: (context) => const JadwalPage(),
       kaderEdukasi: (context) => const KaderEdukasiPage(),
       kaderCreateEdukasi: (context) => const CreateEdukasiPage(),

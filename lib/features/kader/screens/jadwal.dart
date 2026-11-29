@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
@@ -240,42 +240,49 @@ class _JadwalPageState extends State<JadwalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const KaderHeader(horizontalPadding: 16),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadJadwal,
-                color: AppColors.primaryDark,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 8),
-                        _buildTitleSection(),
-                        const SizedBox(height: 20),
+      backgroundColor: const Color(0xFFFBF6F7),
+      body: Stack(
+        children: [
+          // Latar Belakang Kurva Organik Pastel Khas Mockup
+          _buildMockupBackground(),
 
-                        // Card Agenda Jadwal Mendatang (Sesuai Desain yang Diminta)
-                        _buildAgendaSection(),
-                        const SizedBox(height: 24),
+          SafeArea(
+            child: Column(
+              children: [
+                const KaderHeader(horizontalPadding: 16),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadJadwal,
+                    color: AppColors.primaryDark,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 8),
+                            _buildTitleSection(),
+                            const SizedBox(height: 20),
 
-                        // Card Form Tambah Jadwal Baru
-                        _buildFormTambahJadwal(),
-                        const SizedBox(height: 20),
-                      ],
+                            // Card Agenda Jadwal Mendatang (Sesuai Desain yang Diminta)
+                            _buildAgendaSection(),
+                            const SizedBox(height: 24),
+
+                            // Card Form Tambah Jadwal Baru
+                            _buildFormTambahJadwal(),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: AppBottomNavBar.kader(
         currentIndex: _selectedNavIndex,
@@ -302,18 +309,18 @@ class _JadwalPageState extends State<JadwalPage> {
           'KADER POSYANDU',
           style: AppTextStyles.captionSemiBold.copyWith(
             fontSize: 11,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF9E385D),
+            letterSpacing: 1.3,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryDark,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           'Jadwal Kegiatan',
           style: AppTextStyles.h1.copyWith(
             fontSize: 24,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+            letterSpacing: -0.6,
             color: AppColors.judulhalaman,
             height: 1.2,
           ),
@@ -323,7 +330,7 @@ class _JadwalPageState extends State<JadwalPage> {
           'Kelola agenda pelayanan dan kegiatan posyandu',
           style: AppTextStyles.bodyRegular.copyWith(
             fontSize: 13,
-            color: const Color(0xFF6B5864),
+            color: const Color(0xFF475569),
             height: 1.35,
           ),
         ),
@@ -339,13 +346,13 @@ class _JadwalPageState extends State<JadwalPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFFCE7F3),
-          width: 1,
+          color: const Color(0xFFF0E5EB),
+          width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
+            color: const Color(0xFFBE3455).withValues(alpha: 0.04),
+            blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
@@ -637,14 +644,14 @@ class _JadwalPageState extends State<JadwalPage> {
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.primaryDark.withValues(alpha: 0.15),
-          width: 1,
+          color: const Color(0xFFF0E5EB),
+          width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: const Color(0xFFBE3455).withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -769,6 +776,66 @@ class _JadwalPageState extends State<JadwalPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMockupBackground() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFFFFF0F3),
+                    Color(0xFFFDF6F8),
+                    Color(0xFFFAF7F6),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+            Positioned(
+              top: -60,
+              right: -50,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE4EA).withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 220,
+              left: -70,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE8EE).withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 60,
+              right: -80,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE2E8).withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

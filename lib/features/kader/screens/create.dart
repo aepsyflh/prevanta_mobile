@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
@@ -37,12 +39,87 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
   bool _isLoadingOrtu = false;
   bool _isSubmitting = false;
 
+  File? _selectedImage;
+
   @override
   void initState() {
     super.initState();
     _loadOrtuList();
     _ortuSearchController.addListener(_filterOrtu);
     _nikController.addListener(() => setState(() {}));
+    _namaController.addListener(() => setState(() {}));
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        setState(() {
+          _selectedImage = File(picked.path);
+        });
+      }
+    } catch (_) {}
+  }
+
+  void _showImagePickerOptions() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Text(
+                'Pilih Sumber Foto Balita',
+                style: AppTextStyles.bodySemiBold.copyWith(fontSize: 15),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primaryLight,
+                  child: Icon(Icons.camera_alt_outlined, color: AppColors.primaryDark),
+                ),
+                title: const Text('Ambil dari Kamera'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primaryLight,
+                  child: Icon(Icons.photo_library_outlined, color: AppColors.primaryDark),
+                ),
+                title: const Text('Pilih dari Galeri'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -207,22 +284,42 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
       final tanggalLahir =
           '${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}';
 
-      final response = await http.post(
-        Uri.parse(ApiConfig.balita),
-        headers: {
+      final http.Response response;
+      if (_selectedImage != null) {
+        final request = http.MultipartRequest('POST', Uri.parse(ApiConfig.balita));
+        request.headers.addAll({
           'Authorization': 'Bearer $token',
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'orang_tua_id': _selectedOrtu!['id'],
-          'nama': _namaController.text.trim(),
-          'nik': _nikController.text.trim(),
-          'tanggal_lahir': tanggalLahir,
-          'jenis_kelamin': _selectedGender,
-          'alamat': _alamatController.text.trim(),
-        }),
-      );
+        });
+        request.fields['orang_tua_id'] = _selectedOrtu!['id']!;
+        request.fields['nama'] = _namaController.text.trim();
+        request.fields['nik'] = _nikController.text.trim();
+        request.fields['tanggal_lahir'] = tanggalLahir;
+        request.fields['jenis_kelamin'] = _selectedGender!;
+        request.fields['alamat'] = _alamatController.text.trim();
+        request.files.add(
+          await http.MultipartFile.fromPath('foto_profil', _selectedImage!.path),
+        );
+        final streamed = await request.send();
+        response = await http.Response.fromStream(streamed);
+      } else {
+        response = await http.post(
+          Uri.parse(ApiConfig.balita),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'orang_tua_id': _selectedOrtu!['id'],
+            'nama': _namaController.text.trim(),
+            'nik': _nikController.text.trim(),
+            'tanggal_lahir': tanggalLahir,
+            'jenis_kelamin': _selectedGender,
+            'alamat': _alamatController.text.trim(),
+          }),
+        );
+      }
 
       if (!mounted) return;
 
@@ -322,6 +419,10 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                       // HEADER FORMULIR
                       _buildFormHeader(),
                       const SizedBox(height: 20),
+
+                      // FOTO PROFIL BALITA
+                      _buildPhotoSection(),
+                      const SizedBox(height: 12),
 
                       // NAMA BALITA
                       _buildSectionCard(
@@ -484,7 +585,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                             : ListView.separated(
                                 shrinkWrap: true,
                                 itemCount: _filteredOrtuList.length,
-                                separatorBuilder: (_, __) =>
+                                separatorBuilder: (context, index) =>
                                     const Divider(height: 1, color: AppColors.borderSoft),
                                 itemBuilder: (context, index) {
                                   final ortu = _filteredOrtuList[index];
@@ -774,6 +875,122 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
 
   // ── Helper Widgets ──────────────────────────────────────────────────────────
 
+  Widget _buildPhotoSection() {
+    final String initial = _namaController.text.trim().isNotEmpty
+        ? _namaController.text.trim()[0].toUpperCase()
+        : 'B';
+
+    return _buildSectionCard(
+      children: [
+        _buildFieldLabel(
+          'Foto Profil Balita',
+          isRequired: false,
+          trailing: _buildFieldHintTop('Opsional'),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            // Preview Avatar (72x72 Lingkaran seperti di Web)
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primaryLight,
+                border: Border.all(
+                  color: AppColors.primaryDark,
+                  width: 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryDark.withValues(alpha: 0.12),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: _selectedImage != null
+                    ? Image.file(
+                        _selectedImage!,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                      )
+                    : Center(
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            // Tombol Pilih / Ubah & Hapus
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _showImagePickerOptions,
+                    icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                    label: Text(
+                      _selectedImage != null ? 'Ubah Foto' : 'Pilih Foto Balita',
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 12,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textDark,
+                      side: const BorderSide(color: AppColors.border),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                  if (_selectedImage != null)
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _selectedImage = null;
+                        });
+                      },
+                      icon: const Icon(Icons.delete_outline, size: 16, color: AppColors.red),
+                      label: Text(
+                        'Hapus',
+                        style: AppTextStyles.captionSemiBold.copyWith(
+                          color: AppColors.red,
+                          fontSize: 12,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Keterangan di bawah avatar lebar penuh (Full Width)
+        _buildHintRow(
+          'Format JPG, PNG, WebP (Maks. 3MB). Jika kosong, avatar otomatis menggunakan inisial nama balita.',
+        ),
+      ],
+    );
+  }
+
   /// Header formulir dengan ikon dan deskripsi.
   Widget _buildFormHeader() {
     return Container(
@@ -849,29 +1066,33 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        RichText(
-          text: TextSpan(
-            style: AppTextStyles.h3.copyWith(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textDark,
-            ),
-            children: [
-              TextSpan(text: text),
-              if (isRequired)
-                const TextSpan(
-                  text: ' *',
-                  style: TextStyle(
-                    color: AppColors.primaryDark,
-                    fontWeight: FontWeight.bold,
+        Flexible(
+          child: RichText(
+            text: TextSpan(
+              style: AppTextStyles.h3.copyWith(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textDark,
+              ),
+              children: [
+                TextSpan(text: text),
+                if (isRequired)
+                  const TextSpan(
+                    text: ' *',
+                    style: TextStyle(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
-        if (trailing != null)
-          trailing
-        else if (isRequiredText != null)
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing,
+        ] else if (isRequiredText != null) ...[
+          const SizedBox(width: 8),
           Text(
             isRequiredText,
             style: AppTextStyles.captionSemiBold.copyWith(
@@ -879,6 +1100,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
               fontSize: 11,
             ),
           ),
+        ],
       ],
     );
   }

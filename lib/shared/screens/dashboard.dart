@@ -63,12 +63,13 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
 
     return [
       SummaryMetricItem(
-        title: 'Total Balita',
+        title: 'Total Terdaftar',
         value: totalBalitaStr,
         unit: 'Jiwa',
+        valueColor: const Color(0xFFBE3455),
         icon: Icons.groups_rounded,
-        iconColor: AppColors.primary,
-        iconBgColor: AppColors.primaryLight,
+        iconColor: const Color(0xFFBE3455),
+        iconBgColor: const Color(0xFFFDE8EC),
       ),
       SummaryMetricItem(
         title: 'Hadir Ditimbang',
@@ -76,44 +77,44 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
         unit: unitHadir,
         icon: Icons.scale_rounded,
         iconColor: const Color(0xFF9333EA),
-        iconBgColor: const Color(0xFFF3E8FF),
+        iconBgColor: const Color(0xFFF5EEFD),
       ),
       SummaryMetricItem(
-        title: 'Prevalensi',
+        title: 'Prevalensi Stunting',
         value: prevalensiStr,
         titleColor: AppColors.primaryDark,
         valueColor: AppColors.primaryDark,
         icon: Icons.insert_chart_rounded,
         iconColor: Colors.white,
         iconBgColor: AppColors.primaryDark,
-        borderColor: AppColors.primaryTint,
+        borderColor: const Color(0xFFF8CAD6),
       ),
       SummaryMetricItem(
-        title: 'Gizi Baik',
+        title: 'Gizi Normal',
         value: giziNormalStr,
         unit: 'Balita',
-        valueColor: AppColors.greenDark,
+        valueColor: const Color(0xFF16A34A),
         icon: Icons.check_circle_rounded,
-        iconColor: AppColors.green,
-        iconBgColor: AppColors.greenTint,
+        iconColor: const Color(0xFF16A34A),
+        iconBgColor: const Color(0xFFDCFCE7),
       ),
       SummaryMetricItem(
         title: 'Kondisi Pendek',
         value: pendekStr,
         unit: 'Balita',
-        valueColor: AppColors.amber,
-        icon: Icons.sort_rounded,
-        iconColor: AppColors.amber,
-        iconBgColor: AppColors.amberTint,
+        valueColor: const Color(0xFFD97706),
+        icon: Icons.warning_amber_rounded,
+        iconColor: const Color(0xFFD97706),
+        iconBgColor: const Color(0xFFFEF3C7),
       ),
       SummaryMetricItem(
         title: 'Sangat Pendek',
         value: sangatPendekStr,
         unit: 'Balita',
-        valueColor: AppColors.red,
-        icon: Icons.error_rounded,
-        iconColor: AppColors.red,
-        iconBgColor: AppColors.redTint,
+        valueColor: const Color(0xFFDC2626),
+        icon: Icons.error_outline_rounded,
+        iconColor: const Color(0xFFDC2626),
+        iconBgColor: const Color(0xFFFEE2E2),
       ),
     ];
   }
@@ -129,86 +130,97 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
     final summaryMetrics = _getSummaryMetrics();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        top: true,
-        bottom: false,
-        child: Column(
-          children: [
-            // Top Header Bar (Fixed / Tidak ikut discroll)
-            KaderHeader(horizontalPadding: horizontalPadding),
+      backgroundColor: const Color(0xFFFBF6F7),
+      body: Stack(
+        children: [
+          // Latar Belakang Kurva Organik Khas Mockup
+          _buildMockupBackground(),
 
-            // Scrollable Content dengan Pull to Refresh
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadDashboardData,
-                color: AppColors.primaryDark,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 14),
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: Column(
+              children: [
+                // Top Header Bar (Fixed / Tidak ikut discroll)
+                KaderHeader(horizontalPadding: horizontalPadding),
 
-                      // Welcome Banner Hero Card
-                      KaderHeroWelcomeCard(
-                        horizontalPadding: horizontalPadding,
-                        isCompact: isCompact,
-                        userRole: effectiveRole,
+                // Scrollable Content dengan Pull to Refresh
+                Expanded(
+                  child: _isLoading && _dashboardData == null
+                      ? const Center(
+                          child: CircularProgressIndicator(color: AppColors.primaryDark),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _loadDashboardData,
+                          color: AppColors.primaryDark,
+                          child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 12),
 
-                      const SizedBox(height: 20),
+                          // Welcome Banner Hero Card
+                          KaderHeroWelcomeCard(
+                            horizontalPadding: horizontalPadding,
+                            isCompact: isCompact,
+                            userRole: effectiveRole,
+                          ),
 
-                      // Ringkasan Hari Ini Section Header
-                      _buildSectionHeader(
-                        title: 'RINGKASAN HARI INI',
-                        actionText: effectiveRole == 'bidan' ? 'Puskesmas Sukamaju' : 'Posko RW 03',
-                        padding: horizontalPadding,
+                          const SizedBox(height: 22),
+
+                          // Ringkasan Hari Ini Section Header
+                          _buildSectionHeader(
+                            title: 'Ringkasan Hari Ini',
+                            actionText: effectiveRole == 'bidan' ? 'Puskesmas Sukamaju' : 'Posko RW 03',
+                            padding: horizontalPadding,
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Ringkasan Hari Ini Grid
+                          _buildSummaryGrid(horizontalPadding, summaryMetrics),
+
+                          const SizedBox(height: 20),
+
+                          // Analisis Longitudinal (Tren Prevalensi Stunting & Chart)
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                            child: StuntingTrendChart(
+                              labels: _dashboardData?.trenLabels,
+                              values: _dashboardData?.trenValues,
+                              latestPrevalence: _dashboardData?.prevalensi,
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Status Balita Per Usia
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                            child: AgeGroupStatusCard(
+                              stat023: _dashboardData?.stat023,
+                              stat2459: _dashboardData?.stat2459,
+                              totalDiukurHariIni: _dashboardData?.totalDiukurHariIni,
+                              totalBalita: _dashboardData?.totalBalita,
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // Footer Info
+                          _buildFooter(),
+                        ],
                       ),
-                      const SizedBox(height: 10),
-
-                      // Ringkasan Hari Ini Grid
-                      _buildSummaryGrid(horizontalPadding, summaryMetrics),
-
-                      const SizedBox(height: 20),
-
-                      // Analisis Longitudinal (Tren Prevalensi Stunting & Chart)
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                        child: StuntingTrendChart(
-                          labels: _dashboardData?.trenLabels,
-                          values: _dashboardData?.trenValues,
-                          latestPrevalence: _dashboardData?.prevalensi,
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Status Balita Per Usia
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                        child: AgeGroupStatusCard(
-                          stat023: _dashboardData?.stat023,
-                          stat2459: _dashboardData?.stat2459,
-                          totalDiukurHariIni: _dashboardData?.totalDiukurHariIni,
-                          totalBalita: _dashboardData?.totalBalita,
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Footer Info
-                      _buildFooter(),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: effectiveRole == 'bidan'
           ? AppBottomNavBar.bidan(
@@ -244,6 +256,70 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
     );
   }
 
+  Widget _buildMockupBackground() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            // Gradasi dasar hangat pastel
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFFFFF0F3),
+                    Color(0xFFFDF6F8),
+                    Color(0xFFFAF7F6),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+            // Blob melengkung organik atas kanan
+            Positioned(
+              top: -60,
+              right: -50,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE4EA).withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            // Blob melengkung tengah kiri
+            Positioned(
+              top: 220,
+              left: -70,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE8EE).withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            // Blob melengkung bawah kanan
+            Positioned(
+              bottom: 60,
+              right: -80,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE2E8).withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionHeader({
     required String title,
     String? actionText,
@@ -253,20 +329,35 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
       padding: EdgeInsets.symmetric(horizontal: padding),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             title,
             style: AppTextStyles.captionSemiBold.copyWith(
-              fontSize: 12,
-              letterSpacing: 0.6,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: const Color(0xFF0F172A),
             ),
           ),
           if (actionText != null)
-            Text(
-              actionText,
-              style: AppTextStyles.captionSemiBold.copyWith(
-                fontSize: 12,
-                color: AppColors.primaryDark,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDECEF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFF8CCD7),
+                  width: 0.8,
+                ),
+              ),
+              child: Text(
+                actionText,
+                style: AppTextStyles.captionSemiBold.copyWith(
+                  fontSize: 11,
+                  color: AppColors.primaryDark,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
         ],
@@ -285,7 +376,7 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
 
           final itemWidth =
               (constraints.maxWidth - crossAxisSpacing) / crossAxisCount;
-          const itemHeight = 86.0;
+          const itemHeight = 92.0;
           final childAspectRatio = itemWidth / itemHeight;
 
           return GridView.builder(

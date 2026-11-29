@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,10 @@ import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+
+// ─────────────────────────────────────────────
+// MODEL
+// ─────────────────────────────────────────────
 
 class MonitoringSummary {
   final int total;
@@ -40,104 +45,175 @@ class MonitoringSummary {
   }
 }
 
-class MonitoringResult {
+/// Metadata pagination dari server
+class MonitoringMeta {
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
+
+  const MonitoringMeta({
+    required this.currentPage,
+    required this.lastPage,
+    required this.perPage,
+    required this.total,
+  });
+
+  bool get hasNextPage => currentPage < lastPage;
+
+  factory MonitoringMeta.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return const MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0);
+    }
+    return MonitoringMeta(
+      currentPage: MonitoringSummary._asInt(json['current_page']),
+      lastPage: MonitoringSummary._asInt(json['last_page']),
+      perPage: MonitoringSummary._asInt(json['per_page']),
+      total: MonitoringSummary._asInt(json['total']),
+    );
+  }
+}
+
+/// Hasil satu page dari server (digunakan untuk infinite scroll)
+class MonitoringPage {
   final bool success;
   final String message;
   final MonitoringSummary summary;
   final List<BalitaMonitoringItem> balita;
+  final MonitoringMeta meta;
 
-  const MonitoringResult({
+  const MonitoringPage({
     required this.success,
     required this.message,
     required this.summary,
     required this.balita,
+    required this.meta,
   });
 }
 
+/// Legacy alias — masih dipakai jika ada tempat lain yang menggunakannya
+typedef MonitoringResult = MonitoringPage;
+
+// ─────────────────────────────────────────────
+// SERVICE
+// ─────────────────────────────────────────────
+
 class MonitoringService {
-  /// Mengambil daftar balita untuk monitoring
-  Future<MonitoringResult> getMonitoringBalita({String? search, String? role}) async {
-    final effectiveRole = (role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
-    String endpoint = effectiveRole == 'bidan'
+  /// Mengambil satu halaman data balita dari server.
+  ///
+  /// [page]    — nomor halaman (mulai 1)
+  /// [perPage] — jumlah per halaman (default 15, max 50 di server)
+  /// [search]  — cari nama / NIK
+  /// [gender]  — 'L' | 'P' | null (semua)
+  /// [status]  — 'normal' | 'pendek' | 'sangat_pendek' | null (semua)
+  /// [role]    — 'kader' | 'bidan'
+  Future<MonitoringPage> getMonitoringBalita({
+    int page = 1,
+    int perPage = 15,
+    String? search,
+    String? gender,
+    String? status,
+    String? role,
+  }) async {
+    final effectiveRole =
+        (role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
+    final baseEndpoint = effectiveRole == 'bidan'
         ? ApiConfig.bidanMonitoringBalita
         : ApiConfig.monitoringBalita;
 
+    // Build query params
+    final params = <String, String>{
+      'page': page.toString(),
+      'per_page': perPage.toString(),
+    };
     if (search != null && search.trim().isNotEmpty) {
-      endpoint += '?search=${Uri.encodeComponent(search.trim())}';
+      params['search'] = search.trim();
+    }
+    if (gender != null && gender.isNotEmpty) {
+      params['gender'] = gender;
+    }
+    if (status != null && status.isNotEmpty) {
+      params['status'] = status;
     }
 
-    final url = Uri.parse(endpoint);
+    final uri = Uri.parse(baseEndpoint).replace(queryParameters: params);
 
     try {
-      final response = await http.get(
-        url,
-        headers: ApiConfig.headers(token: AuthService.currentToken),
-      );
+      final response = await http
+          .get(uri, headers: ApiConfig.headers(token: AuthService.currentToken))
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(response.body);
 
         if (body['success'] == true && body['data'] != null) {
           final data = body['data'] as Map<String, dynamic>;
-          final summary = MonitoringSummary.fromJson(data['summary'] as Map<String, dynamic>?);
+          final summary = MonitoringSummary.fromJson(
+              data['summary'] as Map<String, dynamic>?);
+          final meta =
+              MonitoringMeta.fromJson(data['meta'] as Map<String, dynamic>?);
           final rawBalita = data['balita'] as List<dynamic>? ?? [];
 
-          final List<BalitaMonitoringItem> items = rawBalita.map((item) {
-            final json = item as Map<String, dynamic>;
-            return _mapToBalitaMonitoringItem(json);
-          }).toList();
+          final items = rawBalita
+              .map((item) => _mapToBalitaMonitoringItem(
+                  item as Map<String, dynamic>))
+              .toList();
 
-          return MonitoringResult(
+          return MonitoringPage(
             success: true,
             message: 'Data berhasil dimuat',
             summary: summary,
             balita: items,
+            meta: meta,
           );
         }
       }
 
-      // Jika gagal dari server, coba fallback ke data lokal Bidan jika role bidan
+      // Fallback offline bidan
       if (effectiveRole == 'bidan') {
-        final fallbackItems = BidanService().getMonitoringItems();
-        return _buildFallbackResult(fallbackItems);
+        return _buildFallbackResult(BidanService().getMonitoringItems());
       }
 
-      return const MonitoringResult(
+      return const MonitoringPage(
         success: false,
         message: 'Gagal memuat data balita',
         summary: MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
         balita: [],
+        meta: MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
+      );
+    } on TimeoutException {
+      if (effectiveRole == 'bidan') {
+        return _buildFallbackResult(BidanService().getMonitoringItems());
+      }
+      return const MonitoringPage(
+        success: false,
+        message: 'Koneksi timeout. Periksa jaringan Anda.',
+        summary: MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
+        balita: [],
+        meta: MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
       );
     } catch (e) {
-      // Offline fallback
       if (effectiveRole == 'bidan') {
-        final fallbackItems = BidanService().getMonitoringItems();
-        return _buildFallbackResult(fallbackItems);
+        return _buildFallbackResult(BidanService().getMonitoringItems());
       }
-
-      return MonitoringResult(
+      return MonitoringPage(
         success: false,
         message: 'Terjadi kesalahan koneksi ($e)',
         summary: const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
-        balita: [],
+        balita: const [],
+        meta: const MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
       );
     }
   }
 
-  static MonitoringResult _buildFallbackResult(List<BalitaMonitoringItem> items) {
-    int normal = 0;
-    int pendek = 0;
-    int sangatPendek = 0;
+  static MonitoringPage _buildFallbackResult(List<BalitaMonitoringItem> items) {
+    int normal = 0, pendek = 0, sangatPendek = 0;
     for (final it in items) {
-      if (it.statusKey == 'normal') {
-        normal++;
-      } else if (it.statusKey == 'warning') {
-        pendek++;
-      } else if (it.statusKey == 'danger') {
-        sangatPendek++;
-      }
+      if (it.statusKey == 'normal') normal++;
+      else if (it.statusKey == 'warning') pendek++;
+      else if (it.statusKey == 'danger') sangatPendek++;
     }
-    return MonitoringResult(
+    return MonitoringPage(
       success: true,
       message: 'Data lokal offline berhasil dimuat',
       summary: MonitoringSummary(
@@ -147,28 +223,37 @@ class MonitoringService {
         sangatPendek: sangatPendek,
       ),
       balita: items,
+      meta: MonitoringMeta(
+        currentPage: 1,
+        lastPage: 1,
+        perPage: items.length,
+        total: items.length,
+      ),
     );
   }
 
-  /// Menghapus data balita
+  // ── Hapus Balita ──
   Future<bool> deleteBalita(String id) async {
     final url = Uri.parse('${ApiConfig.balita}/$id');
-
     try {
       final response = await http.delete(
         url,
         headers: ApiConfig.headers(token: AuthService.currentToken),
       );
-
       return response.statusCode == 200;
     } catch (_) {
       return false;
     }
   }
 
-  static BalitaMonitoringItem _mapToBalitaMonitoringItem(Map<String, dynamic> json) {
+  // ── Mapper JSON → BalitaMonitoringItem ──
+  static BalitaMonitoringItem _mapToBalitaMonitoringItem(
+      Map<String, dynamic> json) {
     final String rawNama = (json['nama'] ?? '').toString();
-    final String initial = rawNama.isNotEmpty ? rawNama.trim()[0].toUpperCase() : 'B';
+    final String initial =
+        (json['inisial'] != null && json['inisial'].toString().trim().isNotEmpty)
+            ? json['inisial'].toString().trim()
+            : (rawNama.isNotEmpty ? rawNama.trim()[0].toUpperCase() : 'B');
     final String tglLahirRaw = (json['tanggal_lahir'] ?? '').toString();
 
     // Hitung Usia
@@ -177,7 +262,8 @@ class MonitoringService {
       try {
         final birthDate = DateTime.parse(tglLahirRaw);
         final now = DateTime.now();
-        int months = (now.year - birthDate.year) * 12 + now.month - birthDate.month;
+        int months =
+            (now.year - birthDate.year) * 12 + now.month - birthDate.month;
         if (now.day < birthDate.day) months--;
         if (months < 0) months = 0;
         usiaStr = '$months Bulan';
@@ -191,7 +277,10 @@ class MonitoringService {
       if (raw == null || raw.isEmpty) return '-';
       try {
         final date = DateTime.parse(raw);
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const months = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+          'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+        ];
         return '${date.day} ${months[date.month - 1]} ${date.year}';
       } catch (_) {
         return raw;
@@ -202,10 +291,17 @@ class MonitoringService {
 
     // Pengukuran Terakhir
     final peng = json['latest_pengukuran'] as Map<String, dynamic>?;
-    final String tglUkurFormatted = peng != null ? formatTgl(peng['tanggal_pengukuran']?.toString()) : '-';
-    final double pbTb = peng != null ? (double.tryParse(peng['tinggi_badan']?.toString() ?? '') ?? 0.0) : 0.0;
-    final double bb = peng != null ? (double.tryParse(peng['berat_badan']?.toString() ?? '') ?? 0.0) : 0.0;
-    final double lila = peng != null ? (double.tryParse(peng['lingkar_lengan_atas']?.toString() ?? '') ?? 0.0) : 0.0;
+    final String tglUkurFormatted =
+        peng != null ? formatTgl(peng['tanggal_pengukuran']?.toString()) : '-';
+    final double pbTb = peng != null
+        ? (double.tryParse(peng['tinggi_badan']?.toString() ?? '') ?? 0.0)
+        : 0.0;
+    final double bb = peng != null
+        ? (double.tryParse(peng['berat_badan']?.toString() ?? '') ?? 0.0)
+        : 0.0;
+    final double lila = peng != null
+        ? (double.tryParse(peng['lingkar_lengan_atas']?.toString() ?? '') ?? 0.0)
+        : 0.0;
 
     // Status & Label
     String statusKey = (json['status_key'] ?? '').toString().toLowerCase();
@@ -226,13 +322,26 @@ class MonitoringService {
       avatarColor = AppColors.green;
     }
 
-    // Orang Tua / Ibu
+    // Orang Tua
     final ot = json['orang_tua'] as Map<String, dynamic>?;
-    final String namaIbu = ot != null && ot['nama'] != null && ot['nama'].toString().isNotEmpty
-        ? 'Ny. ${ot['nama']}'
-        : (json['alamat']?.toString() ?? 'Orang Tua');
+    final String namaIbu =
+        ot != null && ot['nama'] != null && ot['nama'].toString().isNotEmpty
+            ? 'Ny. ${ot['nama']}'
+            : (json['alamat']?.toString() ?? 'Orang Tua');
 
-    final String highlight = (json['highlight_label'] ?? 'Pemantauan Rutin').toString();
+    final String highlight =
+        (json['highlight_label'] ?? 'Pemantauan Rutin').toString();
+
+    // Foto profil
+    final rawUrl = json['foto_profil_url']?.toString().trim();
+    final rawPath = json['foto_profil']?.toString().trim();
+    final String? resolvedPhoto = ApiConfig.resolveStorageUrl(
+      (rawUrl != null && rawUrl.isNotEmpty)
+          ? rawUrl
+          : (rawPath != null && rawPath.isNotEmpty)
+              ? rawPath
+              : null,
+    );
 
     return BalitaMonitoringItem(
       id: (json['id'] ?? '').toString(),
@@ -251,7 +360,7 @@ class MonitoringService {
       initial: initial,
       avatarColor: avatarColor,
       jenisKelamin: (json['jenis_kelamin'] ?? 'L').toString(),
+      photoUrl: resolvedPhoto,
     );
   }
 }
-

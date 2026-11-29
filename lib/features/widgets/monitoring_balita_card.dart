@@ -214,33 +214,46 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
+                            // Avatar balita (foto asli jika diunggah, atau inisial brand Prevanta #B02A5A + putih seperti web)
                             Container(
                               width: 48,
                               height: 48,
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: item.avatarColor.withValues(alpha: 0.12),
-                                image: item.photoUrl != null && item.photoUrl!.isNotEmpty
-                                    ? DecorationImage(
-                                        image: item.photoUrl!.startsWith('assets/')
-                                            ? AssetImage(item.photoUrl!) as ImageProvider
-                                            : NetworkImage(item.photoUrl!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
+                                color: AppColors.primaryDark,
                               ),
-                              child: (item.photoUrl == null || item.photoUrl!.isEmpty)
-                                  ? Center(
-                                      child: Text(
-                                        item.initial,
-                                        style: AppTextStyles.h3.copyWith(
-                                          fontSize: 18,
-                                          color: item.avatarColor,
-                                          fontWeight: FontWeight.w700,
+                              child: ClipOval(
+                                child: (item.photoUrl != null &&
+                                        item.photoUrl!.isNotEmpty &&
+                                        !item.photoUrl!.contains('ui-avatars.com'))
+                                    ? (item.photoUrl!.startsWith('assets/')
+                                        ? Image.asset(item.photoUrl!, fit: BoxFit.cover)
+                                        : Image.network(
+                                            item.photoUrl!,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) =>
+                                                Center(
+                                              child: Text(
+                                                item.initial,
+                                                style: AppTextStyles.h3.copyWith(
+                                                  fontSize: 17,
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ))
+                                    : Center(
+                                        child: Text(
+                                          item.initial,
+                                          style: AppTextStyles.h3.copyWith(
+                                            fontSize: 17,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
                                       ),
-                                    )
-                                  : null,
+                              ),
                             ),
                             Positioned(
                               right: -1,
@@ -273,7 +286,7 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                       ),
                       const SizedBox(width: 12),
 
-                      // Nama, NIK, Usia & Tanggal Lahir
+                      // Identitas balita: Nama, NIK, Usia & Tanggal Lahir
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

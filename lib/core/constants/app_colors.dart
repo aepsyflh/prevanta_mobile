@@ -5,7 +5,7 @@ class AppColors {
   // 1. BRAND & PRIMARY COLORS (Wine / Raspberry / Pink)
   // ==========================================
   
-  static const Color judulhalaman = Color(0xFF34313A);     // Maroon/Wine tua (Brand utama Kader/Bidan)
+  static const Color judulhalaman = Color(0xFF0F172A);     // Deep Slate Charcoal (Judul utama berwibawa & tajam)
   static const Color primaryDark = Color(0xFFB02A5A);     // Maroon/Wine tua (Brand utama Kader/Bidan)
   static const Color primaryDarkDeep = Color(0xFFBE3455); // Varian lebih gelap
   static const Color primary = Color(0xFFE2536F);         // Raspberry Pink (Tombol utama, CTA, Orangtua)
@@ -49,7 +49,7 @@ class AppColors {
   // ==========================================
   // 3. TEXT & TYPOGRAPHY (Ink tones)
   // ==========================================
-  static const Color textDark = Color(0xFF2A2420);        // Heading / Teks utama (Ink tebal)
+  static const Color textDark = Color(0xFF0F172A);        // Heading / Teks utama (Deep Slate Ink tajam)
   static const Color textDarkAlt = Color(0xFF23262B);     // Varian teks utama
   static const Color textBody = Color(0xFF6B6259);        // Teks isi / paragraf / label sekunder
   static const Color textMuted = Color(0xFF9C9289);       // Teks placeholder / nonaktif / faint

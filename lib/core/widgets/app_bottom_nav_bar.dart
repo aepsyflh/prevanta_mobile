@@ -35,7 +35,7 @@ class AppBottomNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       items: const [
-        AppNavItem(icon: Icons.grid_view_rounded, label: 'Dasbor'),
+        AppNavItem(icon: Icons.home_rounded, label: 'Dasbor'),
         AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
         AppNavItem(icon: Icons.calendar_today_rounded, label: 'Jadwal'),
         AppNavItem(icon: Icons.menu_book_rounded, label: 'Edukasi'),
@@ -54,7 +54,7 @@ class AppBottomNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       items: const [
-        AppNavItem(icon: Icons.grid_view_rounded, label: 'Dasbor'),
+        AppNavItem(icon: Icons.home_rounded, label: 'Dasbor'),
         AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
         AppNavItem(icon: Icons.verified_outlined, label: 'Verifikasi'),
       ],
@@ -97,7 +97,7 @@ class AppBottomNavBar extends StatelessWidget {
           children: List.generate(items.length, (index) {
             final item = items[index];
             final isSelected = currentIndex == index;
-            final color = isSelected ? AppColors.primary : AppColors.textMuted;
+            final color = isSelected ? AppColors.primaryDark : const Color(0xFF64748B);
 
             return InkWell(
               onTap: () => onTap(index),
@@ -110,7 +110,7 @@ class AppBottomNavBar extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primaryLight : Colors.transparent,
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(item.icon, color: color, size: 22),
@@ -122,6 +122,16 @@ class AppBottomNavBar extends StatelessWidget {
                         fontSize: 11,
                         color: color,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: isSelected ? 20 : 0,
+                      height: 2.5,
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.primaryDark : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ],

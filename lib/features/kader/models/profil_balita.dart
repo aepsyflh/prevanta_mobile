@@ -13,6 +13,12 @@ class ProfilBalita {
   final List<RiwayatPengukuran> pengukuran;
   final List<RiwayatLayanan> riwayatLayanan;
 
+  /// URL foto profil dari server (nullable – gunakan fallback inisial jika null)
+  final String? fotoProfil;
+
+  /// Inisial nama balita untuk avatar fallback (mis. "MR" dari "Muhammad Rayyan")
+  final String? inisial;
+
   const ProfilBalita({
     required this.id,
     required this.kode,
@@ -27,29 +33,56 @@ class ProfilBalita {
     required this.posyandu,
     required this.pengukuran,
     required this.riwayatLayanan,
+    this.fotoProfil,
+    this.inisial,
   });
 
-  factory ProfilBalita.fromJson(Map<String, dynamic> json) => ProfilBalita(
-    id: _toInt(json['id']),
-    kode: '${json['kode_balita'] ?? '-'}',
-    nama: '${json['nama'] ?? '-'}',
-    nik: '${json['nik'] ?? '-'}',
-    jenisKelamin: '${json['jenis_kelamin'] ?? 'L'}',
-    tanggalLahir: '${json['tanggal_lahir'] ?? '-'}',
-    usiaBulan: _toInt(json['usia_bulan']),
-    orangTua: '${json['orang_tua'] ?? '-'}',
-    hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
-    domisili: '${json['domisili'] ?? '-'}',
-    posyandu: '${json['posyandu_nama'] ?? '-'}',
-    pengukuran: (json['pengukuran'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(RiwayatPengukuran.fromJson)
-        .toList(),
-    riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(RiwayatLayanan.fromJson)
-        .toList(),
-  );
+  factory ProfilBalita.fromJson(Map<String, dynamic> json) {
+    // Ambil URL foto profil — coba foto_profil_url dulu (absolute), lalu foto_profil (path relatif)
+    final rawUrl = json['foto_profil_url']?.toString().trim();
+    final rawPath = json['foto_profil']?.toString().trim();
+    final String? resolvedFoto = (rawUrl != null && rawUrl.isNotEmpty)
+        ? rawUrl
+        : (rawPath != null && rawPath.isNotEmpty)
+            ? rawPath
+            : null;
+
+    // Inisial: ambil dari field 'inisial', atau generate dari nama jika tidak ada
+    String? inisial = json['inisial']?.toString().trim();
+    if (inisial == null || inisial.isEmpty) {
+      final nama = '${json['nama'] ?? ''}';
+      final parts = nama.trim().split(RegExp(r'\s+'));
+      if (parts.length >= 2) {
+        inisial = '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+      } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
+        inisial = parts[0][0].toUpperCase();
+      }
+    }
+
+    return ProfilBalita(
+      id: _toInt(json['id']),
+      kode: '${json['kode_balita'] ?? '-'}',
+      nama: '${json['nama'] ?? '-'}',
+      nik: '${json['nik'] ?? '-'}',
+      jenisKelamin: '${json['jenis_kelamin'] ?? 'L'}',
+      tanggalLahir: '${json['tanggal_lahir'] ?? '-'}',
+      usiaBulan: _toInt(json['usia_bulan']),
+      orangTua: '${json['orang_tua'] ?? '-'}',
+      hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
+      domisili: '${json['domisili'] ?? '-'}',
+      posyandu: '${json['posyandu_nama'] ?? '-'}',
+      pengukuran: (json['pengukuran'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RiwayatPengukuran.fromJson)
+          .toList(),
+      riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RiwayatLayanan.fromJson)
+          .toList(),
+      fotoProfil: resolvedFoto,
+      inisial: inisial,
+    );
+  }
 }
 
 class RiwayatLayanan {

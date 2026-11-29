@@ -50,62 +50,69 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
     final double horizontalPadding = screenWidth > 600 ? 24.0 : 16.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F9),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Kader Header
-            KaderHeader(horizontalPadding: horizontalPadding),
+      backgroundColor: const Color(0xFFFBF6F7),
+      body: Stack(
+        children: [
+          // Latar Belakang Kurva Organik Pastel Khas Mockup
+          _buildMockupBackground(),
 
-            // Konten Scrollable dengan Pull to Refresh
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadEdukasi,
-                color: AppColors.primaryDark,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: horizontalPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 20),
+          SafeArea(
+            child: Column(
+              children: [
+                // Kader Header
+                KaderHeader(horizontalPadding: horizontalPadding),
 
-                        // Title Section
-                        _buildTitleSection(),
-                        const SizedBox(height: 16),
+                // Konten Scrollable dengan Pull to Refresh
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadEdukasi,
+                    color: AppColors.primaryDark,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: horizontalPadding),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 20),
 
-                        // Button Input Materi (Hanya Button)
-                        _buildInputMateriButton(),
-                        const SizedBox(height: 20),
+                            // Title Section
+                            _buildTitleSection(),
+                            const SizedBox(height: 16),
 
-                        // State Loading / Konten EdukasiSection
-                        if (_isLoading)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: AppColors.primaryDark,
+                            // Button Input Materi (Hanya Button)
+                            _buildInputMateriButton(),
+                            const SizedBox(height: 20),
+
+                            // State Loading / Konten EdukasiSection
+                            if (_isLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              )
+                            else
+                              EdukasiSection(
+                                articles: _articles,
+                                categories: _categories,
                               ),
-                            ),
-                          )
-                        else
-                          EdukasiSection(
-                            articles: _articles,
-                            categories: _categories,
-                          ),
 
-                        const SizedBox(height: 32),
-                      ],
+                            const SizedBox(height: 32),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: AppBottomNavBar.kader(
         currentIndex: _currentNavIndex,
@@ -138,18 +145,18 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
           'KADER POSYANDU',
           style: AppTextStyles.captionSemiBold.copyWith(
             fontSize: 11,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF9E385D),
+            letterSpacing: 1.3,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryDark,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         Text(
           'Materi Edukasi',
           style: AppTextStyles.h1.copyWith(
             fontSize: 24,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+            letterSpacing: -0.6,
             color: AppColors.judulhalaman,
             height: 1.2,
           ),
@@ -159,7 +166,7 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
           'Panduan dan edukasi tumbuh kembang balita',
           style: AppTextStyles.bodyRegular.copyWith(
             fontSize: 13,
-            color: const Color(0xFF6B5864),
+            color: const Color(0xFF475569),
             height: 1.35,
           ),
         ),
@@ -184,18 +191,78 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
           'Input Materi',
           style: TextStyle(
             fontSize: 14.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.2,
           ),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryDarkDeep,
+          backgroundColor: AppColors.primaryDark,
           foregroundColor: Colors.white,
           elevation: 2,
-          shadowColor: AppColors.primaryDarkDeep.withValues(alpha: 0.35),
+          shadowColor: AppColors.primaryDark.withValues(alpha: 0.28),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMockupBackground() {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFFFFF0F3),
+                    Color(0xFFFDF6F8),
+                    Color(0xFFFAF7F6),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+            Positioned(
+              top: -60,
+              right: -50,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE4EA).withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 220,
+              left: -70,
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE8EE).withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 60,
+              right: -80,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFDE2E8).withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

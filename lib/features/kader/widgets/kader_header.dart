@@ -177,40 +177,46 @@ class KaderHeader extends StatelessWidget {
         ( 'Posyandu jambu 77 ');
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Logo & Prevanta Title + Alamat di sampingnya
+          // Logo & Prevanta Title + Alamat di sampingnya (Sesuai Mockup)
           Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8.5),
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Prevanta',
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(8.5),
-                    ),
-                    child: const Icon(
-                      Icons.child_care,
-                      color: AppColors.primaryDark,
-                      size: 20,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECEF),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primaryDark.withValues(alpha: 0.15),
+                    width: 1,
+                  ),
+                ),
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(19),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 28,
+                      height: 28,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Prevanta',
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.favorite_rounded,
+                        color: AppColors.primaryDark,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -219,27 +225,27 @@ class KaderHeader extends StatelessWidget {
                     'Prevanta',
                     style: AppTextStyles.h2.copyWith(
                       color: AppColors.primaryDark,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                       height: 1.15,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 2.5),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(
                         Icons.location_on,
-                        size: 11.5,
-                        color: Color(0xFF10B981),
+                        size: 12,
+                        color: AppColors.primaryDark,
                       ),
-                      const SizedBox(width: 2.5),
+                      const SizedBox(width: 3),
                       Text(
-                        effectiveLocation,
+                        effectiveLocation.trim(),
                         style: AppTextStyles.captionMedium.copyWith(
-                          color: AppColors.textBody,
-                          fontSize: 10.5,
+                          color: const Color(0xFF64748B),
+                          fontSize: 11,
                           fontWeight: FontWeight.w500,
                           height: 1.15,
                         ),
@@ -259,19 +265,30 @@ class KaderHeader extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFDE8E8),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDE8EC),
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFF7CBD4),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryDark.withValues(alpha: 0.08),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Center(
                     child: Text(
                       effectiveInitials,
                       style: AppTextStyles.h3.copyWith(
                         color: AppColors.primaryDark,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -280,14 +297,14 @@ class KaderHeader extends StatelessWidget {
                   right: 0,
                   bottom: 0,
                   child: Container(
-                    width: 8.5,
-                    height: 8.5,
+                    width: 9,
+                    height: 9,
                     decoration: BoxDecoration(
                       color: const Color(0xFF10B981),
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: Colors.white,
-                        width: 1.5,
+                        width: 1.8,
                       ),
                     ),
                   ),
@@ -317,38 +334,6 @@ class KaderHeroWelcomeCard extends StatelessWidget {
     this.dateText,
   });
 
-  String _getFormattedCurrentDate() {
-    final now = DateTime.now();
-    const days = [
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu',
-    ];
-    const months = [
-      '',
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-
-    final dayName = days[now.weekday - 1];
-    final monthName = months[now.month];
-    return '$dayName, ${now.day} $monthName ${now.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final currentUser = AuthService.currentUser;
@@ -358,181 +343,128 @@ class KaderHeroWelcomeCard extends StatelessWidget {
     final roleLabel = effectiveRole == 'bidan' ? 'Bidan' : 'Kader';
     final greetingName = effectiveName != null && effectiveName.trim().isNotEmpty
         ? '$roleLabel $effectiveName'
-        : 'Kader Ibu Siti Rahayu';
+        : roleLabel;
 
     final subtitleText = effectiveRole == 'bidan'
-        ? 'Pantau rekapitulasi data stunting, monitoring balita, serta validasi pengukuran posyandu.'
-        : 'Kelola pencatatan antropometri serta pantau status gizi balita terpadu hari ini.';
+        ? 'Pantau rekapitulasi data stunting balita di Posyandu, yuk!'
+        : 'Pantau pertumbuhan balita di Posyandu, yuk!';
 
-    final effectiveDate = dateText ?? _getFormattedCurrentDate();
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Halo, $greetingName!',
+                  style: AppTextStyles.h1.copyWith(
+                    fontSize: isCompact ? 20 : 24,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                    letterSpacing: -0.5,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitleText,
+                  style: AppTextStyles.bodyRegular.copyWith(
+                    fontSize: 13,
+                    color: const Color(0xFF64748B),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Ilustrasi hero-anakku.png dengan Backdrop Pastel Organik khas Mockup
+          SizedBox(
+            width: isCompact ? 145 : 180,
+            height: isCompact ? 130 : 155,
+            child: Stack(
+              alignment: Alignment.centerRight,
+              clipBehavior: Clip.none,
+              children: [
+                // Backdrop lingkaran/oval pastel pink di belakang figur ibu & anak
+                Positioned(
+                  right: -6,
+                  bottom: 2,
+                  child: Container(
+                    width: isCompact ? 115 : 140,
+                    height: isCompact ? 115 : 140,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [
+                          const Color(0xFFFFDFE7).withValues(alpha: 0.9),
+                          const Color(0xFFFDE5EC).withValues(alpha: 0.75),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                ),
 
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: horizontalPadding),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.heroGradientStart,
-            AppColors.heroGradientMid,
-            AppColors.heroGradientEnd,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.18),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.heroGradientStart.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+                // Aksen garis ceria (sparkles / dashes) di kiri atas ilustrasi
+                Positioned(
+                  left: 6,
+                  top: 14,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.rotate(
+                        angle: -0.4,
+                        child: Container(
+                          width: 2.5,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2536F).withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Transform.rotate(
+                        angle: 0.25,
+                        child: Container(
+                          width: 2.5,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2536F).withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Gambar hero-anakku.png
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/hero-anakku.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomRight,
+                    errorBuilder: (context, error, stackTrace) => const Center(
+                      child: Icon(
+                        Icons.child_care_rounded,
+                        color: Color(0xFFBE3455),
+                        size: 54,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            // Ornamen Lingkaran 1 (Top Right Glow)
-            Positioned(
-              top: -35,
-              right: -25,
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
-            // Ornamen Lingkaran 2 (Floating Inner)
-            Positioned(
-              top: 30,
-              right: 35,
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.05),
-                ),
-              ),
-            ),
-            // Watermark Ikon Samar (Health & Posyandu)
-            Positioned(
-              right: 14,
-              bottom: -8,
-              child: Icon(
-                Icons.health_and_safety_rounded,
-                size: 110,
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
-            ),
-
-            // Konten Utama
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Badge Portal Elegan
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          size: 12,
-                          color: AppColors.heroGold,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          effectiveRole == 'bidan'
-                              ? 'PORTAL MONITORING BIDAN'
-                              : 'PORTAL POSYANDU TERPADU',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Sapaan & Nama
-                  Text(
-                    'Selamat Datang, $greetingName!',
-                    style: AppTextStyles.h1.copyWith(
-                      color: Colors.white,
-                      fontSize: isCompact ? 16 : 21,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Subtitle
-                  Text(
-                    subtitleText,
-                    style: AppTextStyles.bodyRegular.copyWith(
-                      color: const Color(0xF2FFFFFF),
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Glassmorphic Date Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.calendar_month_outlined,
-                          size: 13.5,
-                          color: Color(0xFFFDE8E8),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          effectiveDate,
-                          style: AppTextStyles.captionMedium.copyWith(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
