@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import '../service/notifikasi_service.dart';
 import '../widgets/anakku_widgets.dart';
+import '../widgets/notifikasi_settings_sheet.dart';
 
 class NotifikasiScreen extends StatefulWidget {
   const NotifikasiScreen({super.key});
@@ -20,11 +21,27 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
   bool _hasError = false;
   NotifikasiResponse? _data;
   _TabFilter _tab = _TabFilter.semua;
+  int? _highlightJadwalId;
+  bool _showCancelledBanner = false;
+  bool _argsParsed = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_argsParsed) {
+      _argsParsed = true;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map) {
+        _highlightJadwalId = int.tryParse('${args['highlightJadwalId'] ?? ''}');
+        _showCancelledBanner = args['isCancelledNotice'] == true;
+      }
+    }
   }
 
   Future<void> _load() async {
@@ -82,6 +99,14 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: () => showNotifikasiSettingsSheet(context),
+            icon: const Icon(
+              Icons.tune_rounded,
+              color: AppColors.primaryDark,
+            ),
+            tooltip: 'Pengaturan Pengingat & Suara',
+          ),
+          IconButton(
             onPressed: _load,
             icon: const Icon(
               Icons.refresh_rounded,
@@ -111,6 +136,39 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
 
           // Filter Tabs
           _buildFilterTabs(),
+
+          // Banner info bila jadwal dari pop-up sudah dibatalkan/diperbarui Kader
+          if (_showCancelledBanner ||
+              (_highlightJadwalId != null &&
+                  !_isLoading &&
+                  _data != null &&
+                  !_data!.semua.any((j) => j.id == _highlightJadwalId)))
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEA),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF6E3A1)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: Color(0xFFB45309),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Jadwal tersebut telah diperbarui atau dibatalkan oleh Kader. Berikut daftar jadwal Posyandu terbaru.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // Konten
           Expanded(
@@ -226,15 +284,21 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
       borderColor = AnakkuColors.divider;
     }
 
+    final isHighlighted =
+        _highlightJadwalId != null && item.id == _highlightJadwalId;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isHighlighted ? const Color(0xFFFFF8F9) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
+        border: Border.all(
+          color: isHighlighted ? AppColors.primaryDark : borderColor,
+          width: isHighlighted ? 1.8 : 1.0,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.025),
+            color: Colors.black.withValues(alpha: 0.025),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -283,6 +347,28 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                     Expanded(
                       child: Text(
                         item.tanggalLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AnakkuColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Jam pelaksanaan
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 13,
+                      color: AnakkuColors.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.waktuJamLabel,
                         style: const TextStyle(
                           fontSize: 12,
                           color: AnakkuColors.textMuted,

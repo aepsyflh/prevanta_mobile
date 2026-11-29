@@ -284,9 +284,9 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                     ),
                                   ),
                                 ),
-                              ],
-                            );
-                          },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 12),

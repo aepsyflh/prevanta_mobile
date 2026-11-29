@@ -10,6 +10,9 @@ class JadwalItemModel {
   final String namaKegiatan;
   final String tanggalRaw; // '2025-05-15'
   final String tanggalFormatted; // 'Rabu, 15 Mei 2025'
+  final String waktuMulai; // '08:00'
+  final String waktuSelesai; // '11:30'
+  final String waktuLabel; // '08.00 - 11.30 WIB'
   final String lokasi;
   final String status;
   final Color statusColor;
@@ -21,6 +24,9 @@ class JadwalItemModel {
     required this.namaKegiatan,
     required this.tanggalRaw,
     required this.tanggalFormatted,
+    this.waktuMulai = '08:00',
+    this.waktuSelesai = '11:30',
+    this.waktuLabel = '08.00 - 11.30 WIB',
     required this.lokasi,
     required this.status,
     required this.statusColor,
@@ -64,6 +70,9 @@ class JadwalItemModel {
       namaKegiatan: json['jenis_kegiatan']?.toString() ?? '-',
       tanggalRaw: rawDate,
       tanggalFormatted: formattedDate,
+      waktuMulai: json['waktu_mulai']?.toString() ?? '08:00',
+      waktuSelesai: json['waktu_selesai']?.toString() ?? '11:30',
+      waktuLabel: json['waktu_label']?.toString() ?? '08.00 - 11.30 WIB',
       lokasi: json['lokasi']?.toString() ?? 'Posyandu',
       status: status,
       statusColor: statusColor,
@@ -231,6 +240,8 @@ class JadwalService {
   Future<({bool success, String message})> createJadwal({
     required String jenisKegiatan,
     required String tanggal, // Format YYYY-MM-DD
+    String? waktuMulai, // Format HH:mm
+    String? waktuSelesai, // Format HH:mm
     String? lokasi,
     String? keterangan,
   }) async {
@@ -246,6 +257,8 @@ class JadwalService {
         body: jsonEncode({
           'jenis_kegiatan': jenisKegiatan,
           'tanggal': tanggal,
+          if (waktuMulai != null && waktuMulai.isNotEmpty) 'waktu_mulai': waktuMulai,
+          if (waktuSelesai != null && waktuSelesai.isNotEmpty) 'waktu_selesai': waktuSelesai,
           if (lokasi != null && lokasi.isNotEmpty) 'lokasi': lokasi,
           if (keterangan != null && keterangan.isNotEmpty) 'keterangan': keterangan,
         }),

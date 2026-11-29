@@ -252,24 +252,6 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                          ),
-                        )
-                      else
-                        ...filtered.map(
-                          (item) => BalitaMonitoringCard(
-                            item: item,
-                            showActions: true,
-                            onLihatKms: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.kaderProfilBalita,
-                              arguments: int.tryParse(item.id) ??
-                                  int.tryParse(item.id.replaceAll(RegExp(r'[^0-9]'), '')),
-                            ),
-                            onEdit: () {
-                              // Navigasi Edit
-                            },
-                          ),
-                        ),
 
                             // ── Tab Filter Status ──
                             SingleChildScrollView(
@@ -438,7 +420,8 @@ class _BidanMonitoringPageState extends State<BidanMonitoringPage> {
                               onLihatKms: () => Navigator.pushNamed(
                                 context,
                                 AppRoutes.kaderProfilBalita,
-                                arguments: int.tryParse(item.id),
+                                arguments: int.tryParse(item.id) ??
+                                    int.tryParse(item.id.replaceAll(RegExp(r'[^0-9]'), '')),
                               ),
                               onEdit: () {},
                             );

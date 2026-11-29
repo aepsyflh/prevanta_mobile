@@ -20,6 +20,9 @@ class ApiConfig {
   static String get register => '$baseUrl/register';
   static String get logout => '$baseUrl/logout';
   static String get me => '$baseUrl/me';
+  static String get deviceTokens => '$baseUrl/device-tokens';
+  static String get deviceTokenPreferences => '$baseUrl/device-tokens/preferences';
+  static String get notifikasiTest => '$baseUrl/notifikasi/test';
   static String get forgotPasswordRequestOtp =>
       '$baseUrl/forgot-password/request-otp';
   static String get forgotPasswordVerifyOtp =>
