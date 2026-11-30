@@ -1,4 +1,4 @@
-package com.example.prevanta_mobile
+package id.my.prevanta
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -56,9 +56,10 @@ class EdukasiService {
     final String gambarUrl = item['gambar_url']?.toString() ?? '';
     final String rawGambar = item['gambar']?.toString() ?? '';
 
-    // Ambil host dari ApiConfig.baseUrl agar konsisten (misal: 10.0.2.2 atau IP Wi-Fi)
+    // Ambil host dari ApiConfig.baseUrl agar konsisten (tanpa memaksa port :443 pada HTTPS)
     final apiUri = Uri.parse(ApiConfig.baseUrl);
-    final String serverHost = '${apiUri.scheme}://${apiUri.host}:${apiUri.port}';
+    final String serverHost =
+        '${apiUri.scheme}://${apiUri.host}${apiUri.hasPort ? ':${apiUri.port}' : ''}';
 
     if (rawGambar.isNotEmpty) {
       if (rawGambar.startsWith('http://') || rawGambar.startsWith('https://')) {
