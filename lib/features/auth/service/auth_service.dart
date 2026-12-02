@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
@@ -84,6 +85,8 @@ class AuthService {
         currentToken = savedToken;
         final Map<String, dynamic> userMap = jsonDecode(savedUserJson);
         currentUser = UserModel.fromJson(userMap);
+        unawaited(PushNotificationService.instance.syncDeviceTokenWithServer(  ));
+        unawaited(PushNotificationService.instance.syncSchedulesFromApi());
         return true;
       }
       return false;
@@ -123,6 +126,10 @@ class AuthService {
         if (result.user != null) {
           await _saveSession(result.token!, result.user!);
         }
+        
+        unawaited(PushNotificationService.instance.syncDeviceTokenWithServer());
+        unawaited(PushNotificationService.instance.syncSchedulesFromApi(force: true));
+
       }
 
       return result;
@@ -176,6 +183,11 @@ class AuthService {
     final tokenToRevoke = currentToken;
     final url = Uri.parse(ApiConfig.logout);
 
+    // Cabut token FCM dari server & hapus semua reminder lokal agar aman multi-akun
+    await PushNotificationService.instance.unregisterOnLogout(
+    authToken: tokenToRevoke,
+    );
+
     // Hapus sesi lokal seketika
     await clearSession();
 
@@ -213,6 +225,11 @@ class AuthService {
           .timeout(const Duration(seconds: 6));
 
       if (response.statusCode == 401) {
+        unawaited(  
+        PushNotificationService.instance.unregisterOnLogout(
+          authToken: currentToken,
+            ),
+      );
         await clearSession();
         return null;
       }

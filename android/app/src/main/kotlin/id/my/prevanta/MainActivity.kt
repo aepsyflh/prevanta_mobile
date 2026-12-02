@@ -1,4 +1,4 @@
-package com.example.prevanta_mobile
+package id.my.prevanta
 
 import android.content.ContentValues
 import android.os.Build

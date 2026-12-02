@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/features/kader/service/jadwal_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
+import 'package:prevanta_mobile/features/orang_tua/widgets/notifikasi_settings_sheet.dart';
 
 class JadwalPage extends StatefulWidget {
   final bool isNestedInMainNav;
@@ -23,6 +26,10 @@ class _JadwalPageState extends State<JadwalPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _namaKegiatanController = TextEditingController();
   final TextEditingController _tanggalController = TextEditingController();
+  final TextEditingController _waktuMulaiController =
+      TextEditingController(text: '08:00');
+  final TextEditingController _waktuSelesaiController =
+      TextEditingController(text: '11:30');
   final TextEditingController _lokasiController = TextEditingController();
   final TextEditingController _keteranganController = TextEditingController();
 
@@ -40,12 +47,19 @@ class _JadwalPageState extends State<JadwalPage> {
   void initState() {
     super.initState();
     _loadJadwal();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(showNotificationPermissionPrePrompt(context));
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi());
+    });
   }
 
   @override
   void dispose() {
     _namaKegiatanController.dispose();
     _tanggalController.dispose();
+    _waktuMulaiController.dispose();
+    _waktuSelesaiController.dispose();
     _lokasiController.dispose();
     _keteranganController.dispose();
     super.dispose();
@@ -129,6 +143,37 @@ class _JadwalPageState extends State<JadwalPage> {
     }
   }
 
+  /// Memilih jam mulai / selesai kegiatan
+  Future<void> _selectTime(TextEditingController controller) async {
+    final parts = controller.text.split(':');
+    final initial = TimeOfDay(
+      hour: int.tryParse(parts.isNotEmpty ? parts[0] : '8') ?? 8,
+      minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primaryDark,
+              onPrimary: Colors.white,
+              onSurface: AppColors.textDark,
+            ),
+          ),
+          child: child!,
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      final hh = picked.hour.toString().padLeft(2, '0');
+      final mm = picked.minute.toString().padLeft(2, '0');
+      setState(() => controller.text = '$hh:$mm');
+    }
+  }
+
   /// Menyimpan jadwal baru
   Future<void> _submitJadwal() async {
     if (!_formKey.currentState!.validate()) return;
@@ -147,6 +192,8 @@ class _JadwalPageState extends State<JadwalPage> {
     final result = await _jadwalService.createJadwal(
       jenisKegiatan: _namaKegiatanController.text.trim(),
       tanggal: _selectedDateApi,
+      waktuMulai: _waktuMulaiController.text.trim(),
+      waktuSelesai: _waktuSelesaiController.text.trim(),
       lokasi: _lokasiController.text.trim().isNotEmpty
           ? _lokasiController.text.trim()
           : null,
@@ -161,12 +208,15 @@ class _JadwalPageState extends State<JadwalPage> {
     if (result.success) {
       _namaKegiatanController.clear();
       _tanggalController.clear();
+      _waktuMulaiController.text = '08:00';
+      _waktuSelesaiController.text = '11:30';
       _lokasiController.clear();
       _keteranganController.clear();
       _selectedDateApi = '';
 
       Navigator.of(context, rootNavigator: true).pop(); // Tutup bottom sheet
       _loadJadwal();
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi(force: true));
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -261,6 +311,9 @@ class _JadwalPageState extends State<JadwalPage> {
       );
       if (result.success) {
         _loadJadwal();
+        unawaited(
+          PushNotificationService.instance.syncSchedulesFromApi(force: true),
+        );
       }
     }
   }
@@ -433,17 +486,54 @@ class _JadwalPageState extends State<JadwalPage> {
   }
 
   Widget _buildHeaderTitle() {
-    return Column(
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Jadwal Kegiatan',
-          style: AppTextStyles.pageTitle,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Jadwal Kegiatan',
+                style: AppTextStyles.pageTitle,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Agenda layanan posyandu dan pemantauan balita',
+                style: AppTextStyles.pageSubtitle,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          'Agenda layanan posyandu dan pemantauan balita',
-          style: AppTextStyles.pageSubtitle,
+        const SizedBox(width: 12),
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: () => showNotifikasiSettingsSheet(context),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 36,
+              width: 36,
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x060F172A),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.tune_rounded,
+                size: 18,
+                color: AppColors.primaryDark,
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -950,7 +1040,7 @@ class _JadwalPageState extends State<JadwalPage> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          item.tanggalFormatted,
+                          '${item.tanggalFormatted} â€¢ ${item.waktuLabel}',
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -1169,6 +1259,71 @@ class _JadwalPageState extends State<JadwalPage> {
                                   : null,
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFieldLabel('Jam Mulai'),
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: () async {
+                                      await _selectTime(_waktuMulaiController);
+                                      setModalState(() {});
+                                    },
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: IgnorePointer(
+                                      child: TextFormField(
+                                        controller: _waktuMulaiController,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 13,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                        decoration: _inputDecoration(
+                                          hint: '08:00',
+                                          icon: Icons.access_time_rounded,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFieldLabel('Jam Selesai'),
+                                  const SizedBox(height: 6),
+                                  InkWell(
+                                    onTap: () async {
+                                      await _selectTime(_waktuSelesaiController);
+                                      setModalState(() {});
+                                    },
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: IgnorePointer(
+                                      child: TextFormField(
+                                        controller: _waktuSelesaiController,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 13,
+                                          color: const Color(0xFF0F172A),
+                                        ),
+                                        decoration: _inputDecoration(
+                                          hint: '11:30',
+                                          icon: Icons.access_time_rounded,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 14),
 

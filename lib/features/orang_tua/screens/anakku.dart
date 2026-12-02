@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../app/routes/app_routes.dart'; // berisi AppRoutes
+import '../../../core/service/push_notification_service.dart';
 import '../../auth/service/auth_service.dart';
 import '../../kader/service/edukasi_service.dart';
 import '../models/anakku_model.dart';
@@ -8,6 +10,7 @@ import '../models/article_model.dart';
 import '../service/anakku_service.dart'; // berisi AnakkuService
 import '../widgets/anakku_widgets.dart';
 import '../widgets/bottom_nav_orangTua.dart';
+import '../widgets/notifikasi_settings_sheet.dart';
 
 class AnakkuScreen extends StatefulWidget {
   const AnakkuScreen({super.key});
@@ -26,6 +29,11 @@ class _AnakkuScreenState extends State<AnakkuScreen> {
   void initState() {
     super.initState();
     _loadDashboard();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(showNotificationPermissionPrePrompt(context));
+      unawaited(PushNotificationService.instance.syncSchedulesFromApi());
+    });
   }
 
   // fetch data dari API Laravel

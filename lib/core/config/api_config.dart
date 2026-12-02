@@ -1,17 +1,33 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, kReleaseMode;
 
 class ApiConfig {
- static const String baseUrl = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'https://prevanta.my.id/api',
-  );
+  static const String _envBaseUrl = String.fromEnvironment('API_URL');
+  static const String _productionBaseUrl = 'https://prevanta.my.id/api';
+
+  static String get baseUrl {
+    if (_envBaseUrl.isNotEmpty) {
+      return _envBaseUrl;
+    }
+    if (kReleaseMode) {
+      return _productionBaseUrl;
+    }
+    //url emulator android
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000/api';
+    }
+    //url web chrome / desktop lokal
+    return 'http://127.0.0.1:8000/api';
+  }
 
   // --- Endpoints Auth (Public & Shared) ---
   static String get login => '$baseUrl/login';
   static String get register => '$baseUrl/register';
   static String get logout => '$baseUrl/logout';
   static String get me => '$baseUrl/me';
+  static String get deviceTokens => '$baseUrl/device-tokens';
+  static String get deviceTokenPreferences => '$baseUrl/device-tokens/preferences';
+  static String get notifikasiTest => '$baseUrl/notifikasi/test';
   static String get forgotPasswordRequestOtp =>
       '$baseUrl/forgot-password/request-otp';
   static String get forgotPasswordVerifyOtp =>
