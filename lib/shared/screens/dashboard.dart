@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/utils/file_download_helper.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
-import 'package:prevanta_mobile/features/kader/models/summary_metric_item.dart';
 import 'package:prevanta_mobile/features/kader/widgets/age_group_status_card.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
+import 'package:prevanta_mobile/features/kader/widgets/posyandu_triage_dashboard_card.dart';
 import 'package:prevanta_mobile/features/kader/widgets/stunting_trend_chart.dart';
-import 'package:prevanta_mobile/features/kader/widgets/summary_metric_card.dart';
 import 'package:prevanta_mobile/shared/models/dashboard_model.dart';
 import 'package:prevanta_mobile/shared/service/dashboard_service.dart';
 
 class SharedDashboardScreen extends StatefulWidget {
   final String? role;
+  final bool isNestedInMainNav;
 
-  const SharedDashboardScreen({super.key, this.role});
+  const SharedDashboardScreen({super.key, this.role, this.isNestedInMainNav = false});
 
   @override
   State<SharedDashboardScreen> createState() => _SharedDashboardScreenState();
@@ -50,75 +54,6 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
     });
   }
 
-  List<SummaryMetricItem> _getSummaryMetrics() {
-    final data = _dashboardData;
-
-    final String totalBalitaStr = data != null ? data.totalBalita.toString() : '68';
-    final String hadirStr = data != null ? data.hadirDitimbang.toString() : '42';
-    final String unitHadir = '/ $totalBalitaStr Balita';
-    final String prevalensiStr = data != null ? '${data.prevalensi.toStringAsFixed(1)}%' : '21.9%';
-    final String giziNormalStr = data != null ? data.giziNormal.toString() : '30';
-    final String pendekStr = data != null ? data.pendek.toString() : '7';
-    final String sangatPendekStr = data != null ? data.sangatPendek.toString() : '5';
-
-    return [
-      SummaryMetricItem(
-        title: 'Total Terdaftar',
-        value: totalBalitaStr,
-        unit: 'Jiwa',
-        valueColor: const Color(0xFFBE3455),
-        icon: Icons.groups_rounded,
-        iconColor: const Color(0xFFBE3455),
-        iconBgColor: const Color(0xFFFDE8EC),
-      ),
-      SummaryMetricItem(
-        title: 'Hadir Ditimbang',
-        value: hadirStr,
-        unit: unitHadir,
-        icon: Icons.scale_rounded,
-        iconColor: const Color(0xFF9333EA),
-        iconBgColor: const Color(0xFFF5EEFD),
-      ),
-      SummaryMetricItem(
-        title: 'Prevalensi Stunting',
-        value: prevalensiStr,
-        titleColor: AppColors.primaryDark,
-        valueColor: AppColors.primaryDark,
-        icon: Icons.insert_chart_rounded,
-        iconColor: Colors.white,
-        iconBgColor: AppColors.primaryDark,
-        borderColor: const Color(0xFFF8CAD6),
-      ),
-      SummaryMetricItem(
-        title: 'Gizi Normal',
-        value: giziNormalStr,
-        unit: 'Balita',
-        valueColor: const Color(0xFF16A34A),
-        icon: Icons.check_circle_rounded,
-        iconColor: const Color(0xFF16A34A),
-        iconBgColor: const Color(0xFFDCFCE7),
-      ),
-      SummaryMetricItem(
-        title: 'Kondisi Pendek',
-        value: pendekStr,
-        unit: 'Balita',
-        valueColor: const Color(0xFFD97706),
-        icon: Icons.warning_amber_rounded,
-        iconColor: const Color(0xFFD97706),
-        iconBgColor: const Color(0xFFFEF3C7),
-      ),
-      SummaryMetricItem(
-        title: 'Sangat Pendek',
-        value: sangatPendekStr,
-        unit: 'Balita',
-        valueColor: const Color(0xFFDC2626),
-        icon: Icons.error_outline_rounded,
-        iconColor: const Color(0xFFDC2626),
-        iconBgColor: const Color(0xFFFEE2E2),
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -127,14 +62,14 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
     final double horizontalPadding = isCompact ? 12.0 : 16.0;
 
     final effectiveRole = (widget.role ?? AuthService.currentUser?.role ?? 'kader').toLowerCase();
-    final summaryMetrics = _getSummaryMetrics();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF6F7),
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAFAF9),
       body: Stack(
         children: [
           // Latar Belakang Kurva Organik Khas Mockup
-          _buildMockupBackground(),
+          const MockupBackground(),
 
           SafeArea(
             top: true,
@@ -174,14 +109,34 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
 
                           // Ringkasan Hari Ini Section Header
                           _buildSectionHeader(
-                            title: 'Ringkasan Hari Ini',
-                            actionText: effectiveRole == 'bidan' ? 'Puskesmas Sukamaju' : 'Posko RW 03',
+                            title: 'Ringkasan Layanan & Epidemiologi',
                             padding: horizontalPadding,
                           ),
                           const SizedBox(height: 12),
 
-                          // Ringkasan Hari Ini Grid
-                          _buildSummaryGrid(horizontalPadding, summaryMetrics),
+                          // 1. Hero Card: Capaian Layanan Posyandu
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                            child: PosyanduCoverageHeroCard(
+                              totalBalita: _dashboardData?.totalBalita ?? 68,
+                              hadirDitimbang: _dashboardData?.hadirDitimbang ?? 42,
+                              prevalensi: _dashboardData?.prevalensi ?? 21.9,
+                              stuntingCount: _dashboardData?.stuntingCount ?? 12,
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          // 2. Panel Triase Status Gizi Balita (WHO)
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                            child: EpidemiologyTriagePanel(
+                              giziNormal: _dashboardData?.giziNormal ?? 30,
+                              pendek: _dashboardData?.pendek ?? 7,
+                              sangatPendek: _dashboardData?.sangatPendek ?? 5,
+                              totalTertimbang: _dashboardData?.hadirDitimbang ?? 42,
+                            ),
+                          ),
 
                           const SizedBox(height: 20),
 
@@ -192,6 +147,18 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
                               labels: _dashboardData?.trenLabels,
                               values: _dashboardData?.trenValues,
                               latestPrevalence: _dashboardData?.prevalensi,
+                              onExport: () {
+                                final exportUrl = effectiveRole == 'bidan'
+                                    ? ApiConfig.bidanDashboardExportExcel
+                                    : ApiConfig.kaderDashboardExportExcel;
+                                FileDownloadHelper.downloadFile(
+                                  context: context,
+                                  url: exportUrl,
+                                  defaultFileName: 'tren_prevalensi_stunting.xlsx',
+                                  loadingMessage: 'Mengekspor data prevalensi...',
+                                  successMessage: 'Data tren prevalensi stunting berhasil diekspor!',
+                                );
+                              },
                             ),
                           ),
 
@@ -222,103 +189,43 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: effectiveRole == 'bidan'
-          ? AppBottomNavBar.bidan(
-              currentIndex: _currentNavIndex,
-              onTap: (index) {
-                if (index == 1) {
-                  Navigator.pushNamed(context, AppRoutes.bidanMonitoring);
-                } else if (index == 2) {
-                  Navigator.pushNamed(context, AppRoutes.bidanVerifikasi);
-                } else {
-                  setState(() {
-                    _currentNavIndex = index;
-                  });
-                }
-              },
-            )
-          : AppBottomNavBar.kader(
-              currentIndex: _currentNavIndex,
-              onTap: (index) {
-                if (index == 1) {
-                  Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
-                } else if (index == 2) {
-                  Navigator.pushNamed(context, AppRoutes.kaderJadwal);
-                } else if (index == 3) {
-                  Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
-                } else {
-                  setState(() {
-                    _currentNavIndex = index;
-                  });
-                }
-              },
-            ),
+      bottomNavigationBar: widget.isNestedInMainNav
+          ? null
+          : (effectiveRole == 'bidan'
+              ? AppBottomNavBar.bidan(
+                  currentIndex: _currentNavIndex,
+                  onTap: (index) {
+                    if (index == 1) {
+                      Navigator.pushNamed(context, AppRoutes.bidanMonitoring);
+                    } else if (index == 2) {
+                      Navigator.pushNamed(context, AppRoutes.bidanVerifikasi);
+                    } else {
+                      setState(() {
+                        _currentNavIndex = index;
+                      });
+                    }
+                  },
+                )
+              : AppBottomNavBar.kader(
+                  currentIndex: _currentNavIndex,
+                  onTap: (index) {
+                    if (index == 1) {
+                      Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
+                    } else if (index == 2) {
+                      Navigator.pushNamed(context, AppRoutes.kaderJadwal);
+                    } else if (index == 3) {
+                      Navigator.pushNamed(context, AppRoutes.kaderEdukasi);
+                    } else {
+                      setState(() {
+                        _currentNavIndex = index;
+                      });
+                    }
+                  },
+                )),
     );
   }
 
-  Widget _buildMockupBackground() {
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Stack(
-          children: [
-            // Gradasi dasar hangat pastel
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0xFFFFF0F3),
-                    Color(0xFFFDF6F8),
-                    Color(0xFFFAF7F6),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-            // Blob melengkung organik atas kanan
-            Positioned(
-              top: -60,
-              right: -50,
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE4EA).withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-            // Blob melengkung tengah kiri
-            Positioned(
-              top: 220,
-              left: -70,
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE8EE).withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-            // Blob melengkung bawah kanan
-            Positioned(
-              bottom: 60,
-              right: -80,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE2E8).withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  
 
   Widget _buildSectionHeader({
     required String title,
@@ -333,10 +240,10 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
         children: [
           Text(
             title,
-            style: AppTextStyles.captionSemiBold.copyWith(
-              fontSize: 12.5,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
+              letterSpacing: -0.3,
               color: const Color(0xFF0F172A),
             ),
           ),
@@ -353,7 +260,7 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
               ),
               child: Text(
                 actionText,
-                style: AppTextStyles.captionSemiBold.copyWith(
+                style: GoogleFonts.inter(
                   fontSize: 11,
                   color: AppColors.primaryDark,
                   fontWeight: FontWeight.w700,
@@ -361,39 +268,6 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryGrid(double horizontalPadding, List<SummaryMetricItem> metrics) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          const crossAxisCount = 2;
-          const crossAxisSpacing = 12.0;
-          const mainAxisSpacing = 12.0;
-
-          final itemWidth =
-              (constraints.maxWidth - crossAxisSpacing) / crossAxisCount;
-          const itemHeight = 92.0;
-          final childAspectRatio = itemWidth / itemHeight;
-
-          return GridView.builder(
-            itemCount: metrics.length,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              crossAxisSpacing: crossAxisSpacing,
-              mainAxisSpacing: mainAxisSpacing,
-              childAspectRatio: childAspectRatio,
-            ),
-            itemBuilder: (context, index) {
-              return SummaryMetricCard(item: metrics[index]);
-            },
-          );
-        },
       ),
     );
   }

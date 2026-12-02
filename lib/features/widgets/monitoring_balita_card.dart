@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
-import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 
 // ─────────────────────────────────────────────
 // MODEL DATA BALITA MONITORING
@@ -18,7 +18,9 @@ class BalitaMonitoringItem {
   final double bb;
   final double lila;
   final String statusKey; // 'danger' | 'warning' | 'info' | 'normal'
-  final String highlightLabel;
+  final String highlightLabel; // 'Sesuai KMS' | 'Perlu Pemantauan' | 'Perlu Rujukan'
+  final String? statusPertumbuhan; // 'normal' | 'pendek' | 'sangat pendek'
+  final String? zScore;
   final String? referralLabel;
   final String initial;
   final Color avatarColor;
@@ -40,6 +42,8 @@ class BalitaMonitoringItem {
     required this.lila,
     required this.statusKey,
     required this.highlightLabel,
+    this.statusPertumbuhan,
+    this.zScore,
     this.referralLabel,
     required this.initial,
     required this.avatarColor,
@@ -130,41 +134,10 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
     }
   }
 
-  ({Color bg, Color text, IconData icon}) get _referralStyle {
-    switch (widget.item.statusKey) {
-      case 'warning':
-        return (
-          bg: const Color(0xFFFFFBEB),
-          text: const Color(0xFFD97706),
-          icon: Icons.warning_amber_rounded,
-        );
-      case 'normal':
-        return (
-          bg: const Color(0xFFF0FDF4),
-          text: const Color(0xFF16A34A),
-          icon: Icons.check_circle_rounded,
-        );
-      case 'info':
-        return (
-          bg: const Color(0xFFEFF6FF),
-          text: const Color(0xFF1D4ED8),
-          icon: Icons.info_rounded,
-        );
-      case 'danger':
-      default:
-        return (
-          bg: const Color(0xFFFFF1F2),
-          text: const Color(0xFFBE185D),
-          icon: Icons.medical_services_rounded,
-        );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final st = _statusStyle;
-    final ref = _referralStyle;
     final isLakiLaki = item.jenisKelamin.toUpperCase() == 'L';
 
     return Container(
@@ -232,10 +205,18 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                         item.photoUrl!.isNotEmpty &&
                                         !item.photoUrl!.contains('ui-avatars.com'))
                                     ? (item.photoUrl!.startsWith('assets/')
-                                        ? Image.asset(item.photoUrl!, fit: BoxFit.cover)
+                                        ? Image.asset(
+                                            item.photoUrl!,
+                                            width: 48,
+                                            height: 48,
+                                            fit: BoxFit.cover,
+                                          )
                                         : Image.network(
                                             item.photoUrl!,
+                                            width: 48,
+                                            height: 48,
                                             fit: BoxFit.cover,
+                                            filterQuality: FilterQuality.medium,
                                             errorBuilder: (context, error, stackTrace) =>
                                                 Center(
                                               child: Text(
@@ -276,17 +257,17 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                 child: Center(
                                   child: Text(
                                     isLakiLaki ? 'L' : 'P',
-                                    style: const TextStyle(
+                                    style: GoogleFonts.plusJakartaSans(
                                       color: Colors.white,
-                                      fontSize: 8.5,
+                                      fontSize: 9,
                                       fontWeight: FontWeight.w800,
                                       height: 1.0,
                                     ),
                                   ),
                                 ),
-                              ],
-                            );
-                          },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -298,10 +279,11 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                           children: [
                             Text(
                               item.nama,
-                              style: const TextStyle(
+                              style: GoogleFonts.plusJakartaSans(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E293B),
+                                color: const Color(0xFF0F172A),
+                                letterSpacing: -0.2,
                                 height: 1.2,
                               ),
                               maxLines: 1,
@@ -310,10 +292,10 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                             const SizedBox(height: 3),
                             Text(
                               'NIK: ${item.nik}',
-                              style: const TextStyle(
+                              style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w400,
-                                color: Color(0xFF8C95A6),
+                                color: const Color(0xFF64748B),
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -323,24 +305,25 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: AppColors.primaryLight,
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: const Color(0xFFFFF1F2),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFFECDD3), width: 0.8),
                                   ),
                                   child: Text(
                                     item.usia,
-                                    style: const TextStyle(
+                                    style: GoogleFonts.plusJakartaSans(
                                       fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF334155),
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFFBE3455),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Text(
+                                Text(
                                   '•',
-                                  style: TextStyle(
+                                  style: GoogleFonts.inter(
                                     fontSize: 11,
-                                    color: Color(0xFF94A3B8),
+                                    color: const Color(0xFFCBD5E1),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -348,10 +331,10 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                 Flexible(
                                   child: Text(
                                     'Lahir: ${item.tanggalLahir}',
-                                    style: const TextStyle(
+                                    style: GoogleFonts.inter(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w400,
-                                      color: Color(0xFF64748B),
+                                      color: const Color(0xFF64748B),
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -370,10 +353,10 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                         children: [
                           Text(
                             item.tanggalUkur,
-                            style: const TextStyle(
+                            style: GoogleFonts.inter(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w400,
-                              color: Color(0xFF8C95A6),
+                              color: const Color(0xFF94A3B8),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -443,39 +426,14 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                         ],
                       ),
 
-                      // STATUS & RUJUKAN BADGES
+                      // STATUS & RUJUKAN BADGES (Sesuai Web Prevanta)
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (item.referralLabel != null && item.referralLabel!.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: ref.bg,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    ref.icon,
-                                    size: 13,
-                                    color: ref.text,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    item.referralLabel!,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: ref.text,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          // 1. Badge Highlight (Sesuai KMS / Perlu Pemantauan / Perlu Rujukan)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
@@ -494,15 +452,51 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                 const SizedBox(width: 5),
                                 Text(
                                   item.highlightLabel,
-                                  style: TextStyle(
+                                  style: GoogleFonts.plusJakartaSans(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                     color: st.text,
                                   ),
                                 ),
                               ],
                             ),
                           ),
+
+                          // 2. Badge Status Pertumbuhan Medis (Normal / Pendek / Sangat Pendek) & Z-Score sesuai CSS Web
+                          if (item.statusPertumbuhan != null && item.statusPertumbuhan!.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: st.bg,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: st.border, width: 1),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    item.statusPertumbuhan!.toUpperCase(),
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: st.text,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                  if (item.zScore != null && item.zScore!.isNotEmpty) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '(${item.zScore} SD)',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: st.text.withValues(alpha: 0.8),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                         ],
                       ),
 
@@ -511,7 +505,7 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                       const Divider(
                         height: 1,
                         thickness: 1,
-                        color: Color(0xFFF1F3F5),
+                        color: Color(0xFFF1F5F9),
                       ),
                       const SizedBox(height: 12),
 
@@ -520,28 +514,29 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                         children: [
                           // Tombol Lihat KMS
                           Material(
-                            color: AppColors.primaryDarkDeep,
+                            color: const Color(0xFFBE3455),
                             borderRadius: BorderRadius.circular(8),
                             child: InkWell(
                               onTap: widget.onLihatKms,
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
+                                    const Icon(
                                       Icons.show_chart_rounded,
                                       size: 16,
                                       color: Colors.white,
                                     ),
-                                    SizedBox(width: 6),
+                                    const SizedBox(width: 6),
                                     Text(
                                       'Lihat KMS',
-                                      style: TextStyle(
+                                      style: GoogleFonts.plusJakartaSans(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: Colors.white,
+                                        letterSpacing: 0.2,
                                       ),
                                     ),
                                   ],
@@ -642,16 +637,17 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF8C95A6),
+              color: const Color(0xFF64748B),
               letterSpacing: 0.3,
             ),
           ),
@@ -662,18 +658,18 @@ class _MetricCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text: value,
-                  style: const TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
+                    color: const Color(0xFF0F172A),
                   ),
                 ),
                 TextSpan(
                   text: ' $unit',
-                  style: const TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF8C95A6),
+                    color: const Color(0xFF94A3B8),
                   ),
                 ),
               ],

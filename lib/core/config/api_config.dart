@@ -2,18 +2,10 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 class ApiConfig {
-  static const String _envBaseUrl = String.fromEnvironment('API_URL');
-  static String get baseUrl {
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl;
-    }
-    //url web chrome
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    //url emulator android
-    return 'http://127.0.0.1:8000/api';
-  }
+ static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://prevanta.my.id/api',
+  );
 
   // --- Endpoints Auth (Public & Shared) ---
   static String get login => '$baseUrl/login';
@@ -29,7 +21,11 @@ class ApiConfig {
 
   // --- Endpoints Kader (/api/kader/...) ---
   static String get kaderDashboard => '$baseUrl/kader/dashboard';
+  static String get kaderDashboardExportExcel =>
+      '$baseUrl/kader/dashboard/ekspor-excel';
   static String get kaderMonitoringBalita => '$baseUrl/kader/monitoring-balita';
+  static String get kaderMonitoringBalitaUnduhPdf =>
+      '$baseUrl/kader/monitoring-balita/unduh-pdf';
   static String get kaderBalita => '$baseUrl/kader/balita';
   static String kaderBalitaKms(int balitaId) => '$kaderBalita/$balitaId/kms';
   static String get kaderPengukuranOptions =>
@@ -51,7 +47,11 @@ class ApiConfig {
 
   // --- Endpoints Bidan (/api/bidan/...) ---
   static String get bidanDashboard => '$baseUrl/bidan/dashboard';
+  static String get bidanDashboardExportExcel =>
+      '$baseUrl/bidan/dashboard/ekspor-excel';
   static String get bidanMonitoringBalita => '$baseUrl/bidan/monitoring-balita';
+  static String get bidanMonitoringBalitaUnduhPdf =>
+      '$baseUrl/bidan/monitoring-balita/unduh-pdf';
   static String get bidanBalita => '$baseUrl/bidan/balita';
   static String bidanBalitaKms(int balitaId) => '$bidanBalita/$balitaId/kms';
 

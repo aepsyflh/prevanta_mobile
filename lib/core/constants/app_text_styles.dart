@@ -6,19 +6,12 @@ import 'app_colors.dart';
 /// - [Plus Jakarta Sans]: Display, Judul Halaman, Angka Metrik Medis & Tombol (Modern, Tegas, Berwibawa)
 /// - [Inter]: Body text, Formulir, Label, NIK & Caption (Standar emas keterbacaan UI digital global)
 class AppTextStyles {
-  // ── FONT FAMILIES ───────────────────────────────────────────────────────────
-  /// Display & Heading Font: Plus Jakarta Sans (Desain modern, kokoh, berstandar industri)
-  static TextStyle get _display => GoogleFonts.plusJakartaSans();
-
-  /// Body & Content Font: Inter (Keterbacaan teks dan angka kecil terbaik di dunia UI mobile)
-  static TextStyle get _body => GoogleFonts.inter();
-
   // ==========================================
   // HEADINGS (Judul Halaman, Hero Banner, Section)
   // ==========================================
 
   /// H1 / Display (Judul Banner Anakku / Hero, ex: "Halo, Bunda!")
-  static TextStyle get h1 => _display.copyWith(
+  static TextStyle get h1 => GoogleFonts.plusJakartaSans(
         fontSize: 24,
         fontWeight: FontWeight.w800,
         color: AppColors.judulhalaman,
@@ -26,8 +19,48 @@ class AppTextStyles {
         letterSpacing: -0.6,
       );
 
+  /// Judul Halaman Standar (Identik dengan Jadwal & Monitoring: 19pt, w700, -0.3)
+  static TextStyle get pageTitle => GoogleFonts.plusJakartaSans(
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        color: AppColors.judulhalaman,
+        height: 1.2,
+        letterSpacing: -0.3,
+      );
+
+  /// Subjudul Halaman Standar di bawah pageTitle (Inter, 12pt, slate500)
+  static TextStyle get pageSubtitle => GoogleFonts.inter(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: AppColors.slate500,
+      );
+
+  /// Section Header (Subjudul daftar seperti "Daftar Balita", "Daftar Agenda")
+  static TextStyle get sectionHeader => GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textDark,
+        letterSpacing: -0.2,
+      );
+
+  /// Hero Title (Judul putih di atas Hero Gradient Auth)
+  static TextStyle get heroTitle => GoogleFonts.plusJakartaSans(
+        fontSize: 22,
+        fontWeight: FontWeight.w800,
+        color: Colors.white,
+        letterSpacing: -0.4,
+      );
+
+  /// Hero Subtitle (Subjudul putih transparan di atas Hero Gradient Auth)
+  static TextStyle get heroSubtitle => GoogleFonts.inter(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w400,
+        color: Colors.white.withValues(alpha: 0.88),
+        height: 1.4,
+      );
+
   /// H2 / Section Title (Judul bagian, ex: "Status Pertumbuhan", "Jadwal Posyandu")
-  static TextStyle get h2 => _display.copyWith(
+  static TextStyle get h2 => GoogleFonts.plusJakartaSans(
         fontSize: 18.5,
         fontWeight: FontWeight.w800,
         color: AppColors.judulhalaman,
@@ -36,7 +69,7 @@ class AppTextStyles {
       );
 
   /// H3 / Sub-section / Card Title (Judul dalam kartu/dialog)
-  static TextStyle get h3 => _display.copyWith(
+  static TextStyle get h3 => GoogleFonts.plusJakartaSans(
         fontSize: 15.5,
         fontWeight: FontWeight.w700,
         color: AppColors.judulhalaman,
@@ -49,7 +82,7 @@ class AppTextStyles {
   // ==========================================
 
   /// Body Regular (Teks paragraf standar)
-  static TextStyle get bodyRegular => _body.copyWith(
+  static TextStyle get bodyRegular => GoogleFonts.inter(
         fontSize: 14,
         fontWeight: FontWeight.w400,
         color: AppColors.textBody,
@@ -57,7 +90,7 @@ class AppTextStyles {
       );
 
   /// Body Medium (Teks paragraf berbobot sedang)
-  static TextStyle get bodyMedium => _body.copyWith(
+  static TextStyle get bodyMedium => GoogleFonts.inter(
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: AppColors.textBody,
@@ -65,7 +98,7 @@ class AppTextStyles {
       );
 
   /// Body SemiBold (Teks penting di paragraf / data label)
-  static TextStyle get bodySemiBold => _body.copyWith(
+  static TextStyle get bodySemiBold => GoogleFonts.inter(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: AppColors.textDark,
@@ -77,7 +110,7 @@ class AppTextStyles {
   // ==========================================
 
   /// Caption / Small Regular (Keterangan waktu, info sekunder)
-  static TextStyle get captionRegular => _body.copyWith(
+  static TextStyle get captionRegular => GoogleFonts.inter(
         fontSize: 12,
         fontWeight: FontWeight.w400,
         color: AppColors.textMuted,
@@ -85,7 +118,7 @@ class AppTextStyles {
       );
 
   /// Caption Medium (Keterangan dengan bobot sedang)
-  static TextStyle get captionMedium => _body.copyWith(
+  static TextStyle get captionMedium => GoogleFonts.inter(
         fontSize: 12,
         fontWeight: FontWeight.w500,
         color: AppColors.textBody,
@@ -93,7 +126,7 @@ class AppTextStyles {
       );
 
   /// Caption SemiBold (Label form kecil, timestamp penting)
-  static TextStyle get captionSemiBold => _body.copyWith(
+  static TextStyle get captionSemiBold => GoogleFonts.inter(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: AppColors.textBody,
@@ -105,7 +138,7 @@ class AppTextStyles {
   // ==========================================
 
   /// Label Tombol Utama (CTA Button)
-  static TextStyle get button => _display.copyWith(
+  static TextStyle get button => GoogleFonts.plusJakartaSans(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
         color: Colors.white,
@@ -113,7 +146,7 @@ class AppTextStyles {
       );
 
   /// Badge / Pill Status (ex: "Normal", "Gizi Kurang", "Aktif")
-  static TextStyle get badge => _display.copyWith(
+  static TextStyle get badge => GoogleFonts.plusJakartaSans(
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
@@ -124,7 +157,7 @@ class AppTextStyles {
   // ==========================================
 
   /// Angka Besar Pengukuran (ex: "11.2", "85")
-  static TextStyle get metricValue => _display.copyWith(
+  static TextStyle get metricValue => GoogleFonts.plusJakartaSans(
         fontSize: 28,
         fontWeight: FontWeight.w800,
         color: AppColors.textDark,
@@ -132,9 +165,50 @@ class AppTextStyles {
       );
 
   /// Satuan Pengukuran (ex: "kg", "cm", "bulan")
-  static TextStyle get metricUnit => _display.copyWith(
+  static TextStyle get metricUnit => GoogleFonts.plusJakartaSans(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: AppColors.textMuted,
+      );
+
+  /// Angka Pengukuran Kompak di Card Monitoring (BB, TB, LK, LILA)
+  static TextStyle get metricValueCompact => GoogleFonts.plusJakartaSans(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textDark,
+        letterSpacing: -0.3,
+      );
+
+  // ==========================================
+  // FORM & INPUT FIELDS
+  // ==========================================
+
+  /// Judul Section di dalam Form Card (ex: "Identitas Diri Orang Tua")
+  static TextStyle get formSectionTitle => GoogleFonts.plusJakartaSans(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textDark,
+        letterSpacing: -0.1,
+      );
+
+  /// Label di atas Input Field
+  static TextStyle get fieldLabel => GoogleFonts.inter(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: AppColors.slate700,
+      );
+
+  /// Teks yang diketik di dalam Input Field
+  static TextStyle get inputText => GoogleFonts.inter(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+        color: AppColors.textDark,
+      );
+
+  /// Hint / Placeholder di dalam Input Field
+  static TextStyle get inputHint => GoogleFonts.inter(
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        color: AppColors.slate400,
       );
 }

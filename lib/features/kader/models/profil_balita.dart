@@ -36,13 +36,21 @@ class ProfilBalita {
     required this.posyandu,
     required this.pengukuran,
     required this.riwayatLayanan,
-<<<<<<< HEAD
+    this.webGrowthCharts = const {},
     this.fotoProfil,
     this.inisial,
   });
 
+  String get namaPanggilan {
+    final names = nama
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((name) => name.isNotEmpty);
+    if (names.isEmpty) return 'Anak';
+    return names.length > 1 ? names.elementAt(1) : names.first;
+  }
+
   factory ProfilBalita.fromJson(Map<String, dynamic> json) {
-    // Ambil URL foto profil — coba foto_profil_url dulu (absolute), lalu foto_profil (path relatif)
     final rawUrl = json['foto_profil_url']?.toString().trim();
     final rawPath = json['foto_profil']?.toString().trim();
     final String? resolvedFoto = (rawUrl != null && rawUrl.isNotEmpty)
@@ -51,7 +59,6 @@ class ProfilBalita {
             ? rawPath
             : null;
 
-    // Inisial: ambil dari field 'inisial', atau generate dari nama jika tidak ada
     String? inisial = json['inisial']?.toString().trim();
     if (inisial == null || inisial.isEmpty) {
       final nama = '${json['nama'] ?? ''}';
@@ -83,46 +90,11 @@ class ProfilBalita {
           .whereType<Map<String, dynamic>>()
           .map(RiwayatLayanan.fromJson)
           .toList(),
+      webGrowthCharts: _parseWebGrowthCharts(json['growth_charts']),
       fotoProfil: resolvedFoto,
       inisial: inisial,
     );
   }
-=======
-    this.webGrowthCharts = const {},
-  });
-
-  String get namaPanggilan {
-    final names = nama
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((name) => name.isNotEmpty);
-    if (names.isEmpty) return 'Anak';
-    return names.length > 1 ? names.elementAt(1) : names.first;
-  }
-
-  factory ProfilBalita.fromJson(Map<String, dynamic> json) => ProfilBalita(
-    id: _toInt(json['id']),
-    kode: '${json['kode_balita'] ?? '-'}',
-    nama: '${json['nama'] ?? '-'}',
-    nik: '${json['nik'] ?? '-'}',
-    jenisKelamin: '${json['jenis_kelamin'] ?? 'L'}',
-    tanggalLahir: '${json['tanggal_lahir'] ?? '-'}',
-    usiaBulan: _toInt(json['usia_bulan']),
-    orangTua: '${json['orang_tua'] ?? '-'}',
-    hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
-    domisili: '${json['domisili'] ?? '-'}',
-    posyandu: '${json['posyandu_nama'] ?? '-'}',
-    pengukuran: (json['pengukuran'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(RiwayatPengukuran.fromJson)
-        .toList(),
-    riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(RiwayatLayanan.fromJson)
-        .toList(),
-    webGrowthCharts: _parseWebGrowthCharts(json['growth_charts']),
-  );
->>>>>>> 0644a345d452c13e17b02027a031602458fb3161
 }
 
 Map<String, GrowthChartModel> _parseWebGrowthCharts(dynamic value) {

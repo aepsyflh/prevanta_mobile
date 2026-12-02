@@ -149,56 +149,72 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primaryDarkDeep,
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            children: [
-              RegisterTopHeader(onBack: _navigateToLogin),
-              RegisterFormSheet(
-                formKey: _formKey,
-                namaController: _namaController,
-                nikController: _nikController,
-                emailController: _emailController,
-                noHpController: _noHpController,
-                passwordController: _passwordController,
-                confirmPasswordController: _confirmPasswordController,
-                selectedHubungan: _selectedHubungan,
-                selectedJenisKelamin: _selectedJenisKelamin,
-                hubunganOptions: _hubunganOptions,
-                jenisKelaminOptions: _jenisKelaminOptions,
-                obscurePassword: _obscurePassword,
-                obscureConfirmPassword: _obscureConfirmPassword,
-                isLoading: _isLoading,
-                onHubunganChanged: (value) {
-                  setState(() {
-                    _selectedHubungan = value;
-                  });
-                },
-                onJenisKelaminChanged: (value) {
-                  setState(() {
-                    _selectedJenisKelamin = value;
-                  });
-                },
-                onTogglePassword: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-                onToggleConfirmPassword: () {
-                  setState(() {
-                    _obscureConfirmPassword = !_obscureConfirmPassword;
-                  });
-                },
-                onRegister: _handleRegister,
-                onLoginTap: _navigateToLogin,
-              ),
-            ],
+      backgroundColor: AppColors.warmBlushBg,
+      body: Stack(
+        children: [
+          // Background Blush Lembut Elegan
+          const Positioned.fill(
+            child: ColoredBox(color: AppColors.warmBlushBg),
           ),
-        ),
+
+          // Scrollable Content dengan Hero Banner Overlap
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 32),
+            child: Column(
+              children: [
+                // 1. Top Hero Gradient Banner
+                RegisterTopHeader(onBack: _navigateToLogin),
+
+                // 2. Form Cards yang tumpang-tindih (Negative Margin Overlap)
+                Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: RegisterFormSheet(
+                    formKey: _formKey,
+                    namaController: _namaController,
+                    nikController: _nikController,
+                    emailController: _emailController,
+                    noHpController: _noHpController,
+                    passwordController: _passwordController,
+                    confirmPasswordController: _confirmPasswordController,
+                    selectedHubungan: _selectedHubungan,
+                    selectedJenisKelamin: _selectedJenisKelamin,
+                    hubunganOptions: _hubunganOptions,
+                    jenisKelaminOptions: _jenisKelaminOptions,
+                    obscurePassword: _obscurePassword,
+                    obscureConfirmPassword: _obscureConfirmPassword,
+                    isLoading: _isLoading,
+                    onHubunganChanged: (value) {
+                      setState(() {
+                        _selectedHubungan = value;
+                      });
+                    },
+                    onJenisKelaminChanged: (value) {
+                      setState(() {
+                        _selectedJenisKelamin = value;
+                      });
+                    },
+                    onTogglePassword: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    onToggleConfirmPassword: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                    onRegister: _handleRegister,
+                    onLoginTap: _navigateToLogin,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  
 }

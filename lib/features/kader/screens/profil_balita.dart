@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
-import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 import 'package:prevanta_mobile/features/kader/screens/catat_pengukuran.dart';
 import 'package:prevanta_mobile/features/kader/service/profil_balita_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_growth_chart_card.dart';
+import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
 class KaderProfilBalitaPage extends StatefulWidget {
   const KaderProfilBalitaPage({super.key});
@@ -19,7 +20,10 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
   final ProfilBalitaService _service = ProfilBalitaService();
   Future<ProfilBalita>? _profilFuture;
   int? _balitaId;
-  int _selectedHistoryTab = 0;
+
+  // Sub-filter Riwayat: 0: Pengukuran, 1: Imunisasi & Vit
+  int _selectedRiwayatSubTab = 0;
+
   String _activeChartKey = 'tb-u';
 
   @override
@@ -35,212 +39,272 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final double horizontalPadding = screenWidth > 600 ? 24.0 : 16.0;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildTopBar(),
-            Expanded(
-              child: _balitaId == null
-                  ? _buildError('Data balita tidak ditemukan.')
-                  : FutureBuilder<ProfilBalita>(
-                      future: _profilFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primaryDark,
-                            ),
-                          );
-                        }
-                        if (snapshot.hasError || !snapshot.hasData) {
-                          return _buildError(
-                            snapshot.error?.toString().replaceFirst(
-                                  'Exception: ',
-                                  '',
-                                ) ??
-                                'Profil balita gagal dimuat.',
-                          );
-                        }
-                        return _buildProfile(snapshot.data!);
-                      },
-                    ),
+      backgroundColor: const Color(0xFFFAFAF9),
+      body: Stack(
+        children: [
+          // Latar Belakang Kurva Organik Pastel Khas Mockup
+          const MockupBackground(),
+
+          SafeArea(
+            child: Column(
+              children: [
+                // Header Bar Konsisten Kader (Tetap Diam di Atas)
+                KaderHeader(horizontalPadding: horizontalPadding),
+
+                Expanded(
+                  child: _balitaId == null
+                      ? _buildError('Data balita tidak ditemukan.')
+                      : FutureBuilder<ProfilBalita>(
+                          future: _profilFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFFBE3455),
+                                ),
+                              );
+                            }
+                            if (snapshot.hasError || !snapshot.hasData) {
+                              return _buildError(
+                                snapshot.error?.toString().replaceFirst(
+                                      'Exception: ',
+                                      '',
+                                    ) ??
+                                    'Profil balita gagal dimuat.',
+                              );
+                            }
+                            return _buildProfile(snapshot.data!, horizontalPadding);
+                          },
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildTopBar() => Container(
-    height: 64,
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    color: Colors.white,
-    child: Row(
+  Widget _buildProfile(ProfilBalita profil, double horizontalPadding) {
+    final latest = profil.pengukuran.isNotEmpty ? profil.pengukuran.first : null;
+
+    return RefreshIndicator(
+      color: const Color(0xFFBE3455),
+      onRefresh: () async {
+        setState(() => _profilFuture = _service.getProfil(profil.id));
+        await _profilFuture;
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 32),
+        children: [
+          // Tombol Kembali & Breadcrumb Header
+          _buildBreadcrumbAndBackButton(),
+          const SizedBox(height: 14),
+
+          // Tombol Aksi Catat Pengukuran (Khusus Kader, Bidan Hanya Memantau)
+          if (AuthService.currentUser?.role.toLowerCase() != 'bidan') ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  final saved = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CatatPengukuranPage(profil: profil),
+                    ),
+                  );
+                  if (saved == true && mounted) {
+                    setState(() => _profilFuture = _service.getProfil(profil.id));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Pengukuran berhasil disimpan.'),
+                        backgroundColor: AppColors.greenDark,
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFBE3455),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.add_circle_outline_rounded, size: 19),
+                label: const Text(
+                  'Catat Pengukuran Hari Ini',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // 1. KARTU PASPOR KESEHATAN BALITA & QUICK VITALS BAR
+          _ProfileCard(profil: profil, latest: latest),
+          const SizedBox(height: 16),
+
+          // 2. GRAFIK KMS LANGSUNG (TANPA TAB)
+          KaderGrowthChartCard(
+            activeChartKey: _activeChartKey,
+            onChartTabChanged: (chartKey) {
+              setState(() => _activeChartKey = chartKey);
+            },
+            charts: profil.webGrowthCharts,
+            childName: profil.nama,
+            statusTerkini: latest?.status,
+            zScoreTerkini: latest?.zScore,
+          ),
+          const SizedBox(height: 16),
+
+          // 3. RIWAYAT TIMBANGAN & IMUNISASI (LANGSUNG DI BAWAH GRAFIK)
+          _buildRiwayatSection(profil),
+        ],
+      ),
+    );
+  }
+
+  /// Tombol Kembali dan Breadcrumb Header
+  Widget _buildBreadcrumbAndBackButton() {
+    return Row(
       children: [
-        TextButton.icon(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.chevron_left, size: 20),
-          label: const Text('Kembali'),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.primaryDark,
-            padding: EdgeInsets.zero,
+        InkWell(
+          onTap: () => Navigator.maybePop(context),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFF0E5EB)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.arrow_back_rounded,
+              color: Color(0xFF334155),
+              size: 18,
+            ),
           ),
         ),
-        const Spacer(),
-        const Icon(Icons.place_outlined, size: 14, color: AppColors.green),
-        const SizedBox(width: 4),
-        Text(
-          'Posyandu',
-          style: AppTextStyles.captionMedium.copyWith(
-            color: AppColors.greenDark,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Row(
+            children: [
+              InkWell(
+                onTap: () => Navigator.maybePop(context),
+                child: const Text(
+                  'Monitoring Balita',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '/',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                ),
+              ),
+              const Flexible(
+                child: Text(
+                  'Profil & KMS Balita',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFBE3455),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ),
       ],
-    ),
-  );
+    );
+  }
 
-  Widget _buildProfile(ProfilBalita profil) => RefreshIndicator(
-    color: AppColors.primaryDark,
-    onRefresh: () async {
-      setState(() => _profilFuture = _service.getProfil(profil.id));
-      await _profilFuture;
-    },
-    child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+  /// Bagian Riwayat: header section label + sub-filter chip + list cards
+  Widget _buildRiwayatSection(ProfilBalita profil) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Profil Balita',
-          style: AppTextStyles.h1.copyWith(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-            color: AppColors.judulhalaman,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          'Tumbuh kembang anak & riwayat Posyandu',
-          style: AppTextStyles.bodyRegular.copyWith(
-            fontSize: 13,
-            color: const Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (AuthService.currentUser?.role.toLowerCase() != 'bidan') ...[
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-            onPressed: () async {
-              final saved = await Navigator.push<bool>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CatatPengukuranPage(profil: profil),
-                ),
-              );
-              if (saved == true && mounted) {
-                setState(() => _profilFuture = _service.getProfil(profil.id));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Pengukuran berhasil disimpan.'),
-                    backgroundColor: AppColors.greenDark,
-                  ),
-                );
-              }
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: const Icon(Icons.add_circle_outline, size: 18),
-            label: Text(
-              'Catat Pengukuran Hari Ini',
-              style: AppTextStyles.button.copyWith(fontSize: 13),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        ],
-        _ProfileCard(profil: profil),
-        const SizedBox(height: 16),
-        KaderGrowthChartCard(
-          activeChartKey: _activeChartKey,
-          onChartTabChanged: (chartKey) {
-            setState(() => _activeChartKey = chartKey);
-          },
-          charts: profil.webGrowthCharts,
-        ),
-        const SizedBox(height: 16),
-        _buildHistoryTabs(),
-        const SizedBox(height: 18),
+        // Section Header
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              _selectedHistoryTab == 0
-                  ? 'RIWAYAT PENGUKURAN BERKALA'
-                  : 'RIWAYAT IMUNISASI & VITAMIN',
-              style: AppTextStyles.captionSemiBold.copyWith(
-                letterSpacing: .6,
-                color: AppColors.textBody,
+            Container(
+              width: 3,
+              height: 16,
+              decoration: BoxDecoration(
+                color: const Color(0xFFBE3455),
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            Text(
-              'Semua data',
-              style: AppTextStyles.captionRegular.copyWith(fontSize: 11),
+            const SizedBox(width: 8),
+            const Text(
+              'Riwayat',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1E293B),
+                letterSpacing: -0.2,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        if (_selectedHistoryTab == 0)
-          if (profil.pengukuran.isEmpty)
-            _EmptyHistory(message: 'Belum ada riwayat pengukuran.')
-          else
-            ...profil.pengukuran.map((item) => _MeasurementCard(item: item))
-        else if (profil.riwayatLayanan.isEmpty)
-          _EmptyHistory(message: 'Belum ada riwayat imunisasi atau vitamin.')
-        else
-          ...profil.riwayatLayanan.map(
-            (item) => _ServiceHistoryCard(item: item),
-          ),
-      ],
-    ),
-  );
 
-  Widget _buildHistoryTabs() => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE8EDF2),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: _HistoryTabButton(
-            title: 'Pengukuran Antropometri',
-            icon: Icons.bar_chart_rounded,
-            selected: _selectedHistoryTab == 0,
-            onTap: () => setState(() => _selectedHistoryTab = 0),
-          ),
+        // Sub-filter Chip Ringkas (Pengukuran vs Imunisasi)
+        Row(
+          children: [
+            _RiwayatChip(
+              label: 'Timbangan (${profil.pengukuran.length})',
+              isSelected: _selectedRiwayatSubTab == 0,
+              onTap: () => setState(() => _selectedRiwayatSubTab = 0),
+            ),
+            const SizedBox(width: 8),
+            _RiwayatChip(
+              label: 'Imunisasi & Vit (${profil.riwayatLayanan.length})',
+              isSelected: _selectedRiwayatSubTab == 1,
+              onTap: () => setState(() => _selectedRiwayatSubTab = 1),
+            ),
+          ],
         ),
-        Expanded(
-          child: _HistoryTabButton(
-            title: 'Imunisasi & Vit',
-            icon: Icons.vaccines_outlined,
-            selected: _selectedHistoryTab == 1,
-            onTap: () => setState(() => _selectedHistoryTab = 1),
-          ),
-        ),
+        const SizedBox(height: 10),
+
+        if (_selectedRiwayatSubTab == 0) ...[
+          if (profil.pengukuran.isEmpty)
+            const _EmptyHistory(message: 'Belum ada catatan timbangan.')
+          else
+            ...profil.pengukuran.map((item) => _CompactMeasurementCard(item: item)),
+        ] else ...[
+          if (profil.riwayatLayanan.isEmpty)
+            const _EmptyHistory(message: 'Belum ada catatan imunisasi atau vitamin.')
+          else
+            ...profil.riwayatLayanan.map((item) => _CompactServiceCard(item: item)),
+        ],
       ],
-    ),
-  );
+    );
+  }
 
   Widget _buildError(String message) => Center(
     child: Padding(
@@ -250,18 +314,26 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         children: [
           const Icon(
             Icons.cloud_off_outlined,
-            size: 40,
-            color: AppColors.textMuted,
+            size: 44,
+            color: Color(0xFF94A3B8),
           ),
           const SizedBox(height: 10),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodyRegular,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Color(0xFF64748B),
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (_balitaId != null)
-            OutlinedButton(
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFBE3455),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
               onPressed: () => setState(
                 () => _profilFuture = _service.getProfil(_balitaId!),
               ),
@@ -269,152 +341,221 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
             ),
           TextButton(
             onPressed: () => Navigator.maybePop(context),
-            child: const Text('Kembali'),
+            child: const Text('Kembali', style: TextStyle(color: Color(0xFF64748B))),
           ),
         ],
       ),
     ),
   );
+
+  
 }
 
 class _ProfileCard extends StatelessWidget {
   final ProfilBalita profil;
-  const _ProfileCard({required this.profil});
+  final RiwayatPengukuran? latest;
+
+  const _ProfileCard({required this.profil, required this.latest});
 
   @override
   Widget build(BuildContext context) {
     final isBoy = profil.jenisKelamin.toUpperCase().startsWith('L');
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Row Header: Avatar, Nama, ID Balita, Usia, Status
           Row(
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  CircleAvatar(
-                    radius: 27,
-                    backgroundColor: AppColors.primaryLight,
-                    child: Text(
-                      profil.nama.trim().isNotEmpty
-                          ? profil.nama.trim()[0].toUpperCase()
-                          : 'B',
-                      style: AppTextStyles.h2.copyWith(
-                        color: AppColors.primaryDark,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -2,
-                    bottom: -2,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isBoy ? const Color(0xFF2563EB) : AppColors.primaryDark,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.8),
-                      ),
-                      child: Text(
-                        isBoy ? 'L' : 'P',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
+              _AvatarBalita(profil: profil, isBoy: isBoy),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       profil.nama,
-                      style: AppTextStyles.bodySemiBold.copyWith(fontSize: 14),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1E293B),
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'ID Balita: ${profil.kode}',
-                      style: AppTextStyles.captionRegular,
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'ID: ${profil.kode}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '• Usia ${_ageLabel(profil.usiaBulan)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     _StatusBadge(
-                      status: profil.pengukuran.isEmpty
-                          ? 'Belum ada pengukuran'
-                          : profil.pengukuran.first.status,
+                      status: latest == null ? 'Belum ada data' : latest!.status,
+                      zScore: latest?.zScore,
                     ),
                   ],
                 ),
               ),
             ],
           ),
+
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: AppColors.borderSoft),
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
           ),
+
+          // QUICK VITALS BAR: 3 Kartu Ringkasan Pengukuran Terakhir
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _ProfileField(label: 'NIK', value: profil.nik),
+                child: _QuickVitalCard(
+                  label: 'Tinggi (TB)',
+                  value: latest != null ? _format(latest!.tinggi) : '-',
+                  unit: 'cm',
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
-                child: _ProfileField(
-                  label: 'Tgl Lahir & Usia',
-                  value:
-                      '${profil.tanggalLahir} (${_ageLabel(profil.usiaBulan)})',
+                child: _QuickVitalCard(
+                  label: 'Berat (BB)',
+                  value: latest != null ? _format(latest!.berat) : '-',
+                  unit: 'kg',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickVitalCard(
+                  label: 'LiLA',
+                  value: latest != null && latest!.lila > 0 ? _format(latest!.lila) : '-',
+                  unit: 'cm',
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          ),
+
+          // BIODATA RESMI & ORANG TUA (Font 13px)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _ProfileField(label: 'NIK Balita', value: profil.nik),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ProfileField(
+                  label: 'Tanggal Lahir',
+                  value: profil.tanggalLahir,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _ProfileField(
-                  label: profil.hubunganOrangTua,
+                  label: 'Orang Tua (${profil.hubunganOrangTua})',
                   value: profil.orangTua,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _ProfileField(label: 'Domisili', value: profil.domisili),
+                child: _ProfileField(label: 'Alamat Domisili', value: profil.domisili),
               ),
             ],
           ),
-          if (profil.pengukuran.isNotEmpty &&
-              profil.pengukuran.first.status.toLowerCase().contains(
-                'sangat pendek',
-              )) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: AppColors.redTint,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: AppColors.redBorder),
-              ),
-              child: Text(
-                'Status Tindak Lanjut: Perlu pemantauan dari tenaga kesehatan',
-                style: AppTextStyles.captionSemiBold.copyWith(
-                  color: AppColors.red,
-                  height: 1.4,
-                ),
-              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickVitalCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final String unit;
+
+  const _QuickVitalCard({
+    required this.label,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF64748B),
             ),
-          ],
+          ),
+          const SizedBox(height: 2),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                TextSpan(
+                  text: ' $unit',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -430,110 +571,330 @@ class _ProfileField extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: AppTextStyles.captionRegular.copyWith(fontSize: 10)),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: Color(0xFF64748B),
+        ),
+      ),
       const SizedBox(height: 2),
       Text(
-        value,
-        style: AppTextStyles.captionMedium.copyWith(
-          fontSize: 10.5,
-          color: AppColors.textDark,
+        value.isNotEmpty ? value : '-',
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF1E293B),
         ),
       ),
     ],
   );
 }
 
-class _MeasurementCard extends StatelessWidget {
-  final RiwayatPengukuran item;
-  const _MeasurementCard({required this.item});
+/// Chip filter riwayat bersih
+class _RiwayatChip extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  const _RiwayatChip({required this.label, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final tone = _statusColor(item.status);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFBE3455) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? const Color(0xFFBE3455) : const Color(0xFFCBD5E1),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: isSelected ? Colors.white : const Color(0xFF475569),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu Riwayat Pengukuran Elegan — 2 baris: header + metric grid + z-score
+class _CompactMeasurementCard extends StatelessWidget {
+  final RiwayatPengukuran item;
+  const _CompactMeasurementCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = _statusColor(item.status);
+    final hasZScore = item.zScore != 0;
+    final hasLK = item.lingkarKepala > 0;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF0E5EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
       child: Column(
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: AppColors.primaryDark,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pemeriksaan Usia ${_ageLabel(item.usiaBulan)}',
-                      style: AppTextStyles.bodySemiBold.copyWith(fontSize: 12),
+          // ── Header: tanggal/usia + status badge ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: Row(
+              children: [
+                Text(
+                  item.tanggal,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '• ${_ageLabel(item.usiaBulan)}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: statusColor.withValues(alpha: 0.25)),
+                  ),
+                  child: Text(
+                    item.status,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: statusColor,
                     ),
-                    Text(
-                      '${item.tanggal} • Posyandu',
-                      style: AppTextStyles.captionRegular.copyWith(
-                        fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Divider tipis ──
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          ),
+
+          // ── Grid Metrik (TB · BB · LiLA [· LK]) ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: Row(
+              children: [
+                _MiniMetric(label: 'TB', value: _format(item.tinggi), unit: 'cm'),
+                const _MetricDivider(),
+                _MiniMetric(label: 'BB', value: _format(item.berat), unit: 'kg'),
+                const _MetricDivider(),
+                _MiniMetric(label: 'LiLA', value: _format(item.lila), unit: 'cm'),
+                if (hasLK) ...[
+                  const _MetricDivider(),
+                  _MiniMetric(label: 'LK', value: _format(item.lingkarKepala), unit: 'cm'),
+                ],
+                if (hasZScore) ...[
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: RichText(
+                      text: TextSpan(
+                        children: [
+                          const TextSpan(
+                            text: 'Z ',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          TextSpan(
+                            text: (item.zScore ?? 0).toStringAsFixed(2).replaceAll('.', ','),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                          const TextSpan(
+                            text: ' SD',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              _VerificationBadge(verified: item.terverifikasi),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: AppColors.borderSoft),
+        ],
+      ),
+    );
+  }
+
+}
+
+/// Widget helper untuk 1 kolom metrik (label + nilai + unit)
+class _MiniMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  final String unit;
+  const _MiniMetric({required this.label, required this.value, required this.unit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF64748B),
           ),
-          Row(
+        ),
+        const SizedBox(height: 1),
+        RichText(
+          text: TextSpan(
             children: [
-              Expanded(
-                child: _MeasurementMetric(
-                  label: 'Tinggi (TB)',
-                  value: _format(item.tinggi),
-                  unit: 'cm',
-                  note: _zLabel(item.zScore, item.status),
-                  color: tone,
+              TextSpan(
+                text: value,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E293B),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MeasurementMetric(
-                  label: 'Berat (BB)',
-                  value: _format(item.berat),
-                  unit: 'kg',
-                  note: 'Tercatat',
-                  color: AppColors.greenDark,
+              TextSpan(
+                text: ' $unit',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF64748B),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _MeasurementMetric(
-                  label: 'LiLA',
-                  value: _format(item.lila),
-                  unit: 'cm',
-                  note: item.lila > 0 ? 'Tercatat' : 'Belum diukur',
-                  color: AppColors.amber,
+        ),
+      ],
+    );
+  }
+}
+
+class _MetricDivider extends StatelessWidget {
+  const _MetricDivider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 28,
+    margin: const EdgeInsets.symmetric(horizontal: 10),
+    color: const Color(0xFFE2E8F0),
+  );
+}
+
+/// Kartu Riwayat Imunisasi & Vitamin Ringkas
+class _CompactServiceCard extends StatelessWidget {
+  final RiwayatLayanan item;
+  const _CompactServiceCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final isVitamin = item.jenis == 'vitamin';
+    final isDone = item.status == 'Sudah diberikan';
+    final badgeColor = isDone ? const Color(0xFF16A34A) : const Color(0xFFD97706);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF0E5EB)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: isVitamin ? const Color(0xFFFFFBEB) : const Color(0xFFFDF2F4),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              isVitamin ? Icons.medication_outlined : Icons.vaccines_outlined,
+              size: 18,
+              color: isVitamin ? const Color(0xFFD97706) : const Color(0xFFBE3455),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.nama,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _MeasurementMetric(
-                  label: 'Lingkar Kepala',
-                  value: _format(item.lingkarKepala),
-                  unit: 'cm',
-                  note: item.lingkarKepala > 0 ? 'Tercatat' : 'Belum diukur',
-                  color: AppColors.greenDark,
+                const SizedBox(height: 2),
+                Text(
+                  '${item.tanggal} • ${item.petugas}',
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                 ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: badgeColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              item.status,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: badgeColor,
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -541,94 +902,30 @@ class _MeasurementCard extends StatelessWidget {
   }
 }
 
-class _MeasurementMetric extends StatelessWidget {
-  final String label;
-  final String value;
-  final String unit;
-  final String note;
-  final Color color;
-  const _MeasurementMetric({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.note,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 82),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: color == AppColors.red
-          ? const Color(0xFFFFF5F6)
-          : const Color(0xFFF7F9FB),
-      borderRadius: BorderRadius.circular(11),
-      border: Border.all(
-        color: color == AppColors.red
-            ? AppColors.redBorder
-            : AppColors.borderSoft,
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.captionSemiBold.copyWith(fontSize: 9.5),
-        ),
-        const SizedBox(height: 5),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: value,
-                style: AppTextStyles.bodySemiBold.copyWith(
-                  fontSize: 16,
-                  color: AppColors.textDark,
-                ),
-              ),
-              TextSpan(
-                text: ' $unit',
-                style: AppTextStyles.captionRegular.copyWith(fontSize: 9),
-              ),
-            ],
-          ),
-        ),
-        Text(
-          note,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.captionSemiBold.copyWith(
-            fontSize: 9,
-            color: color,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _StatusBadge extends StatelessWidget {
   final String status;
-  const _StatusBadge({required this.status});
+  final double? zScore;
+  const _StatusBadge({required this.status, this.zScore});
 
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(status);
+    final String label = (zScore != null && zScore != 0)
+        ? '$status (${zScore!.toStringAsFixed(1).replaceAll('.', ',')} SD)'
+        : status;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: .25)),
       ),
       child: Text(
-        status,
-        style: AppTextStyles.captionSemiBold.copyWith(
-          fontSize: 9,
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
           color: color,
         ),
       ),
@@ -636,165 +933,6 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-class _VerificationBadge extends StatelessWidget {
-  final bool verified;
-  const _VerificationBadge({required this.verified});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = verified ? AppColors.greenDark : AppColors.amber;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: verified ? AppColors.greenTint : AppColors.amberTint,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            verified ? Icons.verified_rounded : Icons.schedule_rounded,
-            size: 12,
-            color: color,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            verified ? 'Verif Bidan' : 'Menunggu',
-            style: AppTextStyles.captionSemiBold.copyWith(
-              fontSize: 9,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryTabButton extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _HistoryTabButton({
-    required this.title,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: selected ? AppColors.primaryDark : Colors.transparent,
-    borderRadius: BorderRadius.circular(10),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 14,
-              color: selected ? Colors.white : AppColors.textBody,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                title,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.captionSemiBold.copyWith(
-                  fontSize: 10,
-                  color: selected ? Colors.white : AppColors.textBody,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _ServiceHistoryCard extends StatelessWidget {
-  final RiwayatLayanan item;
-  const _ServiceHistoryCard({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final isVitamin = item.jenis == 'vitamin';
-    final icon = isVitamin
-        ? Icons.medication_outlined
-        : Icons.vaccines_outlined;
-    final color = item.status == 'Sudah diberikan'
-        ? AppColors.greenDark
-        : AppColors.amber;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: isVitamin ? AppColors.amberTint : AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              size: 19,
-              color: isVitamin ? AppColors.amber : AppColors.primaryDark,
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.nama,
-                  style: AppTextStyles.bodySemiBold.copyWith(fontSize: 12),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${item.tanggal} • ${item.petugas}',
-                  style: AppTextStyles.captionRegular.copyWith(fontSize: 10),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: color == AppColors.greenDark
-                  ? AppColors.greenTint
-                  : AppColors.amberTint,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              item.status,
-              style: AppTextStyles.captionSemiBold.copyWith(
-                fontSize: 9,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Widget avatar balita: foto dari server → inisial nama → icon gender.
 class _AvatarBalita extends StatelessWidget {
   final ProfilBalita profil;
   final bool isBoy;
@@ -810,57 +948,51 @@ class _AvatarBalita extends StatelessWidget {
         fotoUrl.isNotEmpty &&
         !fotoUrl.contains('ui-avatars.com');
 
-    // Ada foto upload asli dari server
     if (isCustomPhoto) {
-      return CircleAvatar(
-        radius: 27,
-        backgroundColor: AppColors.primaryDark,
+      return Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFBE3455), width: 2),
+        ),
         child: ClipOval(
           child: Image.network(
             fotoUrl,
-            width: 54,
-            height: 54,
+            width: 64,
+            height: 64,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => _fallbackInisial(),
+            errorBuilder: (_, _, _) => _fallbackInisial(),
           ),
         ),
       );
     }
 
-    // Inisial brand Prevanta (#B02A5A + teks putih) seperti di web
     return _fallbackInisial();
   }
 
   Widget _fallbackInisial() {
     final inisial = profil.inisial;
-    if (inisial != null && inisial.isNotEmpty) {
-      return CircleAvatar(
-        radius: 27,
-        backgroundColor: AppColors.primaryDark,
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFFFDF2F4),
+        border: Border.all(color: const Color(0xFFBE3455), width: 2),
+      ),
+      child: Center(
         child: Text(
-          inisial,
-          style: AppTextStyles.bodySemiBold.copyWith(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+          inisial != null && inisial.isNotEmpty ? inisial : (isBoy ? 'L' : 'P'),
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFFBE3455),
           ),
         ),
-      );
-    }
-
-    // Fallback icon gender jika tidak ada nama/inisial
-    return CircleAvatar(
-      radius: 27,
-      backgroundColor: AppColors.primaryDark,
-      child: _fallbackIcon(isBoy),
+      ),
     );
   }
-
-  Widget _fallbackIcon(bool isBoy) => Icon(
-    isBoy ? Icons.boy_rounded : Icons.girl_rounded,
-    color: Colors.white,
-    size: 32,
-  );
 }
 
 class _EmptyHistory extends StatelessWidget {
@@ -871,19 +1003,29 @@ class _EmptyHistory extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: _cardDecoration(),
-    child: Center(child: Text(message, style: AppTextStyles.captionMedium)),
+    child: Center(
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 13,
+          color: Color(0xFF64748B),
+          height: 1.4,
+        ),
+      ),
+    ),
   );
 }
 
 BoxDecoration _cardDecoration() => BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: AppColors.borderSoft),
+  border: Border.all(color: const Color(0xFFF0E5EB)),
   boxShadow: [
     BoxShadow(
-      color: Colors.black.withValues(alpha: .035),
-      blurRadius: 12,
-      offset: const Offset(0, 3),
+      color: const Color(0xFFBE3455).withValues(alpha: 0.03),
+      blurRadius: 10,
+      offset: const Offset(0, 2),
     ),
   ],
 );
@@ -891,21 +1033,17 @@ BoxDecoration _cardDecoration() => BoxDecoration(
 Color _statusColor(String status) {
   final normalized = status.toLowerCase();
   if (normalized.contains('sangat pendek') || normalized.contains('buruk')) {
-    return AppColors.red;
+    return const Color(0xFFE11D48);
   }
   if (normalized.contains('pendek') || normalized.contains('kurang')) {
-    return AppColors.amber;
+    return const Color(0xFFD97706);
   }
-  return AppColors.greenDark;
+  return const Color(0xFF16A34A);
 }
 
 String _ageLabel(int months) => months >= 12
-    ? '${months ~/ 12} Tahun${months % 12 == 0 ? '' : ' ${months % 12} Bulan'}'
+    ? '${months ~/ 12} Thn${months % 12 == 0 ? '' : ' ${months % 12} Bln'}'
     : '$months Bulan';
 
 String _format(double value) =>
     value == 0 ? '-' : value.toStringAsFixed(1).replaceAll('.', ',');
-
-String _zLabel(double? zScore, String status) => zScore == null
-    ? status
-    : 'Z-Score: ${zScore.toStringAsFixed(2).replaceAll('.', ',')} SD • $status';

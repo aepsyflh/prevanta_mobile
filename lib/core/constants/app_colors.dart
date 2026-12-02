@@ -40,10 +40,30 @@ class AppColors {
   static const Color heroGold = Color(0xFFFFD700);          // Aksen emas untuk icon bintang / badge hero card
 
   // ==========================================
+  // ROSE BERRY POSYANDU GRADIENT (Auth & Hero Elegan)
+  // ==========================================
+  static const Color roseBerryBright = Color(0xFFD8436B);   // Rose Berry Cerah (Awal gradasi)
+  static const Color velvetRose = Color(0xFF962444);        // Velvet Rose (Akhir gradasi lembut)
+
+  static const LinearGradient authHeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      roseBerryBright,
+      primaryDarkDeep, // 0xFFBE3455
+      velvetRose,
+    ],
+  );
+
+  // ==========================================
   // 2. BACKGROUND & SURFACES (Krem Hangat & Netral)
   // ==========================================
   static const Color background = Color(0xFFFBF9F6);      // Background halaman (Warm cream / Off-white)
   static const Color pageBgAlt = Color(0xFFFDF6F2);       // Background halaman alternatif orangtua
+  static const Color warmBlushBg = Color(0xFFFBF8F9);     // Background canvas Auth (Soft Warm Blush)
+  static const Color softRoseTint = Color(0xFFFFF1F2);    // Badge usia, highlight kalender hari ini
+  static const Color softRoseBorder = Color(0xFFFECDD3);  // Border badge/card soft rose
+  static const Color inputFill = Color(0xFFF8FAFC);       // Latar dalam input field & surface netral
   static const Color card = Color(0xFFFFFFFF);            // Permukaan kartu / dialog / input
 
   // ==========================================
@@ -51,6 +71,10 @@ class AppColors {
   // ==========================================
   static const Color textDark = Color(0xFF0F172A);        // Heading / Teks utama (Deep Slate Ink tajam)
   static const Color textDarkAlt = Color(0xFF23262B);     // Varian teks utama
+  static const Color slate700 = Color(0xFF334155);        // Label form & teks sekunder gelap
+  static const Color slate600 = Color(0xFF475569);        // Status "Mendatang", tautan sekunder
+  static const Color slate500 = Color(0xFF64748B);        // Ikon input, subjudul form
+  static const Color slate400 = Color(0xFF94A3B8);        // Hint text, trust badge, status selesai
   static const Color textBody = Color(0xFF6B6259);        // Teks isi / paragraf / label sekunder
   static const Color textMuted = Color(0xFF9C9289);       // Teks placeholder / nonaktif / faint
 
@@ -59,6 +83,9 @@ class AppColors {
   // ==========================================
   static const Color border = Color(0xFFECE3D8);          // Border kartu / divider
   static const Color borderSoft = Color(0xFFEEF0F2);      // Border abu halus
+  static const Color slate200 = Color(0xFFE2E8F0);        // Border input & card bersih
+  static const Color slate100 = Color(0xFFF1F5F9);        // Background badge netral
+  static const Color errorRose = Color(0xFFE11D48);       // Border error input form
 
   // ==========================================
   // 5. STATUS / INDIKATOR GIZI & KESEHATAN

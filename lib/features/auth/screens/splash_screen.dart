@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/auth/widgets/splash_widgets.dart';
 
@@ -179,7 +179,15 @@ class _SplashScreenState extends State<SplashScreen>
           width: double.infinity,
           height: double.infinity,
           decoration: const BoxDecoration(
-            gradient: AppColors.freshPinkGradient,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF881337), // Deep Royal Berry
+                Color(0xFF6B0E2A),
+                Color(0xFF4C0519), // Dark wine foundation
+              ],
+            ),
           ),
           child: Stack(
             children: [
@@ -198,19 +206,29 @@ class _SplashScreenState extends State<SplashScreen>
                         logoScale: _logoScale,
                         logoOpacity: _logoOpacity,
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       SplashTypography(
                         textOpacity: _textOpacity,
                         textSlide: _textSlide,
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: 32),
                       SplashPortalBadge(
                         badgeOpacity: _badgeOpacity,
                         badgeSlide: _badgeSlide,
                       ),
                       const Spacer(flex: 2),
                       SplashLoadingDots(activeDot: _activeDot),
-                      const SizedBox(height: 48),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Kementerian Kesehatan Republik Indonesia',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white.withValues(alpha: 0.55),
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 36),
                     ],
                   ),
                 ),

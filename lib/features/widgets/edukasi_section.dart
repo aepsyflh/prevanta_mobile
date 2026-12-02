@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/widgets/edukasi_card.dart';
 
@@ -17,11 +18,15 @@ class EdukasiSection extends StatefulWidget {
   /// Kader menggunakannya untuk menampilkan tombol "Tambah Materi".
   final Widget? headerExtra;
 
+  /// Callback ketika kader menghapus materi
+  final void Function(ArticleModel article)? onDeleteArticle;
+
   const EdukasiSection({
     super.key,
     required this.articles,
     required this.categories,
     this.headerExtra,
+    this.onDeleteArticle,
   });
 
   @override
@@ -113,7 +118,13 @@ class _EdukasiSectionState extends State<EdukasiSection> {
                 childAspectRatio: childAspectRatio,
               ),
               itemBuilder: (context, index) {
-                return EdukasiCard(article: articles[index]);
+                final article = articles[index];
+                return EdukasiCard(
+                  article: article,
+                  onDelete: widget.onDeleteArticle != null
+                      ? () => widget.onDeleteArticle!(article)
+                      : null,
+                );
               },
             );
           },
@@ -187,30 +198,24 @@ class _EdukasiSectionState extends State<EdukasiSection> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(
+            const Icon(
               Icons.menu_book_rounded,
-              color: Color(0xFFE11D48),
+              color: AppColors.primaryDark,
               size: 20,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'Artikel & Panduan',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E293B),
-              ),
+              style: AppTextStyles.sectionHeader,
             ),
           ],
         ),
         Text(
           '$count Artikel',
-          style: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF64748B),
-            fontWeight: FontWeight.w500,
+          style: AppTextStyles.captionMedium.copyWith(
+            color: AppColors.slate500,
           ),
         ),
       ],

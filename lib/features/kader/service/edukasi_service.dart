@@ -256,5 +256,36 @@ class EdukasiService {
       return (success: false, message: 'Gagal terhubung ke server: $e');
     }
   }
+
+  /// Menghapus materi edukasi (Role Kader)
+  Future<({bool success, String message})> deleteEdukasi(String id) async {
+    try {
+      final token = AuthService.currentToken;
+      final uri = Uri.parse('${ApiConfig.edukasi}/$id');
+
+      final response = await http.delete(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        return (
+          success: true,
+          message: body['message']?.toString() ?? 'Materi edukasi berhasil dihapus.',
+        );
+      } else {
+        return (
+          success: false,
+          message: body['message']?.toString() ?? 'Gagal menghapus materi edukasi.',
+        );
+      }
+    } catch (e) {
+      return (success: false, message: 'Gagal terhubung ke server: $e');
+    }
+  }
 }
 

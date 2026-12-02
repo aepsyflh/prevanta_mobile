@@ -311,16 +311,17 @@ class MonitoringService {
     }
 
     Color avatarColor = AppColors.primary;
-    String? referral;
     if (statusKey == 'danger') {
       avatarColor = AppColors.red;
-      referral = 'Perlu rujukan';
     } else if (statusKey == 'warning') {
       avatarColor = AppColors.amber;
-      referral = 'Perlu Pemantauan';
     } else if (statusKey == 'normal') {
       avatarColor = AppColors.green;
     }
+
+    // Ambil status pertumbuhan dan z-score dari latest_pengukuran
+    final String? statusPertumbuhan = peng?['status_pertumbuhan']?.toString();
+    final String? zScore = peng?['z_score']?.toString();
 
     // Orang Tua
     final ot = json['orang_tua'] as Map<String, dynamic>?;
@@ -329,8 +330,18 @@ class MonitoringService {
             ? 'Ny. ${ot['nama']}'
             : (json['alamat']?.toString() ?? 'Orang Tua');
 
-    final String highlight =
-        (json['highlight_label'] ?? 'Pemantauan Rutin').toString();
+    // Highlight Label persis seperti di web:
+    // normal -> Sesuai KMS
+    // pendek -> Perlu Pemantauan
+    // sangat pendek -> Perlu Rujukan
+    final String highlight = json['highlight_label']?.toString() ??
+        (statusKey == 'danger'
+            ? 'Perlu Rujukan'
+            : statusKey == 'warning'
+                ? 'Perlu Pemantauan'
+                : statusKey == 'normal'
+                    ? 'Sesuai KMS'
+                    : 'Pemantauan Rutin');
 
     // Foto profil
     final rawUrl = json['foto_profil_url']?.toString().trim();
@@ -356,7 +367,8 @@ class MonitoringService {
       lila: lila,
       statusKey: statusKey,
       highlightLabel: highlight,
-      referralLabel: referral,
+      statusPertumbuhan: statusPertumbuhan,
+      zScore: zScore,
       initial: initial,
       avatarColor: avatarColor,
       jenisKelamin: (json['jenis_kelamin'] ?? 'L').toString(),

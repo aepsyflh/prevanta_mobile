@@ -6,24 +6,33 @@ import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 class EdukasiCard extends StatelessWidget {
   final ArticleModel article;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
   const EdukasiCard({
     super.key,
     required this.article,
     this.onTap,
+    this.onDelete,
   });
 
-  static void showDetail(BuildContext context, ArticleModel article) {
+  static void showDetail(
+    BuildContext context,
+    ArticleModel article, {
+    VoidCallback? onDelete,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => EdukasiDetailSheet(article: article),
+      builder: (_) => EdukasiDetailSheet(
+        article: article,
+        onDelete: onDelete,
+      ),
     );
   }
 
   void _showDetail(BuildContext context) {
-    showDetail(context, article);
+    showDetail(context, article, onDelete: onDelete);
   }
 
   @override
@@ -56,6 +65,7 @@ class EdukasiCard extends StatelessWidget {
                       child: Image.network(
                         article.imageUrl,
                         fit: BoxFit.cover,
+                        cacheWidth: 500,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
                             color: const Color(0xFFF1F5F9),
@@ -191,8 +201,13 @@ class EdukasiCard extends StatelessWidget {
 /// Bottom sheet detail artikel edukasi
 class EdukasiDetailSheet extends StatelessWidget {
   final ArticleModel article;
+  final VoidCallback? onDelete;
 
-  const EdukasiDetailSheet({super.key, required this.article});
+  const EdukasiDetailSheet({
+    super.key,
+    required this.article,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +253,7 @@ class EdukasiDetailSheet extends StatelessWidget {
                           child: Image.network(
                             article.imageUrl,
                             fit: BoxFit.cover,
+                            cacheWidth: 600,
                             errorBuilder: (_, __, ___) => Container(
                               color: const Color(0xFFF1F5F9),
                               child: const Center(
@@ -350,6 +366,106 @@ class EdukasiDetailSheet extends StatelessWidget {
                             color: Color(0xFF334155),
                             height: 1.75,
                             letterSpacing: 0.1,
+                          ),
+                        ),
+
+                        // Tombol Aksi Bawah (Hapus Materi & Tutup seperti di Web)
+                        const SizedBox(height: 24),
+                        Container(
+                          padding: const EdgeInsets.only(top: 16),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: Color(0xFFECE3D8), width: 1),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              if (onDelete != null)
+                                InkWell(
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        title: const Text('Hapus Materi'),
+                                        content: const Text(
+                                          'Apakah Anda yakin ingin menghapus materi edukasi ini?',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(ctx),
+                                            child: const Text('Batal'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () {
+                                              Navigator.pop(ctx); // tutup dialog konfirmasi
+                                              Navigator.pop(context); // tutup bottom sheet
+                                              onDelete!();
+                                            },
+                                            child: const Text(
+                                              'Hapus',
+                                              style: TextStyle(
+                                                color: Color(0xFFDC2626),
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 8),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 16,
+                                          color: Color(0xFFDC2626),
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Hapus Materi',
+                                          style: TextStyle(
+                                            color: Color(0xFFDC2626),
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+
+                              OutlinedButton(
+                                onPressed: () => Navigator.pop(context),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF475569),
+                                  side: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Tutup',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

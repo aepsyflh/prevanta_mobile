@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
@@ -318,6 +319,28 @@ class KaderHeader extends StatelessWidget {
   }
 }
 
+// ── Helper: format tanggal Bahasa Indonesia ──────────────────────
+String _formatTanggalIndonesia(DateTime dt) {
+  const hariList = [
+    'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'
+  ];
+  const bulanList = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  final hari = hariList[dt.weekday - 1];
+  final bulan = bulanList[dt.month - 1];
+  return '$hari, ${dt.day} $bulan ${dt.year}';
+}
+
+// ── Helper: greeting berdasarkan jam ─────────────────────────────
+String _greetingByHour(int hour) {
+  if (hour >= 4 && hour < 11) return 'Selamat Pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat Siang';
+  if (hour >= 15 && hour < 19) return 'Selamat Sore';
+  return 'Selamat Malam';
+}
+
 class KaderHeroWelcomeCard extends StatelessWidget {
   final double horizontalPadding;
   final bool isCompact;
@@ -346,35 +369,105 @@ class KaderHeroWelcomeCard extends StatelessWidget {
         : roleLabel;
 
     final subtitleText = effectiveRole == 'bidan'
-        ? 'Pantau rekapitulasi data stunting balita di Posyandu, yuk!'
+        ? 'Pantau rekapitulasi balita di Posyandu, yuk!'
         : 'Pantau pertumbuhan balita di Posyandu, yuk!';
+
+    // ── Real-time date ────────────────────────────────────────────
+    final now = DateTime.now();
+    final tanggalFormatted = _formatTanggalIndonesia(now);
+    final greetingTime = _greetingByHour(now.hour);
+
+    // Ukuran image proporsional
+    final double imgWidth = isCompact ? 135.0 : 160.0;
+    final double imgHeight = isCompact ? 120.0 : 140.0;
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // ── Kolom teks kiri ──────────────────────────────────────
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                // 1. Chip tanggal di paling atas
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDF2F4),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFFF0C0CA),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.today_rounded,
+                            size: 11,
+                            color: Color(0xFFBE3455),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            tanggalFormatted,
+                            style: GoogleFonts.inter(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFBE3455),
+                              letterSpacing: 0.1,
+                              height: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+
+                // 2. Greeting time
                 Text(
-                  'Halo, $greetingName!',
-                  style: AppTextStyles.h1.copyWith(
-                    fontSize: isCompact ? 20 : 24,
+                  '$greetingTime,',
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF64748B),
+                    height: 1.15,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+
+                // 3. Nama besar
+                Text(
+                  greetingName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: isCompact ? 20 : 23,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFF0F172A),
                     letterSpacing: -0.5,
-                    height: 1.2,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+
+                // 4. Subtitle
                 Text(
                   subtitleText,
-                  style: AppTextStyles.bodyRegular.copyWith(
-                    fontSize: 13,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
                     color: const Color(0xFF64748B),
                     height: 1.35,
                   ),
@@ -383,27 +476,28 @@ class KaderHeroWelcomeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          // Ilustrasi hero-anakku.png dengan Backdrop Pastel Organik khas Mockup
+
+          // ── Ilustrasi kanan ──────────────────────────────────────
           SizedBox(
-            width: isCompact ? 145 : 180,
-            height: isCompact ? 130 : 155,
+            width: imgWidth,
+            height: imgHeight,
             child: Stack(
               alignment: Alignment.centerRight,
               clipBehavior: Clip.none,
               children: [
-                // Backdrop lingkaran/oval pastel pink di belakang figur ibu & anak
+                // Backdrop lingkaran pastel
                 Positioned(
                   right: -6,
                   bottom: 2,
                   child: Container(
-                    width: isCompact ? 115 : 140,
-                    height: isCompact ? 115 : 140,
+                    width: isCompact ? 115 : 138,
+                    height: isCompact ? 115 : 138,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFFFFDFE7).withValues(alpha: 0.9),
-                          const Color(0xFFFDE5EC).withValues(alpha: 0.75),
+                          const Color(0xFFFFDFE7).withValues(alpha: 0.35),
+                          const Color(0xFFFDE5EC).withValues(alpha: 0.3),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -412,7 +506,7 @@ class KaderHeroWelcomeCard extends StatelessWidget {
                   ),
                 ),
 
-                // Aksen garis ceria (sparkles / dashes) di kiri atas ilustrasi
+                // Aksen sparkle
                 Positioned(
                   left: 6,
                   top: 14,
@@ -446,7 +540,7 @@ class KaderHeroWelcomeCard extends StatelessWidget {
                   ),
                 ),
 
-                // Gambar hero-anakku.png
+                // Gambar hero
                 Positioned.fill(
                   child: Image.asset(
                     'assets/images/hero-anakku.png',

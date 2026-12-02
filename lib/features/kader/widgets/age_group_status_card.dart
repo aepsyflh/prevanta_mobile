@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
-import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/shared/models/dashboard_model.dart';
 
 // ══════════════════════════════════════════════════════════════════
-//  AgeGroupStatusCard — Clean Clinical & Human-Centered Design
-//  Didesain tenang, minimal warna yang menyilaukan, tipografi besar,
-//  dan ramah dibaca oleh orang tua / kader posyandu.
+//  AgeGroupStatusCard — Modern Clinical Typography
+//  Plus Jakarta Sans (display/numbers) + Inter (body/labels)
+//  Berry #BE3455 accent · Clean minimal card
 // ══════════════════════════════════════════════════════════════════
 
 class AgeGroupStatusCard extends StatelessWidget {
@@ -39,7 +38,6 @@ class AgeGroupStatusCard extends StatelessWidget {
 
     final int risikoGolden = n023Pendek + n023Sangat;
 
-    // Subtitle pengukuran yang manusiawi
     final String subtitleDiukur = totalDiukurHariIni != null
         ? (totalBalita != null
             ? '$totalDiukurHariIni dari $totalBalita anak sudah diukur hari ini'
@@ -48,14 +46,19 @@ class AgeGroupStatusCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFE8EDEE)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Color(0x07BE3455),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x05000000),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -72,43 +75,58 @@ class AgeGroupStatusCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Label kecil di atas judul
                       Text(
-                        'Status Balita Per Usia',
-                        style: AppTextStyles.h2.copyWith(
-                          fontSize: 16,
+                        'STATUS BALITA',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
+                          letterSpacing: 1.1,
+                          color: const Color(0xFFBE3455),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Per Kelompok Usia',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: const Color(0xFF1E293B),
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         subtitleDiukur,
-                        style: AppTextStyles.captionRegular.copyWith(
-                          fontSize: 12.5,
-                          color: AppColors.textBody,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w400,
+                          color: const Color(0xFF64748B),
+                          height: 1.4,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.borderSoft),
+                    color: const Color(0xFFFDF2F4),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE8EDEE)),
                   ),
                   child: const Icon(
                     Icons.groups_2_outlined,
                     size: 20,
-                    color: AppColors.primaryDark,
+                    color: Color(0xFFBE3455),
                   ),
                 ),
               ],
             ),
           ),
 
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF0EBE6)),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFE8EDEE)),
 
           // ── Bagian 1: Usia 0–23 Bulan ─────────────────────────────
           Padding(
@@ -124,7 +142,7 @@ class AgeGroupStatusCard extends StatelessWidget {
             ),
           ),
 
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF0EBE6)),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFE8EDEE)),
 
           // ── Bagian 2: Usia 24–59 Bulan ────────────────────────────
           Padding(
@@ -140,19 +158,19 @@ class AgeGroupStatusCard extends StatelessWidget {
             ),
           ),
 
-          // ── Catatan Ringkas di Bagian Bawah ───────────────────────
+          // ── Catatan Risiko Footer ───────────────────────────────
           if (risikoGolden > 0)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: const BoxDecoration(
-                color: Color(0xFFFDFBF7),
+                color: Color(0xFFFFFBEB),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(15),
                   bottomRight: Radius.circular(15),
                 ),
                 border: Border(
-                  top: BorderSide(color: Color(0xFFF0EBE6)),
+                  top: BorderSide(color: Color(0xFFFDE68A)),
                 ),
               ),
               child: Row(
@@ -160,16 +178,17 @@ class AgeGroupStatusCard extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.info_outline_rounded,
-                    size: 16,
-                    color: AppColors.amber,
+                    size: 15,
+                    color: Color(0xFFD97706),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Perhatian: Ada $risikoGolden balita usia 0–23 bulan berkategori pendek/sangat pendek yang perlu pendampingan gizi & PMT.',
-                      style: AppTextStyles.captionRegular.copyWith(
-                        fontSize: 12,
-                        color: AppColors.textBody,
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF475569),
                         height: 1.45,
                       ),
                     ),
@@ -183,7 +202,7 @@ class AgeGroupStatusCard extends StatelessWidget {
   }
 
   // ════════════════════════════════════════════════════════════════
-  // BLOK KATEGORI USIA (TENANG, BERSIH, MUDAH DIBACA)
+  // BLOK KATEGORI USIA
   // ════════════════════════════════════════════════════════════════
   Widget _buildAgeCategoryBlock({
     required String title,
@@ -197,7 +216,6 @@ class AgeGroupStatusCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Judul kelompok usia + total
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -210,10 +228,11 @@ class AgeGroupStatusCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTextStyles.bodySemiBold.copyWith(
-                          fontSize: 14,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
+                          letterSpacing: -0.2,
+                          color: const Color(0xFF1E293B),
                         ),
                       ),
                       if (isPriority) ...[
@@ -221,30 +240,36 @@ class AgeGroupStatusCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
-                            vertical: 1.5,
+                            vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFDECEF),
+                            color: const Color(0xFFFDF2F4),
                             borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: const Color(0xFFF0C0CA),
+                              width: 0.8,
+                            ),
                           ),
                           child: Text(
                             '1000 HPK',
-                            style: AppTextStyles.badge.copyWith(
+                            style: GoogleFonts.inter(
                               fontSize: 9.5,
-                              color: AppColors.primaryDark,
                               fontWeight: FontWeight.w700,
+                              color: const Color(0xFFBE3455),
+                              letterSpacing: 0.3,
                             ),
                           ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: AppTextStyles.captionRegular.copyWith(
+                    style: GoogleFonts.inter(
                       fontSize: 11.5,
-                      color: AppColors.textMuted,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF64748B),
                     ),
                   ),
                 ],
@@ -252,9 +277,10 @@ class AgeGroupStatusCard extends StatelessWidget {
             ),
             Text(
               '$total Balita',
-              style: AppTextStyles.captionSemiBold.copyWith(
+              style: GoogleFonts.inter(
                 fontSize: 12,
-                color: AppColors.textBody,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF64748B),
               ),
             ),
           ],
@@ -262,14 +288,14 @@ class AgeGroupStatusCard extends StatelessWidget {
 
         const SizedBox(height: 12),
 
-        // 3 Kolom Status: Background putih netral dengan border halus
+        // 3 Kolom Status
         Row(
           children: [
             Expanded(
               child: _buildCleanMetricItem(
                 label: 'Normal',
                 count: normal,
-                indicatorColor: AppColors.green,
+                indicatorColor: const Color(0xFF22C55E),
               ),
             ),
             const SizedBox(width: 8),
@@ -277,7 +303,7 @@ class AgeGroupStatusCard extends StatelessWidget {
               child: _buildCleanMetricItem(
                 label: 'Pendek',
                 count: pendek,
-                indicatorColor: AppColors.amber,
+                indicatorColor: const Color(0xFFF59E0B),
               ),
             ),
             const SizedBox(width: 8),
@@ -285,7 +311,7 @@ class AgeGroupStatusCard extends StatelessWidget {
               child: _buildCleanMetricItem(
                 label: 'Sangat Pendek',
                 count: sangat,
-                indicatorColor: AppColors.red,
+                indicatorColor: const Color(0xFFEF4444),
               ),
             ),
           ],
@@ -295,7 +321,7 @@ class AgeGroupStatusCard extends StatelessWidget {
   }
 
   // ════════════════════════════════════════════════════════════════
-  // ITEM METRIK STATUS (BERSIH & ANGKANYA BESAR JELAS)
+  // ITEM METRIK STATUS
   // ════════════════════════════════════════════════════════════════
   Widget _buildCleanMetricItem({
     required String label,
@@ -305,14 +331,14 @@ class AgeGroupStatusCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderSoft),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Titik warna indikator + Label status
+          // Titik indikator + label
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
@@ -331,10 +357,10 @@ class AgeGroupStatusCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.captionRegular.copyWith(
+                  style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textBody,
+                    color: const Color(0xFF334155),
                   ),
                 ),
               ),
@@ -343,13 +369,14 @@ class AgeGroupStatusCard extends StatelessWidget {
 
           const SizedBox(height: 6),
 
-          // Angka besar tegas dengan warna gelap kontras tinggi
+          // Angka besar
           Text(
             '$count',
-            style: AppTextStyles.metricValue.copyWith(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
+              letterSpacing: -0.5,
+              color: const Color(0xFF1E293B),
               height: 1.0,
             ),
           ),
@@ -358,9 +385,10 @@ class AgeGroupStatusCard extends StatelessWidget {
 
           Text(
             'anak',
-            style: AppTextStyles.captionRegular.copyWith(
+            style: GoogleFonts.inter(
               fontSize: 11,
-              color: AppColors.textMuted,
+              fontWeight: FontWeight.w400,
+              color: const Color(0xFF64748B),
             ),
           ),
         ],

@@ -16,7 +16,7 @@ class LoginPage extends StatefulWidget {
 
 typedef LoginScreen = LoginPage;
 
-class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
+class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -25,27 +25,9 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   bool _didApplyRouteArgs = false;
   String? _resetSuccessMessage;
 
-  // ── Controllers Animasi ──────────────────────────────────────────
-  late final AnimationController _entranceController;
-  late final AnimationController _bubbleController;
-
-  // ── Tweens Animasi Entrance ──────────────────────────────────────
-  late final Animation<double> _logoScale;
-  late final Animation<double> _logoFade;
-  late final Animation<Offset> _titleSlide;
-  late final Animation<double> _titleFade;
-  late final Animation<Offset> _sheetSlide;
-  late final Animation<double> _sheetFade;
-  late final Animation<double> _formElementsFade;
-
-  // ── Tweens Animasi Floating Bubble Latar Belakang ────────────────
-  late final Animation<double> _bubbleFloat;
-
   @override
   void initState() {
     super.initState();
-    _setupAnimations();
-    _entranceController.forward();
   }
 
   @override
@@ -80,82 +62,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
   }
 
-  void _setupAnimations() {
-    _entranceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    );
-
-    _logoScale = Tween<double>(begin: 0.65, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.08, 0.65, curve: Curves.easeOutBack),
-      ),
-    );
-    _logoFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.05, 0.45, curve: Curves.easeOut),
-      ),
-    );
-
-    _titleSlide =
-        Tween<Offset>(
-          begin: const Offset(0, 0.25),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.20, 0.70, curve: Curves.easeOutCubic),
-          ),
-        );
-    _titleFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.20, 0.60, curve: Curves.easeOut),
-      ),
-    );
-
-    _sheetSlide =
-        Tween<Offset>(
-          begin: const Offset(0, 0.35),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: _entranceController,
-            curve: const Interval(0.30, 0.88, curve: Curves.easeOutCubic),
-          ),
-        );
-    _sheetFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.30, 0.75, curve: Curves.easeOut),
-      ),
-    );
-
-    _formElementsFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.48, 1.0, curve: Curves.easeOut),
-      ),
-    );
-
-    _bubbleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3500),
-    )..repeat(reverse: true);
-
-    _bubbleFloat = Tween<double>(begin: -7.0, end: 7.0).animate(
-      CurvedAnimation(parent: _bubbleController, curve: Curves.easeInOutSine),
-    );
-  }
-
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _entranceController.dispose();
-    _bubbleController.dispose();
     super.dispose();
   }
 
@@ -237,73 +147,51 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final screenSize = MediaQuery.of(context).size;
-
     return Scaffold(
-      backgroundColor: AppColors.freshPinkStart,
+      backgroundColor: AppColors.warmBlushBg,
       body: Stack(
         children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: screenSize.height,
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: AppColors.freshPinkGradient,
-              ),
-            ),
+          // Background Blush Lembut Elegan
+          const Positioned.fill(
+            child: ColoredBox(color: AppColors.warmBlushBg),
           ),
-          SafeArea(
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        children: [
-                          LoginTopHeader(
-                            bubbleFloat: _bubbleFloat,
-                            entranceController: _entranceController,
-                            logoFade: _logoFade,
-                            logoScale: _logoScale,
-                            titleSlide: _titleSlide,
-                            titleFade: _titleFade,
-                          ),
-                          LoginFormSheet(
-                            sheetSlide: _sheetSlide,
-                            sheetFade: _sheetFade,
-                            formElementsFade: _formElementsFade,
-                            formKey: _formKey,
-                            emailController: _emailController,
-                            passwordController: _passwordController,
-                            obscurePassword: _obscurePassword,
-                            isLoading: _isLoading,
-                            resetSuccessMessage: _resetSuccessMessage,
-                            onTogglePassword: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                            onLogin: _handleLogin,
-                            onForgotPasswordTap: _openForgotPassword,
-                            onRegisterTap: _openRegisterPage,
-                          ),
-                        ],
-                      ),
-                    ),
+
+          // Scrollable Content dengan Hero Banner Overlap
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 32),
+            child: Column(
+              children: [
+                // 1. Top Hero Gradient Banner
+                const LoginTopHeader(),
+
+                // 2. Form Card yang tumpang-tindih (Negative Margin Overlap)
+                Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: LoginFormSheet(
+                    formKey: _formKey,
+                    emailController: _emailController,
+                    passwordController: _passwordController,
+                    obscurePassword: _obscurePassword,
+                    isLoading: _isLoading,
+                    resetSuccessMessage: _resetSuccessMessage,
+                    onTogglePassword: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    onLogin: _handleLogin,
+                    onForgotPasswordTap: _openForgotPassword,
+                    onRegisterTap: _openRegisterPage,
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  
 }

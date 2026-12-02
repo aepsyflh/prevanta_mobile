@@ -1,274 +1,114 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
-import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/features/auth/widgets/forgot_password_widgets.dart';
 
-/// Header atas LoginPage berisi bubble melayang animasi, logo card 3D timbul, dan judul sapaan.
+/// Header atas LoginPage bergaya Hero Gradient Posyandu yang Mewah & Elegan
 class LoginTopHeader extends StatelessWidget {
-  final Animation<double> bubbleFloat;
-  final AnimationController entranceController;
-  final Animation<double> logoFade;
-  final Animation<double> logoScale;
-  final Animation<Offset> titleSlide;
-  final Animation<double> titleFade;
+  final Animation<double>? bubbleFloat;
+  final AnimationController? entranceController;
+  final Animation<double>? logoFade;
+  final Animation<double>? logoScale;
+  final Animation<Offset>? titleSlide;
+  final Animation<double>? titleFade;
 
   const LoginTopHeader({
     super.key,
-    required this.bubbleFloat,
-    required this.entranceController,
-    required this.logoFade,
-    required this.logoScale,
-    required this.titleSlide,
-    required this.titleFade,
+    this.bubbleFloat,
+    this.entranceController,
+    this.logoFade,
+    this.logoScale,
+    this.titleSlide,
+    this.titleFade,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        // Lingkaran dekoratif 1 (Kiri Atas)
-        AnimatedBuilder(
-          animation: bubbleFloat,
-          builder: (context, child) {
-            return Positioned(
-              top: 8 + bubbleFloat.value,
-              left: -20,
-              child: child!,
-            );
-          },
-          child: Container(
-            width: 135,
-            height: 135,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.08),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.14),
-                width: 1.5,
-              ),
-            ),
-          ),
-        ),
-
-        // Lingkaran dekoratif 2 (Kanan Atas)
-        AnimatedBuilder(
-          animation: bubbleFloat,
-          builder: (context, child) {
-            return Positioned(
-              top: 22 - bubbleFloat.value,
-              right: -15,
-              child: child!,
-            );
-          },
-          child: Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.07),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 1.2,
-              ),
-            ),
-          ),
-        ),
-
-        // Lingkaran dekoratif 3 (Kiri Tengah)
-        AnimatedBuilder(
-          animation: bubbleFloat,
-          builder: (context, child) {
-            return Positioned(
-              top: 130 + (bubbleFloat.value * 0.7),
-              left: 20,
-              child: child!,
-            );
-          },
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.10),
-                width: 1.0,
-              ),
-            ),
-          ),
-        ),
-
-        // Lingkaran dekoratif 4 (Kanan Bawah)
-        AnimatedBuilder(
-          animation: bubbleFloat,
-          builder: (context, child) {
-            return Positioned(
-              top: 142 - (bubbleFloat.value * 0.6),
-              right: 24,
-              child: child!,
-            );
-          },
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.05),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 1.0,
-              ),
-            ),
-          ),
-        ),
-
-        // Watermark Ikon Kesehatan Samar
-        Positioned(
-          right: 10,
-          bottom: 10,
-          child: Icon(
-            Icons.health_and_safety_rounded,
-            size: 110,
-            color: Colors.white.withValues(alpha: 0.05),
-          ),
-        ),
-
-        // Konten Header: Logo Card 3D Timbul, Judul & Subjudul
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 26, 24, 28),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: AppColors.authHeroGradient,
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedBuilder(
-                animation: entranceController,
-                builder: (context, child) {
-                  return FadeTransition(
-                    opacity: logoFade,
-                    child: Transform.scale(
-                      scale: logoScale.value,
-                      child: child,
+              // Logo Badge Card Putih Kontras
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.16),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
-                  );
-                },
-                child: Container(
-                  width: 98,
-                  height: 98,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFF9FA),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: Colors.white,
-                      width: 2.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.freshPinkStart.withValues(alpha: 0.35),
-                        blurRadius: 26,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 12),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.07),
-                        blurRadius: 8,
-                        spreadRadius: -2,
-                        offset: const Offset(0, 4),
-                      ),
-                      BoxShadow(
-                        color: Colors.white.withValues(alpha: 0.90),
-                        blurRadius: 4,
-                        offset: const Offset(0, -2),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(13),
-                  child: Image.asset(
-                    'assets/images/logo_prevanta.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.favorite_rounded,
-                          color: AppColors.primary,
-                          size: 36,
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Prevanta',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                  ],
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Image.asset(
+                  'assets/images/logo_prevanta.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Icon(
+                      Icons.favorite_rounded,
+                      color: Color(0xFFBE3455),
+                      size: 32,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              SlideTransition(
-                position: titleSlide,
-                child: FadeTransition(
-                  opacity: titleFade,
-                  child: Column(
-                    children: [
-                      Text(
-                        'Selamat Datang',
-                        style: AppTextStyles.h1.copyWith(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Text(
-                          'Lanjutkan perjalanan untuk mendukung pertumbuhan si kecil',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.bodyRegular.copyWith(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            fontSize: 13,
-                            height: 1.45,
-                          ),
-                        ),
-                      ),
-                    ],
+
+              const SizedBox(height: 16),
+
+              // Brand Title
+              Text(
+                'PREVANTA',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: 1.5,
+                  height: 1.1,
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              // Subtitle Medis Posyandu Putih Bersih
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                child: Text(
+                  'Sistem Informasi Posyandu & KMS Digital Terpadu',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.white.withValues(alpha: 0.88),
+                    height: 1.4,
                   ),
                 ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// Bottom sheet form LoginPage berisi input email, kata sandi, tautan opsional lupa kata sandi,
-/// tombol masuk gradient, dan tautan daftar orang tua.
+/// Floating Auth Card untuk Form Login
 class LoginFormSheet extends StatelessWidget {
-  final Animation<Offset> sheetSlide;
-  final Animation<double> sheetFade;
-  final Animation<double> formElementsFade;
+  final Animation<Offset>? sheetSlide;
+  final Animation<double>? sheetFade;
+  final Animation<double>? formElementsFade;
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final TextEditingController passwordController;
@@ -282,9 +122,9 @@ class LoginFormSheet extends StatelessWidget {
 
   const LoginFormSheet({
     super.key,
-    required this.sheetSlide,
-    required this.sheetFade,
-    required this.formElementsFade,
+    this.sheetSlide,
+    this.sheetFade,
+    this.formElementsFade,
     required this.formKey,
     required this.emailController,
     required this.passwordController,
@@ -299,209 +139,287 @@ class LoginFormSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: SlideTransition(
-        position: sheetSlide,
-        child: FadeTransition(
-          opacity: sheetFade,
-          child: Container(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        children: [
+          // Elevated Auth Card
+          Container(
             width: double.infinity,
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7F8),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(34),
-              ),
-              boxShadow: [
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: const [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: Color(0x0C0F172A),
                   blurRadius: 20,
-                  offset: const Offset(0, -6),
+                  offset: Offset(0, 6),
                 ),
               ],
             ),
-            padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
-            child: FadeTransition(
-              opacity: formElementsFade,
-              child: Form(
-                key: formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (resetSuccessMessage != null) ...[
-                      ForgotPasswordStatusBanner(
-                        type: ForgotPasswordBannerType.success,
-                        message: resetSuccessMessage!,
-                      ),
-                      const SizedBox(height: 18),
-                    ],
+            child: Form(
+              key: formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Judul Section Form
+                  Text(
+                    'Masuk ke Akun',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F172A),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Silakan masukkan kredensial akun terdaftar Anda.',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (resetSuccessMessage != null) ...[
+                    ForgotPasswordStatusBanner(
+                      type: ForgotPasswordBannerType.success,
+                      message: resetSuccessMessage!,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
-                    // Label Email
-                    Text(
-                      'Email',
-                      style: AppTextStyles.h3.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
+                  // Field Email
+                  Text(
+                    'Email Akun',
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF1E293B),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'nama@email.com',
+                      hintStyle: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: const Color(0xFF94A3B8),
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.mail_outline_rounded,
+                        color: Color(0xFF64748B),
+                        size: 19,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFBE3455), width: 1.6),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE11D48)),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Email wajib diisi';
+                      }
+                      if (!value.contains('@')) {
+                        return 'Format email tidak valid';
+                      }
+                      return null;
+                    },
+                  ),
 
-                    // Input Email
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.025),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: TextFormField(
-                        controller: emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textDark,
-                        ),
-                        decoration: buildAuthInputDecoration(
-                          hintText: 'Masukkan alamat email anda',
-                          prefixIcon: Icons.mail_outline_rounded,
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Email wajib diisi';
-                          }
-                          if (!value.contains('@')) {
-                            return 'Format email tidak valid';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
-                    // Label Kata Sandi
-                    Text(
-                      'Kata sandi',
-                      style: AppTextStyles.h3.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textDark,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Input Kata Sandi
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.025),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: TextFormField(
-                        controller: passwordController,
-                        obscureText: obscurePassword,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textDark,
+                  // Field Kata Sandi
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Kata Sandi',
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF334155),
                         ),
-                        decoration: buildAuthInputDecoration(
-                          hintText: 'Masukkan kata sandi',
-                          prefixIcon: Icons.lock_outline_rounded,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              color: AppColors.textBody,
-                              size: 20,
-                            ),
-                            onPressed: onTogglePassword,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Kata sandi wajib diisi';
-                          }
-                          return null;
-                        },
                       ),
-                    ),
-
-                    if (onForgotPasswordTap != null) ...[
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          key: const Key('forgot_password_link'),
-                          onPressed: isLoading ? null : onForgotPasswordTap,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 8,
-                            ),
-                            minimumSize: const Size(44, 40),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                          ),
+                      if (onForgotPasswordTap != null)
+                        InkWell(
+                          onTap: isLoading ? null : onForgotPasswordTap,
                           child: Text(
-                            'Lupa kata sandi?',
-                            style: AppTextStyles.bodySemiBold.copyWith(
-                              fontSize: 13,
-                              color: AppColors.primary,
+                            'Lupa sandi?',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFBE3455),
                             ),
                           ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: passwordController,
+                    obscureText: obscurePassword,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF1E293B),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Masukkan kata sandi',
+                      hintStyle: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: const Color(0xFF94A3B8),
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.lock_outline_rounded,
+                        color: Color(0xFF64748B),
+                        size: 19,
+                      ),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          color: const Color(0xFF64748B),
+                          size: 19,
+                        ),
+                        onPressed: onTogglePassword,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFBE3455), width: 1.6),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE11D48)),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Kata sandi wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  // Tombol Masuk Berry Gradient Elegan
+                  Container(
+                    width: double.infinity,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.authHeroGradient,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryDarkDeep.withValues(alpha: 0.32),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: isLoading ? null : onLogin,
+                        borderRadius: BorderRadius.circular(12),
+                        splashColor: Colors.white.withValues(alpha: 0.2),
+                        child: Center(
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Masuk ke Akun',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 18,
+                                      color: Colors.white,
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                    ] else
-                      const SizedBox(height: 28),
-
-                    // Tombol Masuk
-                    ForgotPasswordPrimaryButton(
-                      label: 'Masuk',
-                      isLoading: isLoading,
-                      icon: Icons.arrow_forward_rounded,
-                      onPressed: isLoading ? null : onLogin,
                     ),
-                    const SizedBox(height: 24),
+                  ),
+                ],
+              ),
+            ),
+          ),
 
-                    // Link Daftar Orang Tua
-                    Center(
-                      child: GestureDetector(
-                        onTap: onRegisterTap,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: RichText(
-                            text: TextSpan(
-                              style: AppTextStyles.bodyRegular.copyWith(
-                                fontSize: 13,
-                                color: AppColors.textBody,
-                              ),
-                              children: const [
-                                TextSpan(text: 'Belum punya akun? '),
-                                TextSpan(
-                                  text: 'Daftar',
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                TextSpan(text: ' sebagai orang tua'),
-                              ],
-                            ),
-                          ),
-                        ),
+          const SizedBox(height: 20),
+
+          // Tautan Daftar Orang Tua
+          InkWell(
+            onTap: onRegisterTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: const Color(0xFF475569),
+                  ),
+                  children: [
+                    const TextSpan(text: 'Belum punya akun? '),
+                    TextSpan(
+                      text: 'Daftar sebagai Orang Tua',
+                      style: GoogleFonts.inter(
+                        color: const Color(0xFFBE3455),
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -509,7 +427,32 @@ class LoginFormSheet extends StatelessWidget {
               ),
             ),
           ),
-        ),
+
+          const SizedBox(height: 28),
+
+          // Trust Badge Kredibilitas Kesehatan
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.verified_user_outlined,
+                size: 14,
+                color: Color(0xFF94A3B8),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Terintegrasi Standar Pelayanan Posyandu & KMS Digital',
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF94A3B8),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

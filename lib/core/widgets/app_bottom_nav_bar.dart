@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 
 class AppNavItem {
@@ -35,7 +34,7 @@ class AppBottomNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       items: const [
-        AppNavItem(icon: Icons.home_rounded, label: 'Dasbor'),
+        AppNavItem(icon: Icons.home_rounded, label: 'Dashboard'),
         AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
         AppNavItem(icon: Icons.calendar_today_rounded, label: 'Jadwal'),
         AppNavItem(icon: Icons.menu_book_rounded, label: 'Edukasi'),
@@ -83,55 +82,69 @@ class AppBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(
-          top: BorderSide(color: AppColors.borderSoft, width: 1),
-        ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0F172A), // Neutral soft clinical shadow
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       child: SafeArea(
         top: false,
+        bottom: false,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: List.generate(items.length, (index) {
             final item = items[index];
             final isSelected = currentIndex == index;
-            final color = isSelected ? AppColors.primaryDark : const Color(0xFF64748B);
+            final color = isSelected ? const Color(0xFFBE3455) : const Color(0xFF64748B);
 
             return InkWell(
               onTap: () => onTap(index),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              borderRadius: BorderRadius.circular(20),
+              splashColor: const Color(0x12BE3455),
+              highlightColor: Colors.transparent,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSelected ? 12 : 8,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFFF8FAFC) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  border: isSelected
+                      ? Border.all(color: const Color(0xFFE2E8F0), width: 1)
+                      : null,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(item.icon, color: color, size: 22),
+                    Icon(
+                      item.icon,
+                      color: color,
+                      size: isSelected ? 22 : 21,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       item.label,
                       style: AppTextStyles.captionSemiBold.copyWith(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         color: color,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: isSelected ? 20 : 0,
-                      height: 2.5,
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primaryDark : Colors.transparent,
-                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ],

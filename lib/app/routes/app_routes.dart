@@ -6,22 +6,18 @@ import 'package:prevanta_mobile/features/auth/screens/login.dart';
 import 'package:prevanta_mobile/features/auth/screens/forgot_password_email_screen.dart';
 import 'package:prevanta_mobile/features/auth/screens/forgot_password_otp_screen.dart';
 import 'package:prevanta_mobile/features/auth/screens/forgot_password_reset_screen.dart';
-import 'package:prevanta_mobile/shared/screens/dashboard.dart';
 import 'package:prevanta_mobile/features/kader/screens/create.dart';
 import 'package:prevanta_mobile/features/kader/screens/edit_balita.dart';
-import 'package:prevanta_mobile/features/kader/screens/jadwal.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/anakku.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/notifikasi.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
-import 'package:prevanta_mobile/features/kader/screens/edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
-import 'package:prevanta_mobile/features/kader/screens/monitoring.dart';
+import 'package:prevanta_mobile/features/kader/screens/kader_main_navigation_screen.dart';
 import 'package:prevanta_mobile/features/kader/screens/profil_balita.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/profil_orang_tua.dart';
-import 'package:prevanta_mobile/features/bidan/screens/monitoring.dart';
-import 'package:prevanta_mobile/features/bidan/screens/verifikasi.dart';
+import 'package:prevanta_mobile/features/bidan/screens/bidan_main_navigation_screen.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 
 class AppRoutes {
@@ -67,9 +63,11 @@ class AppRoutes {
       forgotPasswordVerifyOtp: (context) => const ForgotPasswordOtpScreen(),
       forgotPasswordReset: (context) => const ForgotPasswordResetScreen(),
 
-      // Kader
-      kaderDashboard: (context) => const SharedDashboardScreen(role: 'kader'),
-      kaderMonitoring: (context) => const KaderMonitoringPage(),
+      // Kader (Menggunakan Shell IndexedStack agar Nav Bar mengambang & tidak pernah reload)
+      kaderDashboard: (context) => const KaderMainNavigationScreen(initialIndex: 0),
+      kaderMonitoring: (context) => const KaderMainNavigationScreen(initialIndex: 1),
+      kaderJadwal: (context) => const KaderMainNavigationScreen(initialIndex: 2),
+      kaderEdukasi: (context) => const KaderMainNavigationScreen(initialIndex: 3),
       kaderProfilBalita: (context) => const KaderProfilBalitaPage(),
       kaderTambahBalita: (context) => const TambahBalitaScreen(),
       kaderEditBalita: (context) {
@@ -82,8 +80,6 @@ class AppRoutes {
         }
         return EditBalitaScreen(balitaId: args?.toString() ?? '');
       },
-      kaderJadwal: (context) => const JadwalPage(),
-      kaderEdukasi: (context) => const KaderEdukasiPage(),
       kaderCreateEdukasi: (context) => const CreateEdukasiPage(),
 
       // Orang Tua
@@ -94,10 +90,10 @@ class AppRoutes {
       ortuNotifikasi: (context) => const NotifikasiScreen(),
       ortuProfil: (context) => const ProfilOrangTuaScreen(),
 
-      // Bidan
-      bidanDashboard: (context) => const SharedDashboardScreen(role: 'bidan'),
-      bidanMonitoring: (context) => const BidanMonitoringPage(),
-      bidanVerifikasi: (context) => const VerifikasiScreen(),
+      // Bidan (Menggunakan Shell IndexedStack agar Nav Bar mengambang & tidak pernah reload)
+      bidanDashboard: (context) => const BidanMainNavigationScreen(initialIndex: 0),
+      bidanMonitoring: (context) => const BidanMainNavigationScreen(initialIndex: 1),
+      bidanVerifikasi: (context) => const BidanMainNavigationScreen(initialIndex: 2),
     };
   }
 

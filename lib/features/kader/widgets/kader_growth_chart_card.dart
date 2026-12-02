@@ -2,19 +2,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
 
 class KaderGrowthChartCard extends StatelessWidget {
   final String activeChartKey;
   final ValueChanged<String> onChartTabChanged;
   final Map<String, GrowthChartModel> charts;
+  final String? childName;
+  final String? statusTerkini;
+  final double? zScoreTerkini;
 
   const KaderGrowthChartCard({
     super.key,
     required this.activeChartKey,
     required this.onChartTabChanged,
     required this.charts,
+    this.childName,
+    this.statusTerkini,
+    this.zScoreTerkini,
   });
 
   @override
@@ -35,335 +40,345 @@ class KaderGrowthChartCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSoft),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF0E5EB)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: const Color(0xFFBE3455).withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Grafik Pertumbuhan Balita (KMS Digital)',
-            style: TextStyle(
-              color: AppColors.textDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
+          // Header Bersih: Judul + Tombol Perbesar
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Grafik Pertumbuhan (KMS)',
+                style: TextStyle(
+                  color: Color(0xFF1E293B),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              if (chart != null)
+                InkWell(
+                  onTap: () => _showFullscreenModal(context, chart),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDF2F4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFF0E5EB)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.fullscreen_rounded,
+                          size: 16,
+                          color: Color(0xFFBE3455),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Perbesar',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFBE3455),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'Bandingkan tren tinggi, berat, dan proporsi tubuh berdasarkan data pengukuran yang tersimpan.',
-            style: TextStyle(
-              color: AppColors.textBody,
-              fontSize: 11.5,
-              height: 1.4,
-            ),
-          ),
+
+          const SizedBox(height: 12),
+
+          // Selector Metrik Ringkas 1 Baris: Tinggi (TB) | Berat (BB) | Gizi (BB/TB)
           if (chartKeys.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _buildMetricTabs(chartKeys, activeKey),
+            _buildMetricChips(chartKeys, activeKey),
+            const SizedBox(height: 12),
           ],
-          const SizedBox(height: 14),
+
           if (chart == null)
             const _EmptyGrowthCharts()
           else ...[
-            if (chart.hasWhoCurves)
-              _WhoChartHeader(chart: chart)
-            else
-              Text(
-                chart.description,
-                style: const TextStyle(
-                  color: AppColors.textBody,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
-              ),
+            // Status Singkat 1 Baris (Bebas Teks Panjang)
+            _buildOneLineStatusPill(),
             const SizedBox(height: 10),
+
+            // Canvas Grafik KMS
             Container(
-              height: 236,
+              height: 260,
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFDDD4CC)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0A1E140A),
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: CustomPaint(
-                painter: _WebGrowthChartPainter(chart),
+                painter: _WebGrowthChartPainter(chart, isFullscreen: false),
                 child: const SizedBox.expand(),
               ),
             ),
+
             const SizedBox(height: 12),
-            _GrowthChartLegends(legends: chart.legends),
-            if (chart.note.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                '* ${chart.note}',
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.35,
-                ),
-              ),
-            ],
+
+            // Legenda Sederhana 1 Baris (3 Warna Pokok Standar KMS)
+            const _SimpleKmsLegends(),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildMetricTabs(List<String> chartKeys, String? activeKey) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2EFEB),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        children: chartKeys
-            .map((key) {
-              final chart = charts[key]!;
-              final isActive = key == activeKey;
+  /// Selector Metrik Chip 1 Baris Tanpa Sub-Label Bertumpuk
+  Widget _buildMetricChips(List<String> chartKeys, String? activeKey) {
+    return Row(
+      children: chartKeys.map((key) {
+        final isActive = key == activeKey;
+        final label = switch (key) {
+          'tb-u' => 'Tinggi (TB)',
+          'bb-u' => 'Berat (BB)',
+          'bb-tb' => 'Gizi (BB/TB)',
+          _ => key.toUpperCase(),
+        };
 
-              return Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: isActive,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => onChartTabChanged(key),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isActive ? AppColors.primaryDark : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: isActive
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x337C2740),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 4),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            chart.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: isActive
-                                  ? Colors.white
-                                  : AppColors.textBody,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '(${chart.subLabel})',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: isActive
-                                  ? Colors.white
-                                  : AppColors.textBody,
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: InkWell(
+              onTap: () => onChartTabChanged(key),
+              borderRadius: BorderRadius.circular(10),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: isActive ? const Color(0xFFBE3455) : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isActive ? const Color(0xFFBE3455) : const Color(0xFFE2E8F0),
                   ),
                 ),
-              );
-            })
-            .toList(growable: false),
-      ),
-    );
-  }
-}
-
-class _WhoChartHeader extends StatelessWidget {
-  final GrowthChartModel chart;
-
-  const _WhoChartHeader({required this.chart});
-
-  @override
-  Widget build(BuildContext context) {
-    final isGirl = chart.gender.toUpperCase() == 'P';
-    final accent = isGirl ? const Color(0xFFB83265) : const Color(0xFF0B69A3);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isGirl
-              ? const [Color(0xFFFDF0F4), Color(0xFFFAE3EB)]
-              : const [Color(0xFFEBF4FB), Color(0xFFD8ECF8)],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isGirl ? const Color(0xFFF2C6D7) : const Color(0xFFB8D9F0),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  chart.standardTag.toUpperCase(),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: isGirl
-                        ? const Color(0xFF8C4260)
-                        : const Color(0xFF486581),
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.3,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isActive ? Colors.white : const Color(0xFF475569),
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  chart.chartTitle,
-                  style: TextStyle(
-                    color: isGirl
-                        ? const Color(0xFF491224)
-                        : const Color(0xFF102A43),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
+        );
+      }).toList(growable: false),
+    );
+  }
+
+  /// Status Singkat 1 Baris Bersih
+  Widget _buildOneLineStatusPill() {
+    final status = statusTerkini?.trim() ?? 'Normal';
+    final isNormal = status.toLowerCase().contains('normal') ||
+        status.toLowerCase().contains('baik');
+    final isDanger = status.toLowerCase().contains('sangat pendek') ||
+        status.toLowerCase().contains('gizi buruk');
+
+    final Color bgColor = isDanger
+        ? const Color(0xFFFFF1F2)
+        : (isNormal ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB));
+    final Color borderColor = isDanger
+        ? const Color(0xFFFECDD3)
+        : (isNormal ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A));
+    final Color textColor = isDanger
+        ? const Color(0xFFE11D48)
+        : (isNormal ? const Color(0xFF16A34A) : const Color(0xFFD97706));
+    final IconData icon = isDanger
+        ? Icons.warning_amber_rounded
+        : (isNormal ? Icons.check_circle_rounded : Icons.info_outline_rounded);
+
+    final String statusText = isDanger
+        ? 'Perlu Perhatian & Pemantauan Khusus'
+        : (isNormal ? 'Tumbuh Normal di Jalur Hijau' : 'Status: $status (Perlu Pemantauan)');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: textColor, size: 16),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(color: accent.withValues(alpha: 0.22), blurRadius: 6),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  isGirl ? Icons.female : Icons.male,
-                  color: Colors.white,
-                  size: 13,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  chart.genderLabel,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+          Expanded(
+            child: Text(
+              statusText,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _GrowthChartLegends extends StatelessWidget {
-  final List<GrowthChartLegend> legends;
-
-  const _GrowthChartLegends({required this.legends});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final itemWidth = (constraints.maxWidth - 12) / 2;
-
-        return Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: legends
-              .map(
-                (legend) => SizedBox(
-                  width: itemWidth,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: _legendColor(legend.tone),
-                          shape: BoxShape.circle,
-                          border: legend.tone == 'line'
-                              ? Border.all(
-                                  color: const Color(0xFF91455A),
-                                  width: 2,
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          legend.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textBody,
-                            fontSize: 9,
+  /// Dialog Layar Penuh (Fullscreen / Zoom View)
+  void _showFullscreenModal(BuildContext context, GrowthChartModel chart) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        child: Scaffold(
+          backgroundColor: const Color(0xFFFBF6F7),
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 1,
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded, color: Color(0xFF1E293B)),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            title: Text(
+              chart.chartTitle,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFF0E5EB)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.swipe_rounded, size: 18, color: Color(0xFFBE3455)),
+                        SizedBox(width: 6),
+                        Text(
+                          'Geser kiri-kanan untuk melihat grafik lengkap',
+                          style: TextStyle(
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            height: 1.25,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        height: 440,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                        ),
+                        child: InteractiveViewer(
+                          constrained: false,
+                          boundaryMargin: const EdgeInsets.all(double.infinity),
+                          minScale: 0.6,
+                          maxScale: 4.0,
+                          child: SizedBox(
+                            width: 900,
+                            height: 440,
+                            child: CustomPaint(
+                              painter: _WebGrowthChartPainter(chart, isFullscreen: true),
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 16),
+                    const _SimpleKmsLegends(),
+                  ],
                 ),
-              )
-              .toList(growable: false),
-        );
-      },
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
 
-  Color _legendColor(String tone) => switch (tone) {
-    'line' => Colors.white,
-    'normal' => const Color(0xFFDFF1E5),
-    'warning' => const Color(0xFFF5D965),
-    'danger' => const Color(0xFFDF6F84),
-    'obese' => const Color(0xFFE9A2AA),
-    'recorded' => const Color(0xFF92C8A4),
-    _ => const Color(0xFFB5ABA2),
-  };
+/// Legenda Sederhana 1 Baris (Hijau: Normal, Kuning: Waspada, Merah: Perlu Rujukan)
+class _SimpleKmsLegends extends StatelessWidget {
+  const _SimpleKmsLegends();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Wrap(
+      spacing: 16,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        _LegendDot(color: Color(0xFF86EFAC), label: 'Normal (Hijau)'),
+        _LegendDot(color: Color(0xFFFDE047), label: 'Waspada (Kuning)'),
+        _LegendDot(color: Color(0xFFFCA5A5), label: 'Perlu Rujukan'),
+        _LegendDot(color: Color(0xFFBE3455), label: 'Titik Pengukuran'),
+      ],
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF475569),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _EmptyGrowthCharts extends StatelessWidget {
@@ -376,7 +391,7 @@ class _EmptyGrowthCharts extends StatelessWidget {
       child: Text(
         'Grafik pertumbuhan belum tersedia.',
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
       ),
     ),
   );
@@ -384,11 +399,13 @@ class _EmptyGrowthCharts extends StatelessWidget {
 
 class _WebGrowthChartPainter extends CustomPainter {
   final GrowthChartModel chart;
+  final bool isFullscreen;
 
-  const _WebGrowthChartPainter(this.chart);
+  const _WebGrowthChartPainter(this.chart, {this.isFullscreen = false});
 
-  Rect _chartRect(Size size) =>
-      Rect.fromLTRB(42, 14, size.width - 20, size.height - 42);
+  Rect _chartRect(Size size) => isFullscreen
+      ? Rect.fromLTRB(52, 18, size.width - 24, size.height - 48)
+      : Rect.fromLTRB(44, 14, size.width - 20, size.height - 44);
 
   Offset _project(GrowthChartCoordinate point, Rect plot) {
     final bounds = chart.bounds;
@@ -443,7 +460,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     canvas.drawRect(
       chartArea,
       Paint()
-        ..color = const Color(0xFF806F60)
+        ..color = const Color(0xFF94A3B8)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.3,
     );
@@ -460,10 +477,10 @@ class _WebGrowthChartPainter extends CustomPainter {
           plot,
         ).dx;
         final color = line.isYear
-            ? const Color(0xFFB5A494)
+            ? const Color(0xFFCBD5E1)
             : line.isStep
-            ? const Color(0xFFDED4C8)
-            : const Color(0xFFF1EAE2);
+            ? const Color(0xFFE2E8F0)
+            : const Color(0xFFF1F5F9);
         final width = line.isYear
             ? 1.2
             : line.isStep
@@ -487,7 +504,7 @@ class _WebGrowthChartPainter extends CustomPainter {
           Offset(x, plot.top),
           Offset(x, plot.bottom),
           Paint()
-            ..color = const Color(0xFFEEE7DF)
+            ..color = const Color(0xFFE2E8F0)
             ..strokeWidth = 0.8,
         );
       }
@@ -501,10 +518,10 @@ class _WebGrowthChartPainter extends CustomPainter {
         ).dy;
         final isTen = line.value % 10 == 0;
         final color = isTen
-            ? const Color(0xFFC8B9A9)
+            ? const Color(0xFFCBD5E1)
             : line.isMajor
-            ? const Color(0xFFE0D5C8)
-            : const Color(0xFFF1EAE2);
+            ? const Color(0xFFE2E8F0)
+            : const Color(0xFFF1F5F9);
         final width = isTen
             ? 1.1
             : line.isMajor
@@ -528,7 +545,7 @@ class _WebGrowthChartPainter extends CustomPainter {
           Offset(plot.left, y),
           Offset(plot.right, y),
           Paint()
-            ..color = const Color(0xFFEEE7DF)
+            ..color = const Color(0xFFE2E8F0)
             ..strokeWidth = 0.8,
         );
       }
@@ -543,7 +560,7 @@ class _WebGrowthChartPainter extends CustomPainter {
         Paint()
           ..color = _curveColor(curve.tone)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = curve.tone == 'median' ? 2.1 : 1.7
+          ..strokeWidth = curve.tone == 'median' ? (isFullscreen ? 2.6 : 2.2) : (isFullscreen ? 2.0 : 1.7)
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
@@ -555,9 +572,9 @@ class _WebGrowthChartPainter extends CustomPainter {
       canvas.drawPath(
         _pathFor(chart.points, plot),
         Paint()
-          ..color = const Color(0xFF1B2A4A)
+          ..color = const Color(0xFFBE3455)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
+          ..strokeWidth = isFullscreen ? 3.2 : 2.6
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
@@ -565,19 +582,94 @@ class _WebGrowthChartPainter extends CustomPainter {
 
     for (final point in chart.points) {
       final offset = _project(point, plot);
-      canvas.drawCircle(offset, 4.6, Paint()..color = Colors.white);
+      canvas.drawCircle(offset, isFullscreen ? 5.8 : 4.8, Paint()..color = Colors.white);
       canvas.drawCircle(
         offset,
-        3.3,
+        isFullscreen ? 4.2 : 3.4,
         Paint()
-          ..color = const Color(0xFF1B2A4A)
+          ..color = const Color(0xFFBE3455)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
+          ..strokeWidth = 2.2,
       );
+    }
+
+    // Callout bubble di titik pengukuran terakhir
+    if (chart.points.isNotEmpty) {
+      _drawCalloutBubble(canvas, chart.points.last, plot);
     }
   }
 
+  void _drawCalloutBubble(Canvas canvas, GrowthChartCoordinate point, Rect plot) {
+    final dotOffset = _project(point, plot);
+
+    // Ambil label dari tooltip (mis. "78.5 cm • 14 Bln") atau build dari x/y
+    final tooltipText = point.tooltip.isNotEmpty
+        ? point.tooltip
+        : '${point.y.toStringAsFixed(1)} • ${point.x.toInt()} Bln';
+
+    final double bubbleFontSize = isFullscreen ? 11.5 : 9.5;
+    final double bubblePadH = isFullscreen ? 10.0 : 7.0;
+    final double bubblePadV = isFullscreen ? 6.0 : 4.5;
+    final double arrowH = isFullscreen ? 7.0 : 5.0;
+    final double cornerR = isFullscreen ? 8.0 : 6.0;
+
+    // Ukur teks agar bubble pas
+    final tp = TextPainter(
+      text: TextSpan(
+        text: tooltipText,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: bubbleFontSize,
+          fontWeight: FontWeight.w700,
+          height: 1.2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: 200);
+
+    final bubbleW = tp.width + bubblePadH * 2;
+    final bubbleH = tp.height + bubblePadV * 2;
+
+    // Posisikan bubble di atas titik, clamped agar tidak keluar plot
+    double bubbleLeft = dotOffset.dx - bubbleW / 2;
+    bubbleLeft = bubbleLeft.clamp(plot.left, plot.right - bubbleW);
+    final bubbleTop = (dotOffset.dy - bubbleH - arrowH - (isFullscreen ? 6 : 4))
+        .clamp(plot.top, plot.bottom - bubbleH - arrowH);
+
+    final bubbleRect = Rect.fromLTWH(bubbleLeft, bubbleTop, bubbleW, bubbleH);
+
+    // Shadow tipis
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bubbleRect.inflate(1), Radius.circular(cornerR + 1)),
+      Paint()..color = const Color(0x22000000),
+    );
+
+    // Bubble fill
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bubbleRect, Radius.circular(cornerR)),
+      Paint()..color = const Color(0xFFBE3455),
+    );
+
+    // Arrow segitiga kecil di bawah bubble mengarah ke titik
+    final arrowTipX = dotOffset.dx.clamp(bubbleLeft + 8, bubbleLeft + bubbleW - 8);
+    final arrowPath = Path()
+      ..moveTo(arrowTipX - 5, bubbleRect.bottom)
+      ..lineTo(arrowTipX + 5, bubbleRect.bottom)
+      ..lineTo(arrowTipX, bubbleRect.bottom + arrowH)
+      ..close();
+    canvas.drawPath(arrowPath, Paint()..color = const Color(0xFFBE3455));
+
+    // Teks dalam bubble
+    tp.paint(
+      canvas,
+      Offset(bubbleRect.left + bubblePadH, bubbleRect.top + bubblePadV),
+    );
+  }
+
   void _drawAxisLabels(Canvas canvas, Size size, Rect plot) {
+    final double tickFontSize = isFullscreen ? 11.0 : 9.5;
+
     for (final tick in chart.yTicks) {
       _paintText(
         canvas,
@@ -589,8 +681,8 @@ class _WebGrowthChartPainter extends CustomPainter {
             plot,
           ).dy,
         ),
-        fontSize: 8.4,
-        color: const Color(0xFF483D34),
+        fontSize: tickFontSize,
+        color: const Color(0xFF334155),
         weight: FontWeight.w700,
         align: TextAlign.right,
       );
@@ -598,7 +690,7 @@ class _WebGrowthChartPainter extends CustomPainter {
 
     for (final tick in chart.xTicks) {
       var label = tick.label;
-      if (size.width < 500) {
+      if (size.width < 500 && !isFullscreen) {
         label = label.replaceAll(RegExp(r' thn \(\d+\)'), ' thn');
       }
       _paintText(
@@ -611,8 +703,8 @@ class _WebGrowthChartPainter extends CustomPainter {
           ).dx,
           plot.bottom + 10,
         ),
-        fontSize: chart.xTicks.length > 8 ? 7.4 : 8.2,
-        color: const Color(0xFF3B3026),
+        fontSize: isFullscreen ? 10.5 : (chart.xTicks.length > 8 ? 8.5 : 9.2),
+        color: const Color(0xFF334155),
         weight: FontWeight.w700,
         align: TextAlign.center,
       );
@@ -623,8 +715,8 @@ class _WebGrowthChartPainter extends CustomPainter {
         canvas,
         chart.xAxisTitle,
         Offset(plot.center.dx, size.height - 2),
-        fontSize: 9,
-        color: const Color(0xFF2C2118),
+        fontSize: isFullscreen ? 11.5 : 10.0,
+        color: const Color(0xFF1E293B),
         weight: FontWeight.w800,
         align: TextAlign.center,
       );
@@ -632,14 +724,14 @@ class _WebGrowthChartPainter extends CustomPainter {
 
     if (chart.yAxisTitle.isNotEmpty) {
       canvas.save();
-      canvas.translate(11, plot.center.dy);
+      canvas.translate(12, plot.center.dy);
       canvas.rotate(-math.pi / 2);
       _paintText(
         canvas,
         chart.yAxisTitle,
         Offset.zero,
-        fontSize: 9,
-        color: const Color(0xFF2C2118),
+        fontSize: isFullscreen ? 11.5 : 10.0,
+        color: const Color(0xFF1E293B),
         weight: FontWeight.w800,
         align: TextAlign.center,
       );
@@ -653,7 +745,7 @@ class _WebGrowthChartPainter extends CustomPainter {
         canvas,
         curve.shortLabel,
         Offset(plot.right + 6, _project(curve.end, plot).dy),
-        fontSize: 9,
+        fontSize: isFullscreen ? 10.5 : 9.5,
         color: _curveColor(curve.tone),
         weight: FontWeight.w800,
         align: TextAlign.left,
@@ -676,8 +768,8 @@ class _WebGrowthChartPainter extends CustomPainter {
       canvas,
       chart.emptyTitle,
       Offset(box.center.dx, box.center.dy - 7),
-      fontSize: 11,
-      color: AppColors.textDark,
+      fontSize: 12,
+      color: const Color(0xFF1E293B),
       weight: FontWeight.w800,
       align: TextAlign.center,
     );
@@ -685,8 +777,8 @@ class _WebGrowthChartPainter extends CustomPainter {
       canvas,
       chart.emptyCopy,
       Offset(box.center.dx, box.center.dy + 10),
-      fontSize: 8.5,
-      color: AppColors.textBody,
+      fontSize: 10,
+      color: const Color(0xFF64748B),
       weight: FontWeight.w600,
       align: TextAlign.center,
       maxWidth: box.width - 14,
@@ -727,21 +819,21 @@ class _WebGrowthChartPainter extends CustomPainter {
   }
 
   Color _zoneColor(String tone) => switch (tone) {
-    'normal' => const Color(0xFFEAF6EE),
-    'warning' => const Color(0xFFFFF6E7),
-    'danger' => const Color(0xFFFFF0F3),
-    'overweight' => const Color(0xFFFFF4DF),
-    'obese' => const Color(0xFFFFE8E8),
+    'normal' => const Color(0xFFDCFCE7),
+    'warning' => const Color(0xFFFEF9C3),
+    'danger' => const Color(0xFFFEE2E2),
+    'overweight' => const Color(0xFFFEF3C7),
+    'obese' => const Color(0xFFFFE4E6),
     _ => Colors.transparent,
   };
 
   Color _curveColor(String tone) => switch (tone) {
-    'neutral' => const Color(0xFF333333),
-    'green' => const Color(0xFFD9383A),
-    'median' => const Color(0xFF008542),
-    'amber' => const Color(0xFFD9383A),
-    'red' => const Color(0xFF111111),
-    _ => const Color(0xFF806F60),
+    'neutral' => const Color(0xFF475569),
+    'green' => const Color(0xFF16A34A),
+    'median' => const Color(0xFF15803D),
+    'amber' => const Color(0xFFD97706),
+    'red' => const Color(0xFFDC2626),
+    _ => const Color(0xFF64748B),
   };
 
   @override
@@ -763,5 +855,5 @@ class _WebGrowthChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WebGrowthChartPainter oldDelegate) =>
-      oldDelegate.chart != chart;
+      oldDelegate.chart != chart || oldDelegate.isFullscreen != isFullscreen;
 }

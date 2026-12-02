@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
 import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
@@ -11,7 +12,9 @@ import '../widgets/pemeriksaan_sheet.dart';
 import '../widgets/verifikasi_widgets.dart';
 
 class VerifikasiScreen extends StatefulWidget {
-  const VerifikasiScreen({super.key});
+  final bool isNestedInMainNav;
+
+  const VerifikasiScreen({super.key, this.isNestedInMainNav = false});
 
   @override
   State<VerifikasiScreen> createState() => _VerifikasiScreenState();
@@ -120,6 +123,7 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
         filtered.skip((page - 1) * _perPage).take(_perPage).toList();
 
     return Scaffold(
+      extendBody: true,
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
@@ -136,77 +140,46 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Title Section (ukuran & style persis sama dengan Monitoring Bidan) ──
+                    // ── Title Section (standar AppTextStyles sama dengan Monitoring) ──
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'BIDAN PUSKESMAS',
-                          style: AppTextStyles.captionSemiBold.copyWith(
-                            fontSize: 11,
-                            letterSpacing: 1.4,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF9E385D),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
                           'Verifikasi Balita',
-                          style: AppTextStyles.h1.copyWith(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: AppColors.judulhalaman,
-                            height: 1.2,
-                          ),
+                          style: AppTextStyles.pageTitle,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           'Tinjau rekaman penimbangan & validasi status gizi balita',
-                          style: AppTextStyles.bodyRegular.copyWith(
-                            fontSize: 13,
-                            color: const Color(0xFF6B5864),
-                            height: 1.35,
-                          ),
+                          style: AppTextStyles.pageSubtitle,
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
 
-                    // ── Header Section (Icon List Pink + 6 Balita pill) ──
+                    // ── Header Section ──
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(Icons.list_alt_rounded,
-                                  color: AppColors.primaryDark, size: 16),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Hasil Pengukuran Antropometri',
-                              style: AppTextStyles.h3.copyWith(
-                                  fontSize: 13, color: AppColors.textDark),
-                            ),
-                          ],
+                        Text(
+                          'Hasil Pengukuran Antropometri',
+                          style: AppTextStyles.sectionHeader,
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 4),
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(10),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: const Color(0xFFE8EDEE)),
                           ),
                           child: Text(
                             '${filtered.length} Balita',
                             style: AppTextStyles.captionSemiBold.copyWith(
-                                fontSize: 11, color: AppColors.primaryDark),
+                              fontSize: 11,
+                              color: AppColors.slate500,
+                            ),
                           ),
                         ),
                       ],
@@ -284,16 +257,20 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: PrevantaBottomNav(
-        currentIndex: 2,
-        onTap: (i) {
-          if (i == 0) {
-            Navigator.pushReplacementNamed(context, AppRoutes.bidanDashboard);
-          } else if (i == 1) {
-            Navigator.pushReplacementNamed(context, AppRoutes.bidanMonitoring);
-          }
-        },
-      ),
+      bottomNavigationBar: widget.isNestedInMainNav
+          ? null
+          : AppBottomNavBar.bidan(
+              currentIndex: 2,
+              onTap: (i) {
+                if (i == 0) {
+                  Navigator.pushReplacementNamed(
+                      context, AppRoutes.bidanDashboard);
+                } else if (i == 1) {
+                  Navigator.pushReplacementNamed(
+                      context, AppRoutes.bidanMonitoring);
+                }
+              },
+            ),
     );
   }
 }

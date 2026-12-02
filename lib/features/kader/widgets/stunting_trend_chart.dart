@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
-import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class StuntingTrendChart extends StatelessWidget {
   final List<String>? labels;
   final List<double>? values;
   final double? latestPrevalence;
+  final VoidCallback? onExport;
 
   const StuntingTrendChart({
     super.key,
     this.labels,
     this.values,
     this.latestPrevalence,
+    this.onExport,
   });
 
   @override
@@ -35,21 +36,21 @@ class StuntingTrendChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSoft),
-        boxShadow: const [
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF0E5EB)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x08000000),
+            color: const Color(0xFFBE3455).withValues(alpha: 0.04),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Kategori, Judul, Subtitle
+          // Header: Icon, Judul, Subtitle, Tombol Ekspor
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -61,52 +62,99 @@ class StuntingTrendChart extends StatelessWidget {
                     Row(
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFDF2F4),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: const Icon(
+                            Icons.show_chart_rounded,
+                            size: 15,
+                            color: Color(0xFFBE3455),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 7),
                         Text(
                           'ANALISIS LONGITUDINAL',
-                          style: AppTextStyles.captionSemiBold.copyWith(
+                          style: GoogleFonts.inter(
                             fontSize: 10.5,
-                            color: AppColors.textMuted,
-                            letterSpacing: 0.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFBE3455),
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
                       'Tren Prevalensi Stunting',
-                      style: AppTextStyles.h2.copyWith(fontSize: 16),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1E293B),
+                        letterSpacing: -0.2,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       periodText,
-                      style: AppTextStyles.captionRegular.copyWith(
+                      style: GoogleFonts.inter(
                         fontSize: 11.5,
-                        color: AppColors.textBody,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF64748B),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (onExport != null) ...[
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: onExport,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDF2F4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFF0E5EB)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.download_rounded,
+                          size: 14,
+                          color: Color(0xFFBE3455),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Ekspor',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFBE3455),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
 
           const SizedBox(height: 14),
 
-          // Banner Evaluasi 6 Bulan
+          // Banner Evaluasi Kinerja (Elegan & Bernada Positif/Waspada)
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: isImproving ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(
+                color: isImproving ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,34 +165,36 @@ class StuntingTrendChart extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          isImproving ? Icons.check_rounded : Icons.info_outline_rounded,
+                          isImproving ? Icons.check_circle_rounded : Icons.info_outline_rounded,
                           size: 15,
-                          color: isImproving ? AppColors.primary : AppColors.amber,
+                          color: isImproving ? const Color(0xFF16A34A) : const Color(0xFFD97706),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Text(
-                          'Evaluasi Kinerja ${displayValues.length} Bulan',
-                          style: AppTextStyles.bodySemiBold.copyWith(
+                          'Evaluasi ${displayValues.length} Bulan Terakhir',
+                          style: GoogleFonts.inter(
                             fontSize: 12,
-                            color: AppColors.textDark,
+                            fontWeight: FontWeight.w600,
+                            color: isImproving ? const Color(0xFF15803D) : const Color(0xFFB45309),
                           ),
                         ),
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: isImproving ? AppColors.greenTint : AppColors.amberTint,
-                        borderRadius: BorderRadius.circular(20),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isImproving ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+                        ),
                       ),
                       child: Text(
-                        isImproving ? 'Tren Membaik' : 'Perlu Perhatian',
-                        style: AppTextStyles.badge.copyWith(
-                          fontSize: 10.5,
-                          color: isImproving ? AppColors.greenDark : AppColors.amber,
+                        isImproving ? 'Tren Membaik' : 'Perlu Pantauan',
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isImproving ? const Color(0xFF16A34A) : const Color(0xFFD97706),
                         ),
                       ),
                     ),
@@ -153,36 +203,36 @@ class StuntingTrendChart extends StatelessWidget {
                 const SizedBox(height: 6),
                 RichText(
                   text: TextSpan(
-                    style: AppTextStyles.captionRegular.copyWith(
+                    style: GoogleFonts.inter(
                       fontSize: 11.5,
-                      color: AppColors.textBody,
-                      height: 1.4,
+                      color: const Color(0xFF475569),
+                      height: 1.45,
                     ),
                     children: [
                       TextSpan(
                         text: isImproving
-                            ? 'Prevalensi stunting '
+                            ? 'Prevalensi stunting berhasil ditekan dari '
                             : 'Prevalensi stunting berubah dari ',
                       ),
                       TextSpan(
-                        text: '${firstVal.toStringAsFixed(1)}%',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
+                        text: '${firstVal.toStringAsFixed(1).replaceAll('.', ',')}%',
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF1E293B),
                         ),
                       ),
-                      const TextSpan(text: ' ke '),
+                      const TextSpan(text: ' menjadi '),
                       TextSpan(
-                        text: '${lastVal.toStringAsFixed(1)}%',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textDark,
+                        text: '${lastVal.toStringAsFixed(1).replaceAll('.', ',')}%',
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
+                          color: isImproving ? const Color(0xFF16A34A) : const Color(0xFFBE3455),
                         ),
                       ),
                       TextSpan(
                         text: isImproving
-                            ? ' didukung intervensi pemantauan gizi.'
-                            : ' evaluasi lebih lanjut disarankan.',
+                            ? ' berkat intervensi posyandu yang konsisten.'
+                            : ' pendampingan nutrisi lebih lanjut disarankan.',
                       ),
                     ],
                   ),
@@ -252,7 +302,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
     ];
 
     final Paint gridPaint = Paint()
-      ..color = AppColors.borderSoft
+      ..color = const Color(0xFFF1F5F9)
       ..strokeWidth = 1.0;
 
     for (final val in yLabels) {
@@ -267,8 +317,8 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
 
       final TextSpan span = TextSpan(
         text: '${val.toInt()}%',
-        style: const TextStyle(
-          color: AppColors.textMuted,
+        style: GoogleFonts.inter(
+          color: const Color(0xFF94A3B8),
           fontSize: 9.5,
           fontWeight: FontWeight.w500,
         ),
@@ -278,7 +328,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       );
       tp.layout();
-      tp.paint(canvas, Offset(leftPadding - tp.width - 12, y - tp.height / 2));
+      tp.paint(canvas, Offset(leftPadding - tp.width - 10, y - tp.height / 2));
     }
 
     // Koordinat titik
@@ -300,7 +350,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
           topPadding + (1 - ((targetVal - minY) / (maxY - minY))) * chartHeight;
 
       final Paint targetPaint = Paint()
-        ..color = AppColors.green
+        ..color = const Color(0xFF16A34A).withValues(alpha: 0.6)
         ..strokeWidth = 1.2
         ..style = PaintingStyle.stroke;
 
@@ -319,10 +369,10 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       }
 
       // Teks Label Target Nasional
-      const TextSpan targetSpan = TextSpan(
+      final TextSpan targetSpan = TextSpan(
         text: 'Target 19.5%',
-        style: TextStyle(
-          color: AppColors.greenDark,
+        style: GoogleFonts.inter(
+          color: const Color(0xFF15803D),
           fontSize: 9.5,
           fontWeight: FontWeight.w700,
         ),
@@ -352,10 +402,10 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       areaPath.close();
 
       final Paint fillPaint = Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           colors: [
-            Color(0x33E2536F),
-            Color(0x03E2536F),
+            const Color(0xFFBE3455).withValues(alpha: 0.16),
+            const Color(0xFFBE3455).withValues(alpha: 0.01),
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -369,7 +419,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       canvas.drawPath(areaPath, fillPaint);
     }
 
-    // Garis Tren
+    // Garis Tren Berry Elegan
     if (points.length > 1) {
       final Path linePath = Path();
       linePath.moveTo(points.first.dx, points.first.dy);
@@ -378,7 +428,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       }
 
       final Paint linePaint = Paint()
-        ..color = AppColors.primary
+        ..color = const Color(0xFFBE3455)
         ..strokeWidth = 2.4
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
@@ -389,20 +439,21 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
 
     // Titik dan Label Nilai Persentase
     final Paint dotPaint = Paint()
-      ..color = AppColors.primary
+      ..color = const Color(0xFFBE3455)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < points.length; i++) {
       final Offset pt = points[i];
-      canvas.drawCircle(pt, 3.2, dotPaint);
+      canvas.drawCircle(pt, 3.4, Paint()..color = Colors.white);
+      canvas.drawCircle(pt, 2.6, dotPaint);
 
       final bool isLast = i == points.length - 1;
 
       if (!isLast) {
         final TextSpan valSpan = TextSpan(
-          text: '${values[i].toStringAsFixed(1)}%',
-          style: const TextStyle(
-            color: AppColors.textBody,
+          text: '${values[i].toStringAsFixed(1).replaceAll('.', ',')}%',
+          style: GoogleFonts.inter(
+            color: const Color(0xFF64748B),
             fontSize: 9.5,
             fontWeight: FontWeight.w600,
           ),
@@ -417,12 +468,12 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
           Offset(pt.dx - valTp.width / 2, pt.dy - valTp.height - 4),
         );
       } else {
-        // Badge Titik Terakhir
-        final String text = '${values.last.toStringAsFixed(1)}%';
-        const TextStyle badgeStyle = TextStyle(
+        // Badge Titik Terakhir (Berry Pill)
+        final String text = '${values.last.toStringAsFixed(1).replaceAll('.', ',')}%';
+        final TextStyle badgeStyle = GoogleFonts.plusJakartaSans(
           color: Colors.white,
           fontSize: 9.5,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
         );
         final TextPainter badgeTp = TextPainter(
           text: TextSpan(text: text, style: badgeStyle),
@@ -441,7 +492,7 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
         );
 
         final Paint pillPaint = Paint()
-          ..color = AppColors.primaryDark
+          ..color = const Color(0xFFBE3455)
           ..style = PaintingStyle.fill;
 
         canvas.drawRRect(
@@ -458,17 +509,16 @@ class _StuntingPrevalenceChartPainter extends CustomPainter {
       // Label Bulan pada Sumbu X
       if (i < months.length) {
         final bool isCurrent = i == months.length - 1;
-        // Ambil nama pendek jika format 'May 2025'
         final String shortLabel = months[i].length > 8
             ? months[i].substring(0, 3)
             : months[i];
 
         final TextSpan monthSpan = TextSpan(
           text: shortLabel,
-          style: TextStyle(
-            color: isCurrent ? AppColors.primaryDark : AppColors.textMuted,
-            fontSize: 10,
-            fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
+          style: GoogleFonts.inter(
+            color: isCurrent ? const Color(0xFFBE3455) : const Color(0xFF64748B),
+            fontSize: 10.5,
+            fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
           ),
         );
         final TextPainter monthTp = TextPainter(

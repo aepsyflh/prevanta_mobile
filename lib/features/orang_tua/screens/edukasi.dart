@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/kader/service/edukasi_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/bottom_nav_orangTua.dart';
@@ -13,79 +16,30 @@ class EdukasiPage extends StatefulWidget {
 }
 
 class _EdukasiPageState extends State<EdukasiPage> {
-  // Daftar Kategori Filter
-  static const List<String> _categories = [
-    'Semua Topik',
-    'Gizi & MP-ASI',
-    'Imunisasi & Vaksin',
-    'Stimulasi Balita',
-    'Sanitasi & Higienitas',
-    'Pola Istirahat',
-  ];
+  final EdukasiService _edukasiService = EdukasiService();
+  List<String> _categories = const ['Semua Topik'];
+  List<ArticleModel> _articles = [];
+  bool _isLoading = true;
 
-  // Daftar Artikel
-  static const List<ArticleModel> _articles = [
-    ArticleModel(
-      id: '1',
-      tag: 'Imunisasi & Vaksin',
-      tagColor: Color(0xFFE11D48),
-      title: 'Pentingnya Imunisasi untuk Anak',
-      description: 'Melindungi anak dari penyakit infeksi berbahaya dan...',
-      readTime: '2 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=500',
-    ),
-    ArticleModel(
-      id: '2',
-      tag: 'Gizi & MP-ASI',
-      tagColor: Color(0xFFD97706),
-      title: 'Pentingnya Gizi Seimbang & Protein...',
-      description: 'Asupan makanan bernutrisi tinggi mendukung laju...',
-      readTime: '4 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500',
-    ),
-    ArticleModel(
-      id: '3',
-      tag: 'Stimulasi Balita',
-      tagColor: Color(0xFF0D9488),
-      title: 'Stimulasi Tumbuh Kembang Sesuai Usia',
-      description: 'Mengasah perkembangan motorik halus, kemampuan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?w=500',
-    ),
-    ArticleModel(
-      id: '4',
-      tag: 'Pola Istirahat',
-      tagColor: Color(0xFF6366F1),
-      title: 'Pentingnya Tidur yang Cukup bagi Balita',
-      description: 'Memicu hormon pertumbuhan (HGH) untuk regenerasi dan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1519689680058-324335c77eba?w=500',
-    ),
-    ArticleModel(
-      id: '5',
-      tag: 'Sanitasi & Higienitas',
-      tagColor: Color(0xFF059669),
-      title: 'Menjaga Kebersihan untuk Cegah Diare',
-      description: 'Praktik cuci tangan & higienitas peralatan efektif...',
-      readTime: '2 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500',
-    ),
-    ArticleModel(
-      id: '6',
-      tag: 'Gizi & MP-ASI',
-      tagColor: Color(0xFFEA580C),
-      title: 'Mengatasi Gerakan Tutup Mulut (GTM)',
-      description: 'Kenali sinyal lapar dan ciptakan suasana makan...',
-      readTime: '3 mnt',
-      imageUrl:
-          'https://images.unsplash.com/photo-1596464716127-f2a82984de30?w=500',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadEdukasi();
+  }
+
+  Future<void> _loadEdukasi() async {
+    setState(() => _isLoading = true);
+    final result = await _edukasiService.getEdukasi();
+    if (!mounted) return;
+
+    setState(() {
+      if (result.success && result.articles.isNotEmpty) {
+        _categories = result.categories;
+        _articles = result.articles;
+      }
+      _isLoading = false;
+    });
+  }
 
   void _onNavTap(int index) {
   if (index == 2) return; // sudah di Edukasi
@@ -130,10 +84,21 @@ class _EdukasiPageState extends State<EdukasiPage> {
                     const SizedBox(height: 16),
 
                     // Shared EdukasiSection (artikel + filter)
-                    EdukasiSection(
-                      articles: _articles,
-                      categories: _categories,
-                    ),
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      )
+                    else
+                      EdukasiSection(
+                        articles: _articles,
+                        categories: _categories,
+                      ),
                     const SizedBox(height: 28),
 
                   ],
@@ -154,39 +119,30 @@ class _EdukasiPageState extends State<EdukasiPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Edukasi Tumbuh Kembang',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF1E293B),
-            height: 1.2,
-          ),
+          style: AppTextStyles.pageTitle,
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFE4E6),
+            color: AppColors.softRoseTint,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.softRoseBorder),
           ),
-          child: const Text(
+          child: Text(
             'Panduan Bunda',
-            style: TextStyle(
-              color: Color(0xFFE11D48),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+            style: AppTextStyles.badge.copyWith(
+              color: AppColors.primaryDarkDeep,
+              fontSize: 11.5,
             ),
           ),
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Informasi terverifikasi seputar kesehatan, pemenuhan nutrisi, dan pemantauan balita cerdas bebas stunting.',
-          style: TextStyle(
-            fontSize: 13,
-            color: Color(0xFF64748B),
-            height: 1.4,
-          ),
+          style: AppTextStyles.pageSubtitle,
         ),
       ],
     );

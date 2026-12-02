@@ -1,8 +1,7 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Ornamen lingkaran latar belakang untuk kedalaman visual SplashScreen.
+/// Ornamen lingkaran latar belakang untuk kedalaman visual SplashScreen Deep Berry
 class SplashOrnamentCircles extends StatelessWidget {
   const SplashOrnamentCircles({super.key});
 
@@ -10,55 +9,42 @@ class SplashOrnamentCircles extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Lingkaran besar — pojok kiri atas (ambient depth)
+        // Lingkaran besar — pojok kiri atas
         Positioned(
-          top: -60,
-          left: -50,
+          top: -70,
+          left: -60,
           child: Container(
-            width: 220,
-            height: 220,
+            width: 240,
+            height: 240,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.08),
+              color: Colors.white.withValues(alpha: 0.04),
             ),
           ),
         ),
-        // Lingkaran sedang — pojok kanan bawah (kontra visual)
+        // Lingkaran sedang — pojok kanan bawah
         Positioned(
-          bottom: -55,
-          right: -45,
+          bottom: -60,
+          right: -50,
           child: Container(
-            width: 180,
-            height: 180,
+            width: 200,
+            height: 200,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
+              color: Colors.white.withValues(alpha: 0.035),
             ),
           ),
         ),
-        // Lingkaran kecil — floating tengah-kanan (glow fokus)
+        // Lingkaran aksen tengah kanan
         Positioned(
-          top: 120,
-          right: 30,
+          top: 140,
+          right: 20,
           child: Container(
-            width: 90,
-            height: 90,
+            width: 80,
+            height: 80,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.10),
-            ),
-          ),
-        ),
-        // Lingkaran mikro — kiri bawah (layering tambahan)
-        Positioned(
-          bottom: 180,
-          left: 20,
-          child: Container(
-            width: 55,
-            height: 55,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.07),
+              color: Colors.white.withValues(alpha: 0.03),
             ),
           ),
         ),
@@ -67,25 +53,25 @@ class SplashOrnamentCircles extends StatelessWidget {
   }
 }
 
-/// Watermark ikon kesehatan samar di sudut kanan bawah SplashScreen.
+/// Watermark ikon kesehatan samar di sudut kanan bawah SplashScreen
 class SplashWatermarkIcon extends StatelessWidget {
   const SplashWatermarkIcon({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      right: -20,
-      bottom: 60,
+      right: -25,
+      bottom: 40,
       child: Icon(
         Icons.health_and_safety_rounded,
-        size: 220,
-        color: Colors.white.withValues(alpha: 0.055),
+        size: 200,
+        color: Colors.white.withValues(alpha: 0.03),
       ),
     );
   }
 }
 
-/// Frame logo glassmorphic dengan animasi scale & fade-in pada SplashScreen.
+/// Frame Logo Solid Putih Murni — Tajam, Berwibawa & Tidak Tenggelam
 class SplashLogoFrame extends StatelessWidget {
   final AnimationController logoController;
   final Animation<double> logoScale;
@@ -112,79 +98,40 @@ class SplashLogoFrame extends StatelessWidget {
         );
       },
       child: Container(
-        width: 108,
-        height: 108,
+        width: 92,
+        height: 92,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.35),
+            width: 2,
+          ),
           boxShadow: [
+            // Ambient deep glow
             BoxShadow(
-              color: AppColors.freshPinkStart.withValues(alpha: 0.35),
+              color: Colors.black.withValues(alpha: 0.28),
               blurRadius: 28,
               spreadRadius: 2,
               offset: const Offset(0, 10),
             ),
+            // Subtle crisp border glow
             BoxShadow(
-              color: Colors.white.withValues(alpha: 0.20),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
+              color: const Color(0xFFBE3455).withValues(alpha: 0.35),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.glassSurface,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: AppColors.glassBorder,
-                  width: 1.5,
-                ),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Luminous Backlight Core (Pusat cahaya lembut di balik logo)
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        center: Alignment.center,
-                        radius: 0.65,
-                        colors: [
-                          AppColors.logoLuminousCore,
-                          AppColors.logoLuminousHalo,
-                          Colors.transparent,
-                        ],
-                        stops: [0.0, 0.55, 1.0],
-                      ),
-                    ),
-                  ),
-
-                  // Aset Logo
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Image.asset(
-                      'assets/images/logo_prevanta.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(
-                              Icons.child_care_rounded,
-                              size: 56,
-                              color: AppColors.primary,
-                            ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+        padding: const EdgeInsets.all(15),
+        child: Image.asset(
+          'assets/images/logo_prevanta.png',
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => const Center(
+            child: Icon(
+              Icons.favorite_rounded,
+              size: 44,
+              color: Color(0xFFBE3455),
             ),
           ),
         ),
@@ -193,7 +140,7 @@ class SplashLogoFrame extends StatelessWidget {
   }
 }
 
-/// Tipografi nama aplikasi & tagline dengan animasi slide-up + fade-in.
+/// Tipografi Nama Aplikasi & Tagline
 class SplashTypography extends StatelessWidget {
   final Animation<double> textOpacity;
   final Animation<Offset> textSlide;
@@ -214,41 +161,33 @@ class SplashTypography extends StatelessWidget {
           children: [
             Text(
               'PREVANTA',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 34,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 30,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
-                letterSpacing: 2.5,
-                shadows: [
-                  Shadow(
-                    color: AppColors.freshPinkStart.withValues(alpha: 0.40),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 1.5,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(2),
+                letterSpacing: 3.5,
+                height: 1.1,
               ),
             ),
             const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 2,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
-              'Sistem Informasi Kesehatan\nAnak Terpadu',
+              'Sistem Terintegrasi Pencegahan Stunting\n& KMS Digital Balita',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.white.withValues(alpha: 0.82),
+              style: GoogleFonts.inter(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w400,
+                color: Colors.white.withValues(alpha: 0.88),
                 height: 1.5,
-                letterSpacing: 0.2,
+                letterSpacing: 0.15,
               ),
             ),
           ],
@@ -258,7 +197,7 @@ class SplashTypography extends StatelessWidget {
   }
 }
 
-/// Badge kapsul glassmorphic "PORTAL POSYANDU TERPADU".
+/// Badge Kapsul Resmi
 class SplashPortalBadge extends StatelessWidget {
   final Animation<double> badgeOpacity;
   final Animation<Offset> badgeSlide;
@@ -276,32 +215,31 @@ class SplashPortalBadge extends StatelessWidget {
       child: SlideTransition(
         position: badgeSlide,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(24),
+            color: Colors.white.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.22),
-              width: 0.9,
+              color: Colors.white.withValues(alpha: 0.18),
+              width: 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
+              Icon(
+                Icons.verified_user_rounded,
                 size: 13,
-                color: AppColors.heroGold,
+                color: Colors.white.withValues(alpha: 0.9),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 6),
               Text(
-                'PORTAL POSYANDU TERPADU',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
+                'STANDAR PELAYANAN POSYANDU & KEMENKES RI',
+                style: GoogleFonts.plusJakartaSans(
                   color: Colors.white.withValues(alpha: 0.92),
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.6,
                 ),
               ),
             ],
@@ -312,7 +250,7 @@ class SplashPortalBadge extends StatelessWidget {
   }
 }
 
-/// Indikator titik loading animasi 3 titik di bagian bawah SplashScreen.
+/// Indikator titik loading animasi 3 titik di bagian bawah SplashScreen
 class SplashLoadingDots extends StatelessWidget {
   final int activeDot;
 
@@ -330,14 +268,14 @@ class SplashLoadingDots extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 20 : 7,
-          height: 7,
+          margin: const EdgeInsets.symmetric(horizontal: 3.5),
+          width: isActive ? 18 : 6,
+          height: 6,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(3),
             color: isActive
-                ? Colors.white.withValues(alpha: 0.90)
-                : Colors.white.withValues(alpha: 0.35),
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.3),
           ),
         );
       }),

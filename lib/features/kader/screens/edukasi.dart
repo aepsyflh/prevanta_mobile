@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
@@ -9,7 +10,9 @@ import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/widgets/edukasi_section.dart';
 
 class KaderEdukasiPage extends StatefulWidget {
-  const KaderEdukasiPage({super.key});
+  final bool isNestedInMainNav;
+
+  const KaderEdukasiPage({super.key, this.isNestedInMainNav = false});
 
   @override
   State<KaderEdukasiPage> createState() => _KaderEdukasiPageState();
@@ -44,17 +47,48 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
     });
   }
 
+  Future<void> _handleDeleteArticle(ArticleModel article) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Menghapus materi edukasi...'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+
+    final res = await _edukasiService.deleteEdukasi(article.id);
+    if (!mounted) return;
+
+    if (res.success) {
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF1E7E34),
+          content: Text(res.message),
+        ),
+      );
+      _loadEdukasi();
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red.shade700,
+          content: Text(res.message),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final double horizontalPadding = screenWidth > 600 ? 24.0 : 16.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFBF6F7),
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAFAF9),
       body: Stack(
         children: [
           // Latar Belakang Kurva Organik Pastel Khas Mockup
-          _buildMockupBackground(),
+          const MockupBackground(),
 
           SafeArea(
             child: Column(
@@ -75,15 +109,11 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 8),
 
                             // Title Section
                             _buildTitleSection(),
                             const SizedBox(height: 16),
-
-                            // Button Input Materi (Hanya Button)
-                            _buildInputMateriButton(),
-                            const SizedBox(height: 20),
 
                             // State Loading / Konten EdukasiSection
                             if (_isLoading)
@@ -100,9 +130,10 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
                               EdukasiSection(
                                 articles: _articles,
                                 categories: _categories,
+                                onDeleteArticle: _handleDeleteArticle,
                               ),
 
-                            const SizedBox(height: 32),
+                            const SizedBox(height: 96),
                           ],
                         ),
                       ),
@@ -114,26 +145,29 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavBar.kader(
-        currentIndex: _currentNavIndex,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.kaderDashboard,
-              (route) => false,
-            );
-          } else if (index == 1) {
-            Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
-          } else if (index == 2) {
-            Navigator.pushReplacementNamed(context, AppRoutes.kaderJadwal);
-          } else {
-            setState(() {
-              _currentNavIndex = index;
-            });
-          }
-        },
-      ),
+      floatingActionButton: _buildInputMateriButton(),
+      bottomNavigationBar: widget.isNestedInMainNav
+          ? null
+          : AppBottomNavBar.kader(
+              currentIndex: _currentNavIndex,
+              onTap: (index) {
+                if (index == 0) {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    AppRoutes.kaderDashboard,
+                    (route) => false,
+                  );
+                } else if (index == 1) {
+                  Navigator.pushNamed(context, AppRoutes.kaderMonitoring);
+                } else if (index == 2) {
+                  Navigator.pushReplacementNamed(context, AppRoutes.kaderJadwal);
+                } else {
+                  setState(() {
+                    _currentNavIndex = index;
+                  });
+                }
+              },
+            ),
     );
   }
 
@@ -142,129 +176,73 @@ class _KaderEdukasiPageState extends State<KaderEdukasiPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'KADER POSYANDU',
-          style: AppTextStyles.captionSemiBold.copyWith(
-            fontSize: 11,
-            letterSpacing: 1.3,
-            fontWeight: FontWeight.w800,
-            color: AppColors.primaryDark,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
           'Materi Edukasi',
-          style: AppTextStyles.h1.copyWith(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-            color: AppColors.judulhalaman,
-            height: 1.2,
-          ),
+          style: AppTextStyles.pageTitle,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           'Panduan dan edukasi tumbuh kembang balita',
-          style: AppTextStyles.bodyRegular.copyWith(
-            fontSize: 13,
-            color: const Color(0xFF475569),
-            height: 1.35,
-          ),
+          style: AppTextStyles.pageSubtitle,
         ),
       ],
     );
   }
 
-  /// Button Input Materi Elegan & Profesional
+  /// Floating Action Button Input Materi (konsisten dengan Monitoring & Jadwal)
   Widget _buildInputMateriButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: ElevatedButton.icon(
-        onPressed: () async {
-          final refresh = await Navigator.pushNamed(context, AppRoutes.kaderCreateEdukasi);
-          if (refresh == true) {
-            _loadEdukasi();
-          }
-        },
-        icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-        label: const Text(
-          'Input Materi',
-          style: TextStyle(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
+    return Padding(
+      padding: EdgeInsets.only(bottom: widget.isNestedInMainNav ? 86 : 0),
+      child: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppColors.primaryDark, AppColors.primaryStrong],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDark.withValues(alpha: 0.38),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryDark,
-          foregroundColor: Colors.white,
-          elevation: 2,
-          shadowColor: AppColors.primaryDark.withValues(alpha: 0.28),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () async {
+              final refresh =
+                  await Navigator.pushNamed(context, AppRoutes.kaderCreateEdukasi);
+              if (refresh == true) {
+                _loadEdukasi();
+              }
+            },
+            borderRadius: BorderRadius.circular(24),
+            splashColor: Colors.white.withValues(alpha: 0.25),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '+ Input Materi',
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMockupBackground() {
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Stack(
-          children: [
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0xFFFFF0F3),
-                    Color(0xFFFDF6F8),
-                    Color(0xFFFAF7F6),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-            Positioned(
-              top: -60,
-              right: -50,
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE4EA).withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 220,
-              left: -70,
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE8EE).withValues(alpha: 0.45),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 60,
-              right: -80,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFFDE2E8).withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  
 }

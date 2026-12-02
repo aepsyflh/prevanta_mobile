@@ -97,25 +97,6 @@ class JadwalItemModel {
       return raw;
     }
   }
-
-  static String _extractDay(String raw) {
-    if (raw.isEmpty) return '-';
-    try {
-      return DateTime.parse(raw).day.toString();
-    } catch (_) {
-      return '-';
-    }
-  }
-
-  static String _extractMonthAbbr(String raw) {
-    if (raw.isEmpty) return '-';
-    try {
-      const abbr = ['', 'JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
-      return abbr[DateTime.parse(raw).month];
-    } catch (_) {
-      return '-';
-    }
-  }
 }
 
 class JadwalStatistik {
@@ -207,8 +188,14 @@ class JadwalService {
             .map((e) => JadwalItemModel.fromJson(e as Map<String, dynamic>, defaultStatus: 'Selesai'))
             .toList();
 
-        // Gabungkan jadwal mendatang & hari ini sebagai prioritas tampilan agenda
-        final semua = [...hariIni, ...mendatang];
+        // Gabungkan jadwal tanpa duplikasi berdasarkan ID
+        final Map<String, JadwalItemModel> uniqueMap = {};
+        for (final item in [...hariIni, ...mendatang, ...lewat]) {
+          if (!uniqueMap.containsKey(item.id)) {
+            uniqueMap[item.id] = item;
+          }
+        }
+        final semua = uniqueMap.values.toList();
 
         return JadwalResult(
           success: true,
