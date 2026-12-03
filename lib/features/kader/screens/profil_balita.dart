@@ -9,13 +9,17 @@ import 'package:prevanta_mobile/features/kader/service/profil_balita_service.dar
 import 'package:prevanta_mobile/features/kader/widgets/kader_growth_chart_card.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
+/// Menampilkan identitas, KMS digital, dan riwayat layanan satu balita.
 class KaderProfilBalitaPage extends StatefulWidget {
+  /// Membuat halaman profil dengan ID balita yang diterima dari navigasi.
   const KaderProfilBalitaPage({super.key});
 
+  /// Membuat state untuk memuat profil dan mengelola pilihan grafik/riwayat.
   @override
   State<KaderProfilBalitaPage> createState() => _KaderProfilBalitaPageState();
 }
 
+/// Mengatur data profil KMS dan state interaksi halaman.
 class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
   final ProfilBalitaService _service = ProfilBalitaService();
   Future<ProfilBalita>? _profilFuture;
@@ -26,6 +30,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   String _activeChartKey = 'tb-u';
 
+  /// Membaca ID balita dari route lalu meminta data profil ke service.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -37,6 +42,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     }
   }
 
+  /// Menampilkan loading, error, atau konten profil sesuai hasil pemuatan data.
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -90,12 +96,14 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
+  /// Menyusun profil, grafik KMS, tombol catat, dan riwayat balita.
   Widget _buildProfile(ProfilBalita profil, double horizontalPadding) {
     final latest = profil.pengukuran.isNotEmpty ? profil.pengukuran.first : null;
 
     return RefreshIndicator(
       color: const Color(0xFFBE3455),
       onRefresh: () async {
+        // Mengambil ulang data profil saat pengguna menarik halaman ke bawah.
         setState(() => _profilFuture = _service.getProfil(profil.id));
         await _profilFuture;
       },
@@ -113,6 +121,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: () async {
+                  // Membuka form ukur; nilai true menandakan data berhasil disimpan.
                   final saved = await Navigator.push<bool>(
                     context,
                     MaterialPageRoute(
@@ -159,6 +168,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           KaderGrowthChartCard(
             activeChartKey: _activeChartKey,
             onChartTabChanged: (chartKey) {
+              // Mengubah metrik KMS yang sedang ditampilkan di grafik.
               setState(() => _activeChartKey = chartKey);
             },
             charts: profil.webGrowthCharts,
@@ -175,7 +185,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
-  /// Tombol Kembali dan Breadcrumb Header
+  /// Membuat navigasi kembali ke daftar Monitoring dan penanda halaman KMS.
   Widget _buildBreadcrumbAndBackButton() {
     return Row(
       children: [
@@ -243,7 +253,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
-  /// Bagian Riwayat: header section label + sub-filter chip + list cards
+  /// Memilih dan menampilkan riwayat pengukuran atau imunisasi/vitamin.
   Widget _buildRiwayatSection(ProfilBalita profil) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,6 +316,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
+  /// Menampilkan pesan gagal beserta aksi mencoba memuat ulang atau kembali.
   Widget _buildError(String message) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
