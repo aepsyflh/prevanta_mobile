@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/widgets/balita_card_style.dart';
 
 // ─────────────────────────────────────────────
 // MODEL DATA BALITA MONITORING
@@ -141,19 +142,8 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
     final isLakiLaki = item.jenisKelamin.toUpperCase() == 'L';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F3F5), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+      margin: BalitaCardStyle.margin,
+      decoration: BalitaCardStyle.decoration,
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
@@ -162,7 +152,7 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
             left: 0,
             top: 0,
             bottom: 0,
-            width: 4.5,
+            width: BalitaCardStyle.indicatorWidth,
             child: Container(
               color: st.accent,
             ),

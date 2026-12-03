@@ -1,8 +1,10 @@
-export 'bidan_bottom_nav.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/features/widgets/balita_card_style.dart';
 
 import '../models/balita_verifikasi.dart';
+
+export 'bidan_bottom_nav.dart';
 
 // =============================================================
 // verifikasi_widgets.dart
@@ -558,19 +560,9 @@ class BalitaVerifikasiCard extends StatelessWidget {
     final barColor = b.sudahSah ? VColors.success : b.status.color;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: BalitaCardStyle.margin,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: BalitaCardStyle.decoration,
       child: Stack(
         children: [
           Padding(
@@ -594,7 +586,7 @@ class BalitaVerifikasiCard extends StatelessWidget {
             left: 0,
             top: 0,
             bottom: 0,
-            width: 5,
+            width: BalitaCardStyle.indicatorWidth,
             child: ColoredBox(color: barColor),
           ),
         ],
