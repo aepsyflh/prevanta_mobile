@@ -92,7 +92,7 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
-                      padding: const EdgeInsets.only(bottom: 24),
+                      padding: const EdgeInsets.only(bottom: 108),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -118,10 +118,10 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                             child: PosyanduCoverageHeroCard(
-                              totalBalita: _dashboardData?.totalBalita ?? 68,
-                              hadirDitimbang: _dashboardData?.hadirDitimbang ?? 42,
-                              prevalensi: _dashboardData?.prevalensi ?? 21.9,
-                              stuntingCount: _dashboardData?.stuntingCount ?? 12,
+                              totalBalita: _dashboardData?.totalBalita ?? 0,
+                              hadirDitimbang: _dashboardData?.hadirDitimbang ?? 0,
+                              prevalensi: _dashboardData?.prevalensi ?? 0.0,
+                              stuntingCount: _dashboardData?.stuntingCount ?? 0,
                             ),
                           ),
 
@@ -131,10 +131,10 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                             child: EpidemiologyTriagePanel(
-                              giziNormal: _dashboardData?.giziNormal ?? 30,
-                              pendek: _dashboardData?.pendek ?? 7,
-                              sangatPendek: _dashboardData?.sangatPendek ?? 5,
-                              totalTertimbang: _dashboardData?.hadirDitimbang ?? 42,
+                              giziNormal: _dashboardData?.giziNormal ?? 0,
+                              pendek: _dashboardData?.pendek ?? 0,
+                              sangatPendek: _dashboardData?.sangatPendek ?? 0,
+                              totalTertimbang: _dashboardData?.hadirDitimbang ?? 0,
                             ),
                           ),
 

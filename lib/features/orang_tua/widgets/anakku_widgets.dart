@@ -9,7 +9,6 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
-import 'package:prevanta_mobile/features/widgets/edukasi_card.dart';
 import '../models/anakku_model.dart';
 
 class AnakkuColors {

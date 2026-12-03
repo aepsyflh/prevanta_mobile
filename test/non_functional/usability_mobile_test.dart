@@ -70,7 +70,7 @@ void main() {
       await tester.pump();
 
       // Submit kosong
-      await tester.tap(find.text('Masuk'));
+      await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pump();
 
       expect(find.text('Email wajib diisi'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
         find.byType(TextFormField).first,
         'emailtidakvalid',
       );
-      await tester.tap(find.text('Masuk'));
+      await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pump();
 
       expect(find.text('Format email tidak valid'), findsOneWidget);
@@ -213,11 +213,12 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: RegisterPage()));
       await tester.pump();
 
-      // Field ke-4 adalah No. HP (index 3: Nama, NIK, Email, No. HP)
+      // Field ke-3 adalah No. HP (index 2: Nama, NIK, No. HP, Email)
       final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(3), 'abc12');
-      await tester.ensureVisible(find.text('Daftar'));
-      await tester.tap(find.text('Daftar'));
+      await tester.enterText(fields.at(2), 'abc12');
+      final submitButton = find.byKey(const Key('register_submit_button'));
+      await tester.ensureVisible(submitButton);
+      await tester.tap(submitButton);
       await tester.pump();
 
       // Seharusnya muncul pesan error format No. HP (8-13 digit angka)

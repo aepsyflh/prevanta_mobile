@@ -51,7 +51,7 @@ class _SharedMonitoringBalitaScreenState
       const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0);
   int _currentPage = 1;
   int _lastPage = 1;
-  final bool _isLoading = false;
+  bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasError = false;
 
@@ -89,6 +89,7 @@ class _SharedMonitoringBalitaScreenState
     if (reset) {
       if (!mounted) return;
       setState(() {
+        _isLoading = true;
         _hasError = false;
         _currentPage = 1;
         _balitaList.clear();
@@ -111,6 +112,7 @@ class _SharedMonitoringBalitaScreenState
     if (!mounted) return;
     setState(() {
       if (reset) {
+        _isLoading = false;
         _summary = result.summary;
         _balitaList.clear();
       } else {
@@ -350,8 +352,19 @@ class _SharedMonitoringBalitaScreenState
                           ),
                         ),
 
-                        // ── BODY: Error / Empty / List ──
-                        if (_hasError)
+                        // ── BODY: Loading / Error / Empty / List ──
+                        if (_isLoading)
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 48),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryDark,
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (_hasError)
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(

@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
-import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/auth/widgets/splash_widgets.dart';
-import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 
 /// Splash screen elegan Prevanta dengan animasi bertahap, visual depth,
 /// dan pengecekan sesi otomatis (Auto-Login via SharedPreferences).

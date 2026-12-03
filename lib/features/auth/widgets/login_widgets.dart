@@ -268,6 +268,7 @@ class LoginFormSheet extends StatelessWidget {
                       ),
                       if (onForgotPasswordTap != null)
                         InkWell(
+                          key: const Key('forgot_password_link'),
                           onTap: isLoading ? null : onForgotPasswordTap,
                           child: Text(
                             'Lupa sandi?',
@@ -356,6 +357,7 @@ class LoginFormSheet extends StatelessWidget {
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
+                        key: const Key('login_submit_button'),
                         onTap: isLoading ? null : onLogin,
                         borderRadius: BorderRadius.circular(12),
                         splashColor: Colors.white.withValues(alpha: 0.2),
@@ -440,12 +442,15 @@ class LoginFormSheet extends StatelessWidget {
                 color: Color(0xFF94A3B8),
               ),
               const SizedBox(width: 6),
-              Text(
-                'Terintegrasi Standar Pelayanan Posyandu & KMS Digital',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF94A3B8),
+              Flexible(
+                child: Text(
+                  'Terintegrasi Standar Pelayanan Posyandu & KMS Digital',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF94A3B8),
+                  ),
                 ),
               ),
             ],

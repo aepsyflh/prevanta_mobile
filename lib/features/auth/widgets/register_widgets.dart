@@ -50,12 +50,14 @@ class RegisterTopHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    'Kembali ke Halaman Masuk',
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.92),
+                  Expanded(
+                    child: Text(
+                      'Kembali ke Halaman Masuk',
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.92),
+                      ),
                     ),
                   ),
                 ],
@@ -262,13 +264,15 @@ class RegisterFormSheet extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Identitas Orang Tua / Wali',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1E293B),
-                          letterSpacing: -0.2,
+                      Expanded(
+                        child: Text(
+                          'Identitas Orang Tua / Wali',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1E293B),
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                     ],
@@ -295,8 +299,13 @@ class RegisterFormSheet extends StatelessWidget {
                   TextFormField(
                     controller: nikController,
                     keyboardType: TextInputType.number,
-                    maxLength: 16,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    maxLength: OrangTuaValidators.nikExactLength,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.nikExactLength,
+                      ),
+                    ],
                     style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
                     decoration: _buildInputDecoration(
                       hintText: '16 digit angka NIK',
@@ -311,7 +320,12 @@ class RegisterFormSheet extends StatelessWidget {
                   TextFormField(
                     controller: noHpController,
                     keyboardType: TextInputType.phone,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.noHpMaxLength,
+                      ),
+                    ],
                     style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
                     decoration: _buildInputDecoration(
                       hintText: '08xxxxxxxxxx',
@@ -415,13 +429,15 @@ class RegisterFormSheet extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'Kredensial Akun Masuk',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1E293B),
-                          letterSpacing: -0.2,
+                      Expanded(
+                        child: Text(
+                          'Kredensial Akun Masuk',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1E293B),
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                     ],
@@ -433,6 +449,12 @@ class RegisterFormSheet extends StatelessWidget {
                   TextFormField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.emailMaxLength,
+                      ),
+                    ],
                     style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
                     decoration: _buildInputDecoration(
                       hintText: 'nama@email.com',
@@ -447,6 +469,11 @@ class RegisterFormSheet extends StatelessWidget {
                   TextFormField(
                     controller: passwordController,
                     obscureText: obscurePassword,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.passwordMaxLength,
+                      ),
+                    ],
                     style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
                     decoration: _buildInputDecoration(
                       hintText: 'Buat kata sandi aman',
@@ -469,6 +496,11 @@ class RegisterFormSheet extends StatelessWidget {
                   TextFormField(
                     controller: confirmPasswordController,
                     obscureText: obscureConfirmPassword,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.passwordMaxLength,
+                      ),
+                    ],
                     style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
                     decoration: _buildInputDecoration(
                       hintText: 'Ulangi kata sandi di atas',
@@ -511,6 +543,7 @@ class RegisterFormSheet extends StatelessWidget {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  key: const Key('register_submit_button'),
                   onTap: isLoading ? null : onRegister,
                   borderRadius: BorderRadius.circular(12),
                   splashColor: Colors.white.withValues(alpha: 0.2),
@@ -591,12 +624,15 @@ class RegisterFormSheet extends StatelessWidget {
                   color: Color(0xFF94A3B8),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Terintegrasi Standar Pelayanan Posyandu & KMS Digital',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF94A3B8),
+                Flexible(
+                  child: Text(
+                    'Terintegrasi Standar Pelayanan Posyandu & KMS Digital',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF94A3B8),
+                    ),
                   ),
                 ),
               ],

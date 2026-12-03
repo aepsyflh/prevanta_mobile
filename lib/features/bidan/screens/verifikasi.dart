@@ -4,6 +4,7 @@ import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/app_bottom_nav_bar.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
@@ -48,35 +49,6 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   }
 
   List<BalitaVerifikasi> get _filtered => _all;
-
-  String _formatTanggalIndonesia(DateTime date) {
-    const hari = [
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu',
-    ];
-    const bulan = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    final namaHari = hari[date.weekday - 1];
-    final namaBulan = bulan[date.month - 1];
-    return '$namaHari, ${date.day} $namaBulan ${date.year}';
-  }
 
   Future<void> _onPeriksa(BalitaVerifikasi b) async {
     final hasil = await showPemeriksaanSheet(context, b);
@@ -124,19 +96,22 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Bidan Top Bar (sama dengan Monitoring) ──
-            const KaderHeader(horizontalPadding: 16),
+      backgroundColor: const Color(0xFFFAF7F2),
+      body: Stack(
+        children: [
+          const MockupBackground(),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                // ── Bidan Top Bar (sama dengan Monitoring) ──
+                const KaderHeader(horizontalPadding: 16),
 
-            // ── Body Scrollable ──
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                // ── Body Scrollable ──
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -256,6 +231,8 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
             ),
           ],
         ),
+          ),
+        ],
       ),
       bottomNavigationBar: widget.isNestedInMainNav
           ? null
