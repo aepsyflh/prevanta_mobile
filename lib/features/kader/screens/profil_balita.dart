@@ -108,7 +108,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           const SizedBox(height: 14),
 
           // Tombol Aksi Catat Pengukuran (Khusus Kader, Bidan Hanya Memantau)
-          if (AuthService.currentUser?.role.toLowerCase() != 'bidan') ...[
+          if (AuthService.currentUser?.role.toLowerCase() == 'kader') ...[
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(

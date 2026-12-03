@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
+import 'package:prevanta_mobile/features/kader/widgets/kader_growth_chart_card.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
 import 'package:prevanta_mobile/shared/widgets/kms_growth_chart.dart';
 
@@ -175,15 +176,24 @@ class _KmsScreenState extends State<KmsScreen> {
           KmsProfileCard(data: data),
           const SizedBox(height: 16),
 
-          // 3. Grafik Pertumbuhan (KMS Digital) WHO
-          KmsGrowthChartCard(
-            namaPanggilan: data.namaPanggilan,
-            activeChartKey: _activeChartKey,
-            onChartTabChanged: (key) {
-              setState(() => _activeChartKey = key);
-            },
-            charts: data.charts,
-          ),
+          // 3. Grafik Pertumbuhan (KMS Digital) WHO (sama dengan Kader jika growth_charts tersedia)
+          if (data.growthCharts.isNotEmpty)
+            KaderGrowthChartCard(
+              activeChartKey: _activeChartKey,
+              onChartTabChanged: (key) {
+                setState(() => _activeChartKey = key);
+              },
+              charts: data.growthCharts,
+            )
+          else
+            KmsGrowthChartCard(
+              namaPanggilan: data.namaPanggilan,
+              activeChartKey: _activeChartKey,
+              onChartTabChanged: (key) {
+                setState(() => _activeChartKey = key);
+              },
+              charts: data.charts,
+            ),
           const SizedBox(height: 16),
 
           // 4. Pill Switcher Riwayat
