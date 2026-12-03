@@ -17,16 +17,19 @@ import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 ///
 /// Layout identik untuk kedua role; khusus role `'kader'` menampilkan
 /// tombol `+ Tambah Balita` dan aksi edit pada kartu balita.
+/// Layar daftar balita bersama untuk monitoring Kader dan Bidan.
 class SharedMonitoringBalitaScreen extends StatefulWidget {
   final String role; // 'kader' | 'bidan'
   final bool isNestedInMainNav;
 
+  /// Menyimpan role agar layar dapat menyesuaikan fitur yang ditampilkan.
   const SharedMonitoringBalitaScreen({
     super.key,
     required this.role,
     this.isNestedInMainNav = false,
   });
 
+  /// Membuat state yang mengelola data, filter, dan pagination monitoring.
   @override
   State<SharedMonitoringBalitaScreen> createState() =>
       _SharedMonitoringBalitaScreenState();
@@ -36,6 +39,7 @@ class _SharedMonitoringBalitaScreenState
     extends State<SharedMonitoringBalitaScreen> {
   final int _selectedNavIndex = 1;
 
+  /// Menentukan apakah layar berjalan dalam mode Kader.
   bool get _isKader => widget.role.toLowerCase() == 'kader';
 
   // Filter state — semua filter dikirim ke server
@@ -57,6 +61,7 @@ class _SharedMonitoringBalitaScreenState
 
   final ScrollController _scrollController = ScrollController();
 
+  /// Memuat halaman pertama dan memasang listener untuk scroll bertahap.
   @override
   void initState() {
     super.initState();
@@ -64,6 +69,7 @@ class _SharedMonitoringBalitaScreenState
     _scrollController.addListener(_onScroll);
   }
 
+  /// Membersihkan timer, controller pencarian, dan controller scroll.
   @override
   void dispose() {
     _debounce?.cancel();
@@ -72,6 +78,7 @@ class _SharedMonitoringBalitaScreenState
     super.dispose();
   }
 
+  /// Mengubah tab status UI menjadi nilai filter yang dipahami API.
   String? get _statusParam {
     switch (_filterStatus) {
       case 'normal':
@@ -85,6 +92,7 @@ class _SharedMonitoringBalitaScreenState
     }
   }
 
+  /// Mengambil halaman balita; reset mengosongkan daftar dan mulai dari awal.
   Future<void> _loadPage({bool reset = false}) async {
     if (reset) {
       if (!mounted) return;
@@ -125,6 +133,7 @@ class _SharedMonitoringBalitaScreenState
     });
   }
 
+  /// Meminta halaman berikutnya ketika posisi scroll mendekati bagian bawah.
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final maxScroll = _scrollController.position.maxScrollExtent;
@@ -136,6 +145,7 @@ class _SharedMonitoringBalitaScreenState
     }
   }
 
+  /// Menunda pencarian 500 ms agar API tidak dipanggil setiap ketikan.
   void _onSearchChanged(String v) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
@@ -146,6 +156,7 @@ class _SharedMonitoringBalitaScreenState
     });
   }
 
+  /// Mengubah filter status lalu memuat ulang daftar dari halaman pertama.
   void _onTabChanged(String key) {
     HapticFeedback.lightImpact();
     final newStatus = key == 'semua' ? 'Semua' : key;
@@ -154,6 +165,7 @@ class _SharedMonitoringBalitaScreenState
     _loadPage(reset: true);
   }
 
+  /// Menyediakan label dan warna untuk chip filter status pertumbuhan.
   List<({String label, String key, Color color})> get _statusTabs => [
         (label: 'Semua', key: 'semua', color: AppColors.primaryDark),
         (label: 'Normal', key: 'normal', color: AppColors.green),
@@ -161,6 +173,7 @@ class _SharedMonitoringBalitaScreenState
         (label: 'Sangat Pendek', key: 'danger', color: AppColors.red),
       ];
 
+  /// Menyusun layar monitoring, daftar kartu balita, dan aksi per role.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -434,6 +447,7 @@ class _SharedMonitoringBalitaScreenState
                                   key: ValueKey(item.id),
                                   item: item,
                                   showActions: _isKader,
+                                  // Mengirim ID balita ke halaman profil/KMS yang dipilih.
                                   onLihatKms: () => Navigator.pushNamed(
                                     context,
                                     AppRoutes.kaderProfilBalita,
@@ -556,6 +570,7 @@ class _SharedMonitoringBalitaScreenState
     );
   }
 
+  /// Memilih navigasi bawah sesuai role dan konteks layar.
   Widget? _buildBottomNav() {
     if (widget.isNestedInMainNav) return null;
 
@@ -586,6 +601,7 @@ class _SharedMonitoringBalitaScreenState
     );
   }
 
+  /// Menampilkan judul monitoring dan aksi unduh laporan PDF.
   Widget _buildTitleSection() {
     final pdfUrl = _isKader
         ? ApiConfig.kaderMonitoringBalitaUnduhPdf
