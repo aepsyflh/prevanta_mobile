@@ -6,15 +6,19 @@ import 'package:prevanta_mobile/features/kader/models/pengukuran_options.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 import 'package:prevanta_mobile/features/kader/service/pengukuran_form_service.dart';
 
+/// Menyediakan formulir untuk mencatat antropometri dan layanan balita.
 class CatatPengukuranPage extends StatefulWidget {
   final ProfilBalita profil;
 
+  /// Membuat halaman input dengan profil balita yang sedang dipantau.
   const CatatPengukuranPage({super.key, required this.profil});
 
+  /// Membuat state untuk mengelola form dan proses penyimpanan.
   @override
   State<CatatPengukuranPage> createState() => _CatatPengukuranPageState();
 }
 
+/// Mengelola input, pilihan layanan, validasi, dan penyimpanan pengukuran.
 class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
   final _formKey = GlobalKey<FormState>();
   final _service = PengukuranFormService();
@@ -27,12 +31,14 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
   int? _vitaminId;
   bool _isSaving = false;
 
+  /// Memuat pilihan imunisasi dan vitamin saat halaman form dibuka.
   @override
   void initState() {
     super.initState();
     _optionsFuture = _service.getOptions(widget.profil.id);
   }
 
+  /// Melepas controller teks ketika halaman form ditutup.
   @override
   void dispose() {
     _beratController.dispose();
@@ -42,6 +48,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     super.dispose();
   }
 
+  /// Memvalidasi form, mengirim pengukuran, lalu mengembalikan hasil ke profil.
   Future<void> _save(PengukuranOptions options) async {
     if (!_formKey.currentState!.validate()) return;
     if (widget.profil.usiaBulan > 60) {
@@ -50,6 +57,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
       );
       return;
     }
+    // Aktifkan indikator simpan dan nonaktifkan aksi ganda selama permintaan.
     setState(() => _isSaving = true);
     try {
       await _service.simpan(
@@ -70,16 +78,19 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
         _showMessage(error.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
+      // Pulihkan tombol simpan hanya saat state halaman masih tersedia.
       if (mounted) setState(() => _isSaving = false);
     }
   }
 
+  /// Menampilkan kesalahan penyimpanan melalui SnackBar.
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: AppColors.red),
     );
   }
 
+  /// Menyusun halaman, status pemuatan opsi, dan tombol aksi bawah.
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
@@ -90,6 +101,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
           Expanded(
             child: FutureBuilder<PengukuranOptions>(
               future: _optionsFuture,
+              // Tampilkan loading, pesan gagal, atau formulir sesuai hasil request.
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
@@ -118,6 +130,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
       top: false,
       child: FutureBuilder<PengukuranOptions>(
         future: _optionsFuture,
+        // Aktifkan tombol simpan hanya jika data dan batas form memenuhi syarat.
         builder: (context, snapshot) => _buildActions(
           options: snapshot.data,
           isDisabled:
