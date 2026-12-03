@@ -338,8 +338,10 @@ class KaderGrowthChartCard extends StatelessWidget {
 
 /// Legenda Sederhana 1 Baris (Hijau: Normal, Kuning: Waspada, Merah: Perlu Rujukan)
 class _SimpleKmsLegends extends StatelessWidget {
+  /// Membuat legenda empat warna untuk kurva dan titik pengukuran.
   const _SimpleKmsLegends();
 
+  /// Menyusun daftar penjelas warna di bawah grafik.
   @override
   Widget build(BuildContext context) {
     return const Wrap(
@@ -356,12 +358,15 @@ class _SimpleKmsLegends extends StatelessWidget {
   }
 }
 
+/// Menampilkan satu titik warna dan keterangannya di legenda grafik.
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
 
+  /// Menyimpan warna dan teks penjelas untuk satu entri legenda.
   const _LegendDot({required this.color, required this.label});
 
+  /// Menampilkan simbol warna berdampingan dengan labelnya.
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -389,9 +394,12 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+/// Menampilkan pesan ketika data grafik KMS belum tersedia.
 class _EmptyGrowthCharts extends StatelessWidget {
+  /// Membuat tampilan kosong untuk grafik yang belum memiliki seri.
   const _EmptyGrowthCharts();
 
+  /// Menampilkan keterangan bahwa grafik belum tersedia.
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: 24),
@@ -405,16 +413,20 @@ class _EmptyGrowthCharts extends StatelessWidget {
   );
 }
 
+/// Menggambar kurva WHO dan titik antropometri pada grafik KMS kader.
 class _WebGrowthChartPainter extends CustomPainter {
   final GrowthChartModel chart;
   final bool isFullscreen;
 
+  /// Membuat painter dengan ukuran normal atau mode layar penuh.
   const _WebGrowthChartPainter(this.chart, {this.isFullscreen = false});
 
+  /// Menentukan area plot sesuai ruang yang tersedia pada mode tampilan.
   Rect _chartRect(Size size) => isFullscreen
       ? Rect.fromLTRB(52, 18, size.width - 24, size.height - 48)
       : Rect.fromLTRB(44, 14, size.width - 20, size.height - 44);
 
+  /// Memetakan koordinat data ke posisi piksel di dalam area plot.
   Offset _project(GrowthChartCoordinate point, Rect plot) {
     final bounds = chart.bounds;
     final horizontalRatio =
@@ -427,6 +439,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     );
   }
 
+  /// Menghubungkan daftar koordinat menjadi jalur gambar.
   Path _pathFor(List<GrowthChartCoordinate> points, Rect plot) {
     final path = Path();
     if (points.isEmpty) return path;
@@ -442,6 +455,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     return path;
   }
 
+  /// Menggambar zona, grid, kurva acuan, pengukuran, dan label grafik.
   @override
   void paint(Canvas canvas, Size size) {
     final chartArea = _chartRect(size);
@@ -477,6 +491,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     _drawEmptyMessage(canvas, chartArea);
   }
 
+  /// Menggambar garis bantu sumbu X dan Y dari grid atau tick grafik.
   void _drawGrid(Canvas canvas, Rect plot) {
     if (chart.xMinorGrid.isNotEmpty) {
       for (final line in chart.xMinorGrid) {
@@ -560,6 +575,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Menggambar setiap kurva batas Z-score WHO pada area plot.
   void _drawCurves(Canvas canvas, Rect plot) {
     for (final curve in chart.whoCurves) {
       if (curve.points.length < 2) continue;
