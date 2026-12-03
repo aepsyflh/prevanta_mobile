@@ -1,6 +1,8 @@
 // File: lib/features/orang_tua/screens/notifikasi.dart
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import '../service/notifikasi_service.dart';
 import '../widgets/anakku_widgets.dart';
 import '../widgets/notifikasi_settings_sheet.dart';
@@ -75,34 +77,29 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AnakkuColors.background,
+      backgroundColor: const Color(0xFFFAF7F2),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: Colors.black.withOpacity(0.06),
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,
-            color: AnakkuColors.textDark,
+            color: AppColors.judulhalaman,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Notifikasi',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AnakkuColors.textDark,
-          ),
+        title: Text(
+          'Notifikasi & Jadwal',
+          style: AppTextStyles.pageTitle.copyWith(fontSize: 17),
         ),
         actions: [
           IconButton(
             onPressed: () => showNotifikasiSettingsSheet(context),
             icon: const Icon(
               Icons.tune_rounded,
-              color: AppColors.primaryDark,
+              color: AppColors.primaryDarkDeep,
             ),
             tooltip: 'Pengaturan Pengingat & Suara',
           ),
@@ -110,91 +107,93 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
             onPressed: _load,
             icon: const Icon(
               Icons.refresh_rounded,
-              color: AppColors.primaryDark,
+              color: AppColors.primaryDarkDeep,
             ),
             tooltip: 'Perbarui',
           ),
           const SizedBox(width: 4),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // Deskripsi singkat
-          Container(
-            width: double.infinity,
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: const Text(
-              'Kunjungi posyandu sesuai jadwal untuk memantau tumbuh kembang balita.',
-              style: TextStyle(
-                fontSize: 12,
-                color: AnakkuColors.textMuted,
-                height: 1.4,
-              ),
-            ),
-          ),
-
-          // Filter Tabs
-          _buildFilterTabs(),
-
-          // Banner info bila jadwal dari pop-up sudah dibatalkan/diperbarui Kader
-          if (_showCancelledBanner ||
-              (_highlightJadwalId != null &&
-                  !_isLoading &&
-                  _data != null &&
-                  !_data!.semua.any((j) => j.id == _highlightJadwalId)))
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEA),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF6E3A1)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: Color(0xFFB45309),
+          const MockupBackground(),
+          Column(
+            children: [
+              // Deskripsi singkat
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Kunjungi posyandu sesuai jadwal untuk memantau tumbuh kembang balita.',
+                    style: AppTextStyles.pageSubtitle.copyWith(height: 1.4),
                   ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Jadwal tersebut telah diperbarui atau dibatalkan oleh Kader. Berikut daftar jadwal Posyandu terbaru.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
 
-          // Konten
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primaryDark,
-                    ),
-                  )
-                : _hasError
-                    ? _buildErrorState()
-                    : _filtered.isEmpty
-                        ? _buildEmptyState()
-                        : RefreshIndicator(
-                            color: AppColors.primaryDark,
-                            onRefresh: _load,
-                            child: ListView.separated(
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 12, 16, 32),
-                              itemCount: _filtered.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (_, i) =>
-                                  _buildJadwalCard(_filtered[i]),
-                            ),
-                          ),
+              // Filter Tabs
+              _buildFilterTabs(),
+
+              // Banner info bila jadwal dari pop-up sudah dibatalkan/diperbarui Kader
+              if (_showCancelledBanner ||
+                  (_highlightJadwalId != null &&
+                      !_isLoading &&
+                      _data != null &&
+                      !_data!.semua.any((j) => j.id == _highlightJadwalId)))
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.amberTint,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.amberBorder),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: AppColors.amber,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Jadwal tersebut telah diperbarui atau dibatalkan oleh Kader. Berikut daftar jadwal Posyandu terbaru.',
+                          style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Konten
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryDarkDeep,
+                        ),
+                      )
+                    : _hasError
+                        ? _buildErrorState()
+                        : _filtered.isEmpty
+                            ? _buildEmptyState()
+                            : RefreshIndicator(
+                                color: AppColors.primaryDarkDeep,
+                                onRefresh: _load,
+                                child: ListView.separated(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                                  itemCount: _filtered.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (_, i) =>
+                                      _buildJadwalCard(_filtered[i]),
+                                ),
+                              ),
+              ),
+            ],
           ),
         ],
       ),
@@ -209,9 +208,8 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
       {'label': 'Sudah Lewat', 'tab': _TabFilter.lewat},
     ];
 
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -224,31 +222,32 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
               child: InkWell(
                 onTap: () => setState(() => _tab = t),
                 borderRadius: BorderRadius.circular(20),
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.primaryDark
-                        : AnakkuColors.background,
+                        ? AppColors.primaryDarkDeep
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
-                          ? AppColors.primaryDark
-                          : AnakkuColors.divider,
+                          ? AppColors.primaryDarkDeep
+                          : AppColors.slate200,
                     ),
                   ),
                   child: Text(
                     tab['label'] as String,
-                    style: TextStyle(
+                    style: AppTextStyles.button.copyWith(
                       fontSize: 12,
                       fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected
                           ? Colors.white
-                          : AnakkuColors.textMuted,
+                          : AppColors.slate600,
                     ),
                   ),
                 ),

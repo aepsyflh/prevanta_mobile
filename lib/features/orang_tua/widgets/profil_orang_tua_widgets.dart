@@ -488,29 +488,29 @@ class ProfilSectionCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 1),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slate200, width: 1),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Card Krem Lembut
+            // Header Card Bersih (Seragam dengan Form Kader)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: const BoxDecoration(
-                color: Color(0xFFFAF6F1),
+                color: Color(0xFFF8FAFC),
                 border: Border(
-                  bottom: BorderSide(color: AppColors.border, width: 1),
+                  bottom: BorderSide(color: AppColors.slate200, width: 1),
                 ),
               ),
               child: Row(
@@ -519,17 +519,17 @@ class ProfilSectionCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
+                      color: AppColors.softRoseTint,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.primaryTint,
+                        color: AppColors.softRoseBorder,
                         width: 1,
                       ),
                     ),
                     child: Icon(
                       icon,
                       size: 20,
-                      color: AppColors.primaryDark,
+                      color: AppColors.primaryDarkDeep,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -539,19 +539,19 @@ class ProfilSectionCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: AnakkuColors.textDark,
+                            color: AppColors.judulhalaman,
                             height: 1.25,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
-                            color: AnakkuColors.textMuted,
+                            color: AppColors.slate500,
                             height: 1.35,
                           ),
                         ),
@@ -687,7 +687,7 @@ class ProfilInputField extends StatelessWidget {
               color: AppColors.red,
             ),
             filled: true,
-            fillColor: const Color(0xFFF8F5F0),
+            fillColor: AppColors.inputFill,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 13,
@@ -695,31 +695,31 @@ class ProfilInputField extends StatelessWidget {
             prefixIcon: Icon(
               prefixIcon,
               size: 19,
-              color: AnakkuColors.textMuted,
+              color: AppColors.slate500,
             ),
             suffixIcon: suffixIcon,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: AppColors.border, width: 1),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.slate200, width: 1),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: AppColors.border, width: 1),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.slate200, width: 1),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: AppColors.primaryDark,
+                color: AppColors.primaryDarkDeep,
                 width: 1.4,
               ),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: AppColors.red, width: 1.2),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.errorRose, width: 1.2),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(13),
-              borderSide: const BorderSide(color: AppColors.red, width: 1.5),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.errorRose, width: 1.5),
             ),
           ),
         ),

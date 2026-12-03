@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/features/kader/service/edukasi_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/models/article_model.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
@@ -58,55 +59,71 @@ class _EdukasiPageState extends State<EdukasiPage> {
     final double horizontalPadding = screenWidth > 600 ? 24.0 : 16.0;
 
     return Scaffold(
-      backgroundColor: AnakkuColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header Top Bar
-              PrevantaAppBar(
-                namaPosyandu: 'Posyandu Terpadu Prevanta',
-                onNotifikasiTap: () {
-                  Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
-                },
-              ),
-              const SizedBox(height: 8),
-
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title & Subtitle Section
-                    _buildTitleSection(),
-                    const SizedBox(height: 16),
-
-                    // Shared EdukasiSection (artikel + filter)
-                    if (_isLoading)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                      )
-                    else
-                      EdukasiSection(
-                        articles: _articles,
-                        categories: _categories,
-                      ),
-                    const SizedBox(height: 28),
-
-                  ],
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAF7F2),
+      body: Stack(
+        children: [
+          const MockupBackground(),
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: Column(
+              children: [
+                PrevantaAppBar(
+                  namaPosyandu: 'Posyandu Terpadu Prevanta',
+                  horizontalPadding: horizontalPadding,
+                  onNotifikasiTap: () {
+                    Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+                  },
                 ),
-              ),
-            ],
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadEdukasi,
+                    color: AppColors.primaryDark,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPadding,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 8),
+
+                            // Title & Subtitle Section
+                            _buildTitleSection(),
+                            const SizedBox(height: 16),
+
+                            // Shared EdukasiSection (artikel + filter)
+                            if (_isLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 40),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              )
+                            else
+                              EdukasiSection(
+                                articles: _articles,
+                                categories: _categories,
+                              ),
+                            const SizedBox(height: 108),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
       bottomNavigationBar: BottomNav(
         currentIndex: 2,

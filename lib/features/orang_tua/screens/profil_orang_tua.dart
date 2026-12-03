@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/orang_tua/service/profil_orang_tua_service.dart';
@@ -334,7 +335,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
         SnackBar(
           content: Text(
             message,
-            style: GoogleFonts.poppins(
+            style: AppTextStyles.captionMedium.copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
               color: Colors.white,
@@ -368,151 +369,154 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     final orangTua = user?.orangTua;
 
     return Scaffold(
-      backgroundColor: AnakkuColors.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.primaryDark,
-          onRefresh: () => _loadProfil(isRefresh: true),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAF7F2),
+      body: Stack(
+        children: [
+          const MockupBackground(),
+          SafeArea(
+            top: true,
+            bottom: false,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PrevantaAppBar(
                   namaPosyandu: 'Posyandu Terpadu Prevanta',
+                  horizontalPadding: horizontalPadding,
                   onNotifikasiTap: () =>
                       Navigator.pushNamed(context, AppRoutes.ortuNotifikasi),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    6,
-                    horizontalPadding,
-                    28,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Profil & Pengaturan Akun',
-                        style: GoogleFonts.poppins(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: AnakkuColors.textDark,
-                          height: 1.25,
-                          letterSpacing: -0.3,
-                        ),
+                Expanded(
+                  child: RefreshIndicator(
+                    color: AppColors.primaryDark,
+                    onRefresh: () => _loadProfil(isRefresh: true),
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Kelola identitas akun, kontak, foto profil orang tua, dan keamanan kata sandi Anda.',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.8,
-                          color: AnakkuColors.textMuted,
-                          height: 1.45,
-                        ),
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        8,
+                        horizontalPadding,
+                        108,
                       ),
-                      const SizedBox(height: 16),
-
-                      if (_loadError != null && !_isLoading) ...[
-                        ProfilErrorBanner(
-                          message: _loadError!,
-                          onRetry: () => _loadProfil(isRefresh: true),
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      if (_isLoading && _initialUser == null)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 64),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primaryDark,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Profil & Pengaturan Akun',
+                            style: AppTextStyles.pageTitle,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Kelola identitas akun, kontak, foto profil orang tua, dan keamanan kata sandi Anda.',
+                            style: AppTextStyles.pageSubtitle.copyWith(
+                              height: 1.4,
                             ),
                           ),
-                        )
-                      else
-                        Form(
-                          key: _formKey,
-                          child: Column(
-                            children: [
-                              ProfilHeroCard(
-                                nama: user?.nama ?? '',
-                                nik: orangTua?.nik ?? '',
-                                hubunganLabel: _formatHubungan(
-                                  orangTua?.hubunganDenganBalita,
+                          const SizedBox(height: 16),
+
+                          if (_loadError != null && !_isLoading) ...[
+                            ProfilErrorBanner(
+                              message: _loadError!,
+                              onRetry: () => _loadProfil(isRefresh: true),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+
+                          if (_isLoading && _initialUser == null)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 64),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primaryDark,
                                 ),
-                                jenisKelaminLabel: _formatJenisKelamin(
-                                  orangTua?.jenisKelamin,
-                                ),
-                                photoUrl: orangTua?.resolvedFotoProfilUrl,
-                                localImageBytes: _pickedImageBytes,
-                                isPhotoMarkedDeleted: _hapusFoto,
-                                isSaving: _isSaving,
-                                onPickPhoto: _pickPhotoFromGallery,
-                                onRemovePhoto: _markPhotoForRemoval,
                               ),
-                              if (_serverErrors['foto_profil'] != null) ...[
-                                const SizedBox(height: 10),
-                                ProfilErrorBanner(
-                                  message: _serverErrors['foto_profil']!,
-                                ),
-                              ],
-                              const SizedBox(height: 18),
-                              ProfilIdentitasSection(
-                                namaController: _namaController,
-                                nikController: _nikController,
-                                emailController: _emailController,
-                                noHpController: _noHpController,
-                                serverErrors: _serverErrors,
-                                isSaving: _isSaving,
-                                onFieldChanged: _clearServerError,
+                            )
+                          else
+                            Form(
+                              key: _formKey,
+                              child: Column(
+                                children: [
+                                  ProfilHeroCard(
+                                    nama: user?.nama ?? '',
+                                    nik: orangTua?.nik ?? '',
+                                    hubunganLabel: _formatHubungan(
+                                      orangTua?.hubunganDenganBalita,
+                                    ),
+                                    jenisKelaminLabel: _formatJenisKelamin(
+                                      orangTua?.jenisKelamin,
+                                    ),
+                                    photoUrl: orangTua?.resolvedFotoProfilUrl,
+                                    localImageBytes: _pickedImageBytes,
+                                    isPhotoMarkedDeleted: _hapusFoto,
+                                    isSaving: _isSaving,
+                                    onPickPhoto: _pickPhotoFromGallery,
+                                    onRemovePhoto: _markPhotoForRemoval,
+                                  ),
+                                  if (_serverErrors['foto_profil'] != null) ...[
+                                    const SizedBox(height: 10),
+                                    ProfilErrorBanner(
+                                      message: _serverErrors['foto_profil']!,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 18),
+                                  ProfilIdentitasSection(
+                                    namaController: _namaController,
+                                    nikController: _nikController,
+                                    emailController: _emailController,
+                                    noHpController: _noHpController,
+                                    serverErrors: _serverErrors,
+                                    isSaving: _isSaving,
+                                    onFieldChanged: _clearServerError,
+                                  ),
+                                  const SizedBox(height: 18),
+                                  ProfilPasswordSection(
+                                    currentPasswordController:
+                                        _currentPasswordController,
+                                    passwordController: _passwordController,
+                                    passwordConfirmController:
+                                        _passwordConfirmController,
+                                    serverErrors: _serverErrors,
+                                    isSaving: _isSaving,
+                                    obscureCurrentPassword:
+                                        _obscureCurrentPassword,
+                                    obscurePassword: _obscurePassword,
+                                    obscurePasswordConfirm:
+                                        _obscurePasswordConfirm,
+                                    onToggleCurrentPassword: () => setState(
+                                      () => _obscureCurrentPassword =
+                                          !_obscureCurrentPassword,
+                                    ),
+                                    onTogglePassword: () => setState(
+                                      () => _obscurePassword =
+                                          !_obscurePassword,
+                                    ),
+                                    onTogglePasswordConfirm: () => setState(
+                                      () => _obscurePasswordConfirm =
+                                          !_obscurePasswordConfirm,
+                                    ),
+                                    onFieldChanged: _clearServerError,
+                                  ),
+                                  const SizedBox(height: 20),
+                                  ProfilActionButtons(
+                                    isSaving: _isSaving,
+                                    onCancel: _resetForm,
+                                    onSave: _onSavePressed,
+                                    onLogout: () =>
+                                        showPrevantaLogoutDialog(context),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 18),
-                              ProfilPasswordSection(
-                                currentPasswordController:
-                                    _currentPasswordController,
-                                passwordController: _passwordController,
-                                passwordConfirmController:
-                                    _passwordConfirmController,
-                                serverErrors: _serverErrors,
-                                isSaving: _isSaving,
-                                obscureCurrentPassword: _obscureCurrentPassword,
-                                obscurePassword: _obscurePassword,
-                                obscurePasswordConfirm: _obscurePasswordConfirm,
-                                onToggleCurrentPassword: () => setState(
-                                  () => _obscureCurrentPassword =
-                                      !_obscureCurrentPassword,
-                                ),
-                                onTogglePassword: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                ),
-                                onTogglePasswordConfirm: () => setState(
-                                  () => _obscurePasswordConfirm =
-                                      !_obscurePasswordConfirm,
-                                ),
-                                onFieldChanged: _clearServerError,
-                              ),
-                              const SizedBox(height: 20),
-                              ProfilActionButtons(
-                                isSaving: _isSaving,
-                                onCancel: _resetForm,
-                                onSave: _onSavePressed,
-                                onLogout: () =>
-                                    showPrevantaLogoutDialog(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
       bottomNavigationBar: BottomNav(
         currentIndex: 3,

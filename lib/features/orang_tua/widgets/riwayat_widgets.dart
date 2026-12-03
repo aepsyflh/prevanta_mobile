@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import '../models/riwayat_model.dart';
 import 'anakku_widgets.dart';
@@ -101,13 +103,13 @@ class AnakSelectorCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AnakkuColors.divider),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slate200),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -305,8 +307,9 @@ class RiwayatTabSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFECE8E4),
+        color: AppColors.slate100,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.slate200),
       ),
       child: Row(
         children: [
@@ -347,16 +350,25 @@ class _Segmen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = aktif ? Colors.white : AnakkuColors.textMuted;
+    final warna = aktif ? Colors.white : AppColors.slate500;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: aktif ? AnakkuColors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
+          color: aktif ? AppColors.primaryDarkDeep : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: aktif
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryDarkDeep.withValues(alpha: 0.2),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -367,9 +379,9 @@ class _Segmen extends StatelessWidget {
               child: Text(
                 label,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyles.button.copyWith(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: aktif ? FontWeight.w700 : FontWeight.w600,
                   color: warna,
                 ),
               ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
 import 'package:prevanta_mobile/core/utils/initials_helper.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
@@ -14,24 +16,24 @@ class AnakkuColors {
   AnakkuColors._();
 
   static const background = Color(0xFFFAF7F2);
-  static const primary = Color(0xFFD95D76);
-  static const primaryDark = Color(0xFFA63A55);
-  static const primarySoft = Color(0xFFFFF1F3);
-  static const primaryBorder = Color(0xFFF6C9D2);
+  static const primary = AppColors.primaryDarkDeep;
+  static const primaryDark = AppColors.primaryDark;
+  static const primarySoft = AppColors.softRoseTint;
+  static const primaryBorder = AppColors.softRoseBorder;
 
-  static const textDark = Color(0xFF1E1B1C);
-  static const textMuted = Color(0xFF7C7678);
-  static const textHint = Color(0xFFB0AAAC);
-  static const divider = Color(0xFFEDE7E8);
+  static const textDark = AppColors.judulhalaman;
+  static const textMuted = AppColors.slate500;
+  static const textHint = AppColors.slate400;
+  static const divider = AppColors.slate200;
 
-  static const green = Color(0xFF2E9E5B);
-  static const greenDark = Color(0xFF1E7F45);
-  static const greenSoft = Color(0xFFEFFAF3);
-  static const greenBorder = Color(0xFFC6EBD4);
+  static const green = AppColors.green;
+  static const greenDark = AppColors.greenDark;
+  static const greenSoft = AppColors.greenTint;
+  static const greenBorder = AppColors.greenBorder;
 
-  static const amber = Color(0xFFB45309);
-  static const amberSoft = Color(0xFFFFFBEA);
-  static const amberBorder = Color(0xFFF6E3A1);
+  static const amber = AppColors.amber;
+  static const amberSoft = AppColors.amberTint;
+  static const amberBorder = AppColors.amberBorder;
 
   static const avatarLaki = Color(0xFFFFF4C2);
   static const avatarPerempuan = Color(0xFFFFE3E8);
@@ -275,81 +277,92 @@ class PrevantaAppBar extends StatelessWidget {
   final String namaPosyandu;
   final int jumlahNotifikasi;
   final VoidCallback? onNotifikasiTap;
+  final double horizontalPadding;
 
   const PrevantaAppBar({
     super.key,
     required this.namaPosyandu,
     this.jumlahNotifikasi = 0,
     this.onNotifikasiTap,
+    this.horizontalPadding = 16,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Kiri: Logo + Nama Posyandu (TETAP)
+          // Kiri: Logo dalam lingkaran pink + Prevanta + lokasi (seragam dengan KaderHeader)
           Expanded(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8.5),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AnakkuColors.primarySoft,
-                        borderRadius: BorderRadius.circular(8.5),
-                      ),
-                      child: const Icon(
-                        Icons.favorite_rounded,
-                        color: AnakkuColors.primaryDark,
-                        size: 20,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEF),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primaryDark.withValues(alpha: 0.15),
+                      width: 1,
+                    ),
+                  ),
+                  child: Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Prevanta',
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                          Icons.favorite_rounded,
+                          color: AppColors.primaryDark,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      Text(
                         'Prevanta',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AnakkuColors.primaryDark,
-                          letterSpacing: -0.2,
+                        style: AppTextStyles.h2.copyWith(
+                          color: AppColors.primaryDark,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
                           height: 1.15,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 2.5),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
                             Icons.location_on,
-                            size: 11.5,
-                            color: Color(0xFF10B981),
+                            size: 12,
+                            color: AppColors.primaryDark,
                           ),
-                          const SizedBox(width: 2.5),
+                          const SizedBox(width: 3),
                           Flexible(
                             child: Text(
-                              namaPosyandu,
-                              style: const TextStyle(
-                                color: AnakkuColors.textMuted,
-                                fontSize: 10.5,
+                              namaPosyandu.trim(),
+                              style: AppTextStyles.captionMedium.copyWith(
+                                color: AppColors.slate500,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 height: 1.15,
                               ),
@@ -365,97 +378,146 @@ class PrevantaAppBar extends StatelessWidget {
             ),
           ),
 
-          // Bell Notifikasi (TETAP)
-          GestureDetector(
-            onTap: onNotifikasiTap,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 4, right: 4),
-                  child: Icon(
-                    Icons.notifications_none_rounded,
-                    size: 26,
-                    color: AnakkuColors.textDark,
-                  ),
-                ),
-                if (jumlahNotifikasi > 0)
-                  Positioned(
-                    right: -2,
-                    top: -1,
-                    child: Container(
-                      width: 17,
-                      height: 17,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: AnakkuColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '$jumlahNotifikasi',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Avatar Profil 34x34 (Foto Profil real-time / fallback Inisial) + Dot Online → klik = popup logout
-          ValueListenableBuilder<UserModel?>(
-            valueListenable: AuthService.currentUserNotifier,
-            builder: (context, currentUser, child) {
-              final inisial = getInitialsFromName(currentUser?.nama, fallback: 'U');
-              final photoUrl = currentUser?.orangTua?.resolvedFotoProfilUrl;
-
-              return InkWell(
-                onTap: () => showPrevantaLogoutDialog(context),
-                borderRadius: BorderRadius.circular(20),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFDE8E8),
-                        shape: BoxShape.circle,
-                      ),
-                      child: _buildUserPhotoOrInitial(
-                        photoUrl: photoUrl,
-                        initial: inisial,
-                        size: 34,
-                        fontSize: 14,
-                      ),
-                    ),
-                    // Dot online hijau
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 8.5,
-                        height: 8.5,
+          // Kanan: Bell Notifikasi + Avatar Profil
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: onNotifikasiTap,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.slate200,
+                            width: 1,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x060F172A),
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.notifications_none_rounded,
+                          size: 20,
+                          color: AppColors.judulhalaman,
                         ),
                       ),
-                    ),
-                  ],
+                      if (jumlahNotifikasi > 0)
+                        Positioned(
+                          right: -3,
+                          top: -3,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 17,
+                              minHeight: 17,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primaryDarkDeep,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$jumlahNotifikasi',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: 10),
+
+              // Avatar Profil 36x36 (Foto Profil real-time / fallback Inisial) + Dot Online
+              ValueListenableBuilder<UserModel?>(
+                valueListenable: AuthService.currentUserNotifier,
+                builder: (context, currentUser, child) {
+                  final inisial =
+                      getInitialsFromName(currentUser?.nama, fallback: 'U');
+                  final photoUrl =
+                      currentUser?.orangTua?.resolvedFotoProfilUrl;
+
+                  return InkWell(
+                    onTap: () => showPrevantaLogoutDialog(context),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFDE8EC),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFF7CBD4),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryDark
+                                    .withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: _buildUserPhotoOrInitial(
+                            photoUrl: photoUrl,
+                            initial: inisial,
+                            size: 36,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981),
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 1.8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+String _greetingByHour(int hour) {
+  if (hour >= 4 && hour < 11) return 'Selamat Pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat Siang';
+  if (hour >= 15 && hour < 19) return 'Selamat Sore';
+  return 'Selamat Malam';
 }
 
 class WelcomeBanner extends StatelessWidget {
@@ -470,179 +532,194 @@ class WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cleanSapaan = sapaan.trim();
-    final String greetingText = cleanSapaan.toLowerCase().startsWith('selamat datang')
-        ? cleanSapaan
-        : (cleanSapaan.startsWith(',') || cleanSapaan.startsWith(' ')
-            ? 'Selamat Datang$cleanSapaan'
-            : 'Selamat Datang, $cleanSapaan');
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompact = screenWidth < 380;
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.heroGradientStart,
-            AppColors.heroGradientMid,
-            AppColors.heroGradientEnd,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.18),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.heroGradientStart.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+    final cleanSapaan = sapaan
+        .trim()
+        .replaceFirst(
+          RegExp(r'^selamat\s+datang[,!\s]*', caseSensitive: false),
+          '',
+        )
+        .trim();
+    final displaySapaan =
+        cleanSapaan.isEmpty ? 'Bunda & Ayah!' : cleanSapaan;
+    final greetingTime = _greetingByHour(DateTime.now().hour);
+
+    final double imgWidth = isCompact ? 130.0 : 156.0;
+    final double imgHeight = isCompact ? 116.0 : 138.0;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Kolom teks kiri (identik dengan KaderHeroWelcomeCard)
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 1. Chip tanggal
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDF2F4),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: const Color(0xFFF0C0CA),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.today_rounded,
+                      size: 11,
+                      color: AppColors.primaryDarkDeep,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        tanggal,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryDarkDeep,
+                          letterSpacing: 0.1,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // 2. Greeting time
+              Text(
+                '$greetingTime,',
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.slate500,
+                  height: 1.15,
+                  letterSpacing: 0.1,
+                ),
+              ),
+              const SizedBox(height: 2),
+
+              // 3. Nama besar
+              Text(
+                displaySapaan,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: isCompact ? 20 : 23,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.judulhalaman,
+                  letterSpacing: -0.5,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 6),
+
+              // 4. Subtitle
+              Text(
+                'Pantau tumbuh kembang & jadwal posyandu si kecil, yuk!',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.slate500,
+                  height: 1.35,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            // Ornamen Lingkaran 1 (Top Right Glow)
-            Positioned(
-              top: -35,
-              right: -25,
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
-            // Ornamen Lingkaran 2 (Floating Inner)
-            Positioned(
-              top: 30,
-              right: 35,
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.05),
-                ),
-              ),
-            ),
-            // Watermark Ikon Samar (Health & Posyandu)
-            Positioned(
-              right: 14,
-              bottom: -8,
-              child: Icon(
-                Icons.health_and_safety_rounded,
-                size: 110,
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
-            ),
-
-            // Konten Utama
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Badge Portal Elegan
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.groups_rounded,
-                          size: 12,
-                          color: Colors.white,
-                        ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Portal Mandiri Keluarga Sehat',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Sapaan & Nama
-                  Text(
-                    greetingText,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Subtitle
-                  const Text(
-                    'Pantau tumbuh kembang, KMS WHO, dan jadwal posyandu buah hati dari genggaman Anda.',
-                    style: TextStyle(
-                      color: Color(0xF2FFFFFF),
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Glassmorphic Date Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.calendar_month_outlined,
-                          size: 13.5,
-                          color: Color(0xFFFDE8E8),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          tanggal,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
-      ),
+        const SizedBox(width: 8),
+
+        // Ilustrasi kanan (sama persis dengan KaderHeroWelcomeCard)
+        SizedBox(
+          width: imgWidth,
+          height: imgHeight,
+          child: Stack(
+            alignment: Alignment.centerRight,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                right: -6,
+                bottom: 2,
+                child: Container(
+                  width: isCompact ? 112 : 134,
+                  height: isCompact ? 112 : 134,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        const Color(0xFFFFDFE7).withValues(alpha: 0.35),
+                        const Color(0xFFFDE5EC).withValues(alpha: 0.3),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 6,
+                top: 14,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.rotate(
+                      angle: -0.4,
+                      child: Container(
+                        width: 2.5,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Transform.rotate(
+                      angle: 0.25,
+                      child: Container(
+                        width: 2.5,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/hero-anakku.png',
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomRight,
+                  errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Icon(
+                      Icons.child_care_rounded,
+                      color: AppColors.primaryDarkDeep,
+                      size: 54,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -661,8 +738,8 @@ class SectionHeader extends StatelessWidget {
     required this.badge,
     this.subjudul,
     this.denganGarisAksen = false,
-    this.badgeBackground = const Color(0xFFEFEAEA),
-    this.badgeColor = AnakkuColors.textMuted,
+    this.badgeBackground = const Color(0xFFFDECEF),
+    this.badgeColor = AppColors.primaryDark,
   });
 
   @override
@@ -674,10 +751,10 @@ class SectionHeader extends StatelessWidget {
           children: [
             if (denganGarisAksen) ...[
               Container(
-                width: 6,
-                height: 20,
+                width: 4,
+                height: 18,
                 decoration: BoxDecoration(
-                  color: AnakkuColors.primary,
+                  color: AppColors.primaryDarkDeep,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -686,10 +763,10 @@ class SectionHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 judul,
-                style: const TextStyle(
-                  fontSize: 16,
+                style: AppTextStyles.sectionHeader.copyWith(
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: AnakkuColors.textDark,
+                  color: AppColors.judulhalaman,
                 ),
               ),
             ),
@@ -697,11 +774,15 @@ class SectionHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: badgeBackground,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFF8CCD7),
+                  width: 0.8,
+                ),
               ),
               child: Text(
                 badge,
-                style: TextStyle(
+                style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: badgeColor,
@@ -714,10 +795,8 @@ class SectionHeader extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             subjudul!,
-            style: const TextStyle(
-              fontSize: 11,
+            style: AppTextStyles.pageSubtitle.copyWith(
               height: 1.4,
-              color: AnakkuColors.textMuted,
             ),
           ),
         ],
@@ -739,13 +818,13 @@ class AgendaCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AnakkuColors.primaryBorder, width: 1.4),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slate200, width: 1),
+        boxShadow: const [
           BoxShadow(
-            color: AnakkuColors.primary.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -761,16 +840,16 @@ class AgendaCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AnakkuColors.primarySoft,
-                  border: Border.all(color: AnakkuColors.primaryBorder),
+                  color: AppColors.softRoseTint,
+                  border: Border.all(color: AppColors.softRoseBorder),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   agenda.prioritasLabel,
-                  style: const TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
-                    color: AnakkuColors.primary,
+                    color: AppColors.primaryDarkDeep,
                   ),
                 ),
               ),
@@ -780,14 +859,15 @@ class AgendaCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1EEEE),
+                  color: AppColors.slate100,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   agenda.hariLagiLabel,
-                  style: const TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 10,
-                    color: AnakkuColors.textMuted,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slate500,
                   ),
                 ),
               ),
@@ -798,10 +878,10 @@ class AgendaCard extends StatelessWidget {
             agenda.judul,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: AppTextStyles.sectionHeader.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: AnakkuColors.textDark,
+              color: AppColors.judulhalaman,
             ),
           ),
           const SizedBox(height: 6),
@@ -809,15 +889,15 @@ class AgendaCard extends StatelessWidget {
             agenda.deskripsi,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
+            style: AppTextStyles.captionRegular.copyWith(
+              fontSize: 11.5,
               height: 1.4,
-              color: AnakkuColors.textMuted,
+              color: AppColors.slate500,
             ),
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1, color: AnakkuColors.divider),
+            child: Divider(height: 1, color: AppColors.slate200),
           ),
           Row(
             children: [
@@ -825,7 +905,7 @@ class AgendaCard extends StatelessWidget {
                 width: 48,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: AnakkuColors.primary,
+                  color: AppColors.primaryDarkDeep,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -833,7 +913,7 @@ class AgendaCard extends StatelessWidget {
                   children: [
                     Text(
                       agenda.bulanSingkat,
-                      style: const TextStyle(
+                      style: GoogleFonts.inter(
                         color: Colors.white70,
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
@@ -841,7 +921,7 @@ class AgendaCard extends StatelessWidget {
                     ),
                     Text(
                       agenda.tanggalHari,
-                      style: const TextStyle(
+                      style: GoogleFonts.plusJakartaSans(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -859,10 +939,10 @@ class AgendaCard extends StatelessWidget {
                       agenda.waktuLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: AppTextStyles.bodySemiBold.copyWith(
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: AnakkuColors.textDark,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.judulhalaman,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -870,9 +950,9 @@ class AgendaCard extends StatelessWidget {
                       agenda.lokasi,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: AppTextStyles.captionRegular.copyWith(
                         fontSize: 11,
-                        color: AnakkuColors.textMuted,
+                        color: AppColors.slate500,
                       ),
                     ),
                   ],
@@ -1175,12 +1255,12 @@ class EdukasiTerbaruCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF1F5F9), width: 1),
-          boxShadow: [
+          border: Border.all(color: AppColors.slate200, width: 1),
+          boxShadow: const [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: Color(0x060F172A),
               blurRadius: 10,
-              offset: const Offset(0, 3),
+              offset: Offset(0, 3),
             ),
           ],
         ),
@@ -1198,17 +1278,20 @@ class EdukasiTerbaruCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFE4E6),
+                      color: AppColors.softRoseTint,
                       borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.softRoseBorder,
+                        width: 0.8,
+                      ),
                     ),
                     child: Text(
                       article.tag,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFE11D48),
+                      style: AppTextStyles.badge.copyWith(
+                        color: AppColors.primaryDarkDeep,
                         fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -1220,13 +1303,13 @@ class EdukasiTerbaruCard extends StatelessWidget {
                     const Icon(
                       Icons.calendar_month_outlined,
                       size: 13,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.slate400,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       article.tanggalFormatted ?? '-',
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
+                      style: GoogleFonts.inter(
+                        color: AppColors.slate400,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1246,11 +1329,11 @@ class EdukasiTerbaruCard extends StatelessWidget {
                   article.imageUrl,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.slate100,
                     child: const Center(
                       child: Icon(
                         Icons.image_not_supported_outlined,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.slate400,
                         size: 28,
                       ),
                     ),
@@ -1265,10 +1348,10 @@ class EdukasiTerbaruCard extends StatelessWidget {
               article.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: AppTextStyles.sectionHeader.copyWith(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
+                color: AppColors.judulhalaman,
                 height: 1.25,
               ),
             ),
@@ -1279,9 +1362,9 @@ class EdukasiTerbaruCard extends StatelessWidget {
               article.description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: AppTextStyles.captionRegular.copyWith(
                 fontSize: 11.5,
-                color: Color(0xFF64748B),
+                color: AppColors.slate500,
                 height: 1.35,
               ),
             ),
@@ -1296,17 +1379,17 @@ class EdukasiTerbaruCard extends StatelessWidget {
                 children: [
                   Text(
                     'Selengkapnya',
-                    style: TextStyle(
+                    style: AppTextStyles.button.copyWith(
                       fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFE11D48),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDarkDeep,
                     ),
                   ),
                   const SizedBox(width: 3),
                   const Icon(
                     Icons.arrow_forward_rounded,
                     size: 13,
-                    color: Color(0xFFE11D48),
+                    color: AppColors.primaryDarkDeep,
                   ),
                 ],
               ),
@@ -1343,20 +1426,20 @@ class EdukasiTerbaruSection extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.newspaper_rounded,
-                    color: Color(0xFFE11D48),
-                    size: 22,
+                    color: AppColors.primaryDarkDeep,
+                    size: 20,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'Edukasi Terpopuler',
-                    style: TextStyle(
-                      fontSize: 17,
+                    style: AppTextStyles.sectionHeader.copyWith(
+                      fontSize: 15.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF1E293B),
+                      color: AppColors.judulhalaman,
                     ),
                   ),
                 ],
@@ -1366,29 +1449,32 @@ class EdukasiTerbaruSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
+                    horizontal: 12,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE4E6),
+                    color: AppColors.softRoseTint,
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.softRoseBorder,
+                      width: 0.8,
+                    ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'Selengkapnya',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFE11D48),
+                        style: AppTextStyles.badge.copyWith(
+                          fontSize: 11.5,
+                          color: AppColors.primaryDarkDeep,
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
+                      const SizedBox(width: 4),
+                      const Icon(
                         Icons.arrow_forward_rounded,
                         size: 13,
-                        color: Color(0xFFE11D48),
+                        color: AppColors.primaryDarkDeep,
                       ),
                     ],
                   ),
@@ -1398,13 +1484,11 @@ class EdukasiTerbaruSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'Tips gizi seimbang, stimulasi perkembangan, serta panduan kesehatan terkini.',
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF64748B),
+            style: AppTextStyles.pageSubtitle.copyWith(
               height: 1.35,
             ),
           ),
@@ -1420,7 +1504,7 @@ class EdukasiTerbaruSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.slate200),
               ),
               child: Column(
                 children: [
@@ -1430,29 +1514,28 @@ class EdukasiTerbaruSection extends StatelessWidget {
                     color: Color(0xFFCBD5E1),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Belum Ada Materi Edukasi Aktif',
-                    style: TextStyle(
+                    style: AppTextStyles.sectionHeader.copyWith(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
+                      color: AppColors.judulhalaman,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Materi edukasi baru ditampilkan selama periode 2 minggu setelah diunggah oleh kader posyandu.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyles.captionRegular.copyWith(
                       fontSize: 11.5,
-                      color: Color(0xFF64748B),
+                      color: AppColors.slate500,
                     ),
                   ),
                   const SizedBox(height: 14),
                   OutlinedButton(
                     onPressed: onSelengkapnyaTap,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFE11D48),
-                      side: const BorderSide(color: Color(0xFFF6C9D2)),
+                      foregroundColor: AppColors.primaryDarkDeep,
+                      side: const BorderSide(color: AppColors.softRoseBorder),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),

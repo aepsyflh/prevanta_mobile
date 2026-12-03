@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
+import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
 
 import '../models/riwayat_model.dart';
 import '../service/riwayat_service.dart';
@@ -49,8 +52,18 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AnakkuColors.background,
-      body: SafeArea(child: _buildBody()),
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAF7F2),
+      body: Stack(
+        children: [
+          const MockupBackground(),
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: _buildBody(),
+          ),
+        ],
+      ),
       bottomNavigationBar: BottomNav(
         currentIndex: 1,
         onTap: _onNavTap,
@@ -61,7 +74,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
   Widget _buildBody() {
     if (_isLoading && _data == null) {
       return const Center(
-        child: CircularProgressIndicator(color: AnakkuColors.primary),
+        child: CircularProgressIndicator(color: AppColors.primaryDark),
       );
     }
 
@@ -77,45 +90,37 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
 
     final anakAktif = data.anakAktif;
 
-    return RefreshIndicator(
-      color: AnakkuColors.primary,
-      onRefresh: () => _load(anakId: anakAktif?.id),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            PrevantaAppBar(
-              namaPosyandu: data.posyanduNama,
-              jumlahNotifikasi: data.notifCount,
-              onNotifikasiTap: () {
-                Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
-              },
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Column(
+      children: [
+        PrevantaAppBar(
+          namaPosyandu: data.posyanduNama,
+          jumlahNotifikasi: data.notifCount,
+          onNotifikasiTap: () {
+            Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+          },
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.primaryDark,
+            onRefresh: () => _load(anakId: anakAktif?.id),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Riwayat Anak',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AnakkuColors.textDark,
-                    ),
+                    style: AppTextStyles.pageTitle,
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
+                  const SizedBox(height: 3),
+                  Text(
                     'Pantau rekapitulasi pengukuran antropometri, status imunisasi, dan vitamin buah hati Anda.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.45,
-                      color: AnakkuColors.textMuted,
-                    ),
+                    style: AppTextStyles.pageSubtitle.copyWith(height: 1.4),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   if (anakAktif == null || data.daftarAnak.isEmpty)
                     EmptyAnakCard(
                       onRefresh: _load,
@@ -128,7 +133,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                       daftarAnak: data.daftarAnak,
                       onGanti: (id) => _load(anakId: id),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     RiwayatTabSwitcher(
                       index: _tabIndex,
                       onChanged: (i) => setState(() => _tabIndex = i),
@@ -138,7 +143,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                       ..._tabAntropometri(data)
                     else
                       ..._tabImunisasi(data),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 18),
                     if (_tabIndex == 0)
                       const EnkripsiFooter()
                     else
@@ -147,9 +152,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                 ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 

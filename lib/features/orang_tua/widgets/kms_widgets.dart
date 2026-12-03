@@ -8,10 +8,10 @@ import '../models/kms_model.dart';
 BoxDecoration kmsCardDecoration() => BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.borderSoft),
+      border: Border.all(color: const Color(0xFFF0E5EB)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.03),
+          color: AppColors.primaryDarkDeep.withValues(alpha: 0.03),
           blurRadius: 10,
           offset: const Offset(0, 3),
         ),
@@ -35,8 +35,84 @@ Color kmsStatusColor(String status) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 1. TOP BAR (Tombol Kembali & Label Posyandu)
+// 1. BREADCRUMB & TOP BAR (Seragam dengan KaderProfilBalitaPage)
 // ─────────────────────────────────────────────────────────────
+class KmsBreadcrumbBar extends StatelessWidget {
+  final VoidCallback onKembali;
+
+  const KmsBreadcrumbBar({
+    super.key,
+    required this.onKembali,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        InkWell(
+          onTap: onKembali,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFF0E5EB)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.arrow_back_rounded,
+              color: AppColors.slate700,
+              size: 18,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Row(
+            children: [
+              InkWell(
+                onTap: onKembali,
+                child: Text(
+                  'Dashboard',
+                  style: AppTextStyles.captionMedium.copyWith(
+                    fontSize: 12.5,
+                    color: AppColors.slate500,
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '/',
+                  style: TextStyle(fontSize: 12, color: AppColors.slate400),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  'Profil & KMS Balita',
+                  style: AppTextStyles.captionSemiBold.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDarkDeep,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class KmsTopBar extends StatelessWidget {
   final VoidCallback onKembali;
   final String posyanduNama;

@@ -60,7 +60,7 @@ class AppBottomNavBar extends StatelessWidget {
     );
   }
 
-  /// Factory helper untuk Navigasi Orang Tua (Sesuai Desain Figma)
+  /// Factory helper untuk Navigasi Orang Tua (4 Tab: Dashboard, Riwayat, Edukasi, Profil)
   factory AppBottomNavBar.orangTua({
     Key? key,
     required int currentIndex,
@@ -72,9 +72,9 @@ class AppBottomNavBar extends StatelessWidget {
       onTap: onTap,
       items: const [
         AppNavItem(icon: Icons.home_rounded, label: 'Dashboard'),
-        AppNavItem(icon: Icons.sentiment_satisfied_alt_rounded, label: 'Monitoring'),
         AppNavItem(icon: Icons.history_rounded, label: 'Riwayat'),
         AppNavItem(icon: Icons.menu_book_rounded, label: 'Edukasi'),
+        AppNavItem(icon: Icons.person_rounded, label: 'Profil'),
       ],
     );
   }

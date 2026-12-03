@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/core/widgets/mockup_background.dart';
+import 'package:prevanta_mobile/features/orang_tua/widgets/anakku_widgets.dart';
 import 'package:prevanta_mobile/shared/widgets/kms_growth_chart.dart';
 
 import '../../../app/routes/app_routes.dart';
@@ -77,20 +79,29 @@ class _KmsScreenState extends State<KmsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Bar dengan Tombol Kembali & Label Posyandu (Persis Kader/Bidan)
-            KmsTopBar(
-              onKembali: _kembaliKeAnakku,
-              posyanduNama: _kmsData?.posyanduNama ?? 'Posyandu Terpadu',
+      extendBody: true,
+      backgroundColor: const Color(0xFFFAF7F2),
+      body: Stack(
+        children: [
+          const MockupBackground(),
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: Column(
+              children: [
+                PrevantaAppBar(
+                  namaPosyandu: _kmsData?.posyanduNama ?? 'Posyandu Terpadu',
+                  onNotifikasiTap: () {
+                    Navigator.pushNamed(context, AppRoutes.ortuNotifikasi);
+                  },
+                ),
+                Expanded(
+                  child: _buildBody(),
+                ),
+              ],
             ),
-            Expanded(
-              child: _buildBody(),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: BottomNav(
         currentIndex: 0,
@@ -142,15 +153,21 @@ class _KmsScreenState extends State<KmsScreen> {
       color: AppColors.primaryDark,
       onRefresh: _loadKmsData,
       child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
         children: [
-          // 1. Judul Halaman (Persis Kader/Bidan)
-          Text('Profil Balita', style: AppTextStyles.h1.copyWith(fontSize: 23)),
-          const SizedBox(height: 2),
+          // Breadcrumb & Tombol Kembali (Seragam dengan KaderProfilBalitaPage)
+          KmsBreadcrumbBar(onKembali: _kembaliKeAnakku),
+          const SizedBox(height: 12),
+
+          // 1. Judul Halaman
+          Text('Profil Balita', style: AppTextStyles.pageTitle),
+          const SizedBox(height: 3),
           Text(
             'Tumbuh kembang anak & riwayat Posyandu',
-            style: AppTextStyles.captionMedium,
+            style: AppTextStyles.pageSubtitle,
           ),
           const SizedBox(height: 14),
 
