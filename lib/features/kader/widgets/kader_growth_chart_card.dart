@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
 
+/// Menampilkan grafik KMS kader, pemilih metrik, status, dan legenda.
 class KaderGrowthChartCard extends StatelessWidget {
   final String activeChartKey;
   final ValueChanged<String> onChartTabChanged;
@@ -12,6 +13,7 @@ class KaderGrowthChartCard extends StatelessWidget {
   final String? statusTerkini;
   final double? zScoreTerkini;
 
+  /// Menerima seri grafik dan callback untuk metrik yang dipilih.
   const KaderGrowthChartCard({
     super.key,
     required this.activeChartKey,
@@ -22,6 +24,7 @@ class KaderGrowthChartCard extends StatelessWidget {
     this.zScoreTerkini,
   });
 
+  /// Menyusun kartu grafik KMS yang menyesuaikan lebar layar.
   @override
   Widget build(BuildContext context) {
     final chartKeys = [
@@ -68,6 +71,7 @@ class KaderGrowthChartCard extends StatelessWidget {
               ),
               if (chart != null)
                 InkWell(
+                  // Buka grafik terpilih dalam tampilan layar penuh.
                   onTap: () => _showFullscreenModal(context, chart),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
@@ -142,10 +146,11 @@ class KaderGrowthChartCard extends StatelessWidget {
     );
   }
 
-  /// Selector Metrik Chip 1 Baris Tanpa Sub-Label Bertumpuk
+  /// Membuat tab metrik ringkas untuk memilih seri grafik KMS.
   Widget _buildMetricChips(List<String> chartKeys, String? activeKey) {
     return Row(
       children: chartKeys.map((key) {
+        // Ubah setiap kunci grafik menjadi chip dengan label dan status aktif.
         final isActive = key == activeKey;
         final label = switch (key) {
           'tb-u' => 'Tinggi (TB)',
@@ -158,6 +163,7 @@ class KaderGrowthChartCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: InkWell(
+              // Laporkan pilihan metrik ke halaman profil kader.
               onTap: () => onChartTabChanged(key),
               borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
@@ -187,7 +193,7 @@ class KaderGrowthChartCard extends StatelessWidget {
     );
   }
 
-  /// Status Singkat 1 Baris Bersih
+  /// Membuat badge status pertumbuhan untuk area di atas grafik.
   Widget _buildOneLineStatusPill() {
     final status = statusTerkini?.trim() ?? 'Normal';
     final isNormal = status.toLowerCase().contains('normal') ||
@@ -240,10 +246,11 @@ class KaderGrowthChartCard extends StatelessWidget {
     );
   }
 
-  /// Dialog Layar Penuh (Fullscreen / Zoom View)
+  /// Membuka grafik interaktif yang dapat diperbesar pada layar penuh.
   void _showFullscreenModal(BuildContext context, GrowthChartModel chart) {
     showDialog(
       context: context,
+      // Bangun dialog penuh dengan judul grafik dan area zoom.
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
           backgroundColor: const Color(0xFFFBF6F7),
@@ -252,6 +259,7 @@ class KaderGrowthChartCard extends StatelessWidget {
             elevation: 1,
             leading: IconButton(
               icon: const Icon(Icons.close_rounded, color: Color(0xFF1E293B)),
+              // Tutup dialog dan kembali ke kartu grafik profil.
               onPressed: () => Navigator.pop(ctx),
             ),
             title: Text(
