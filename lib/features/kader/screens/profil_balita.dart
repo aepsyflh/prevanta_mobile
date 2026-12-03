@@ -66,6 +66,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                       ? _buildError('Data balita tidak ditemukan.')
                       : FutureBuilder<ProfilBalita>(
                           future: _profilFuture,
+                          // Pilih indikator loading, error, atau profil dari hasil service.
                           builder: (context, snapshot) {
                             if (snapshot.connectionState ==
                                 ConnectionState.waiting) {
@@ -102,8 +103,10 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
     return RefreshIndicator(
       color: const Color(0xFFBE3455),
+      // Muat ulang profil ketika kader menarik daftar ke bawah.
       onRefresh: () async {
         // Mengambil ulang data profil saat pengguna menarik halaman ke bawah.
+        // Ganti Future agar FutureBuilder meminta data terbaru dari service.
         setState(() => _profilFuture = _service.getProfil(profil.id));
         await _profilFuture;
       },
@@ -120,15 +123,18 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
+                // Buka formulir pengukuran dan perbarui profil jika penyimpanan berhasil.
                 onPressed: () async {
                   // Membuka form ukur; nilai true menandakan data berhasil disimpan.
                   final saved = await Navigator.push<bool>(
                     context,
                     MaterialPageRoute(
+                      // Berikan data anak yang sedang dilihat ke halaman formulir.
                       builder: (_) => CatatPengukuranPage(profil: profil),
                     ),
                   );
                   if (saved == true && mounted) {
+                    // Ambil ulang KMS agar hasil pengukuran baru langsung terlihat.
                     setState(() => _profilFuture = _service.getProfil(profil.id));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -167,6 +173,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           // 2. GRAFIK KMS LANGSUNG (TANPA TAB)
           KaderGrowthChartCard(
             activeChartKey: _activeChartKey,
+            // Simpan metrik pilihan agar widget grafik menampilkan seri yang sesuai.
             onChartTabChanged: (chartKey) {
               // Mengubah metrik KMS yang sedang ditampilkan di grafik.
               setState(() => _activeChartKey = chartKey);
@@ -190,6 +197,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     return Row(
       children: [
         InkWell(
+          // Kembali ke halaman sebelumnya dari tombol panah.
           onTap: () => Navigator.maybePop(context),
           borderRadius: BorderRadius.circular(10),
           child: Container(
@@ -218,6 +226,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           child: Row(
             children: [
               InkWell(
+                // Jadikan breadcrumb monitoring sebagai navigasi kembali.
                 onTap: () => Navigator.maybePop(context),
                 child: const Text(
                   'Monitoring Balita',
@@ -289,12 +298,14 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
             _RiwayatChip(
               label: 'Timbangan (${profil.pengukuran.length})',
               isSelected: _selectedRiwayatSubTab == 0,
+              // Pilih daftar riwayat pengukuran antropometri.
               onTap: () => setState(() => _selectedRiwayatSubTab = 0),
             ),
             const SizedBox(width: 8),
             _RiwayatChip(
               label: 'Imunisasi & Vit (${profil.riwayatLayanan.length})',
               isSelected: _selectedRiwayatSubTab == 1,
+              // Pilih daftar riwayat imunisasi dan vitamin.
               onTap: () => setState(() => _selectedRiwayatSubTab = 1),
             ),
           ],
@@ -305,11 +316,13 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
           if (profil.pengukuran.isEmpty)
             const _EmptyHistory(message: 'Belum ada catatan timbangan.')
           else
+            // Bentuk kartu satu per satu dari riwayat pengukuran yang diterima.
             ...profil.pengukuran.map((item) => _CompactMeasurementCard(item: item)),
         ] else ...[
           if (profil.riwayatLayanan.isEmpty)
             const _EmptyHistory(message: 'Belum ada catatan imunisasi atau vitamin.')
           else
+            // Bentuk kartu satu per satu dari riwayat layanan kesehatan.
             ...profil.riwayatLayanan.map((item) => _CompactServiceCard(item: item)),
         ],
       ],
@@ -345,12 +358,15 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
+              // Ulangi permintaan profil setelah kegagalan pemuatan.
               onPressed: () => setState(
+                // Perbarui Future untuk memulai pemuatan ulang.
                 () => _profilFuture = _service.getProfil(_balitaId!),
               ),
               child: const Text('Coba Lagi'),
             ),
           TextButton(
+            // Tutup halaman profil dari tampilan pesan gagal.
             onPressed: () => Navigator.maybePop(context),
             child: const Text('Kembali', style: TextStyle(color: Color(0xFF64748B))),
           ),
