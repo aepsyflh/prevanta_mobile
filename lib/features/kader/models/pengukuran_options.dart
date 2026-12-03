@@ -1,9 +1,12 @@
+/// Menyimpan satu pilihan imunisasi atau vitamin dari server.
 class PengukuranOption {
   final int id;
   final String nama;
 
+  /// Membuat pilihan layanan dengan ID dan label yang siap ditampilkan.
   const PengukuranOption({required this.id, required this.nama});
 
+  /// Membaca ID dan label pilihan layanan dari respons API.
   factory PengukuranOption.fromJson(
     Map<String, dynamic> json,
     String nameKey,
@@ -13,6 +16,7 @@ class PengukuranOption {
   );
 }
 
+/// Menyimpan opsi formulir, batas antropometri, dan status pengukuran bulanan.
 class PengukuranOptions {
   final List<PengukuranOption> imunisasi;
   final List<PengukuranOption> vitamin;
@@ -20,6 +24,7 @@ class PengukuranOptions {
   final bool sudahDiukurBulanIni;
   final String tanggalPengukuran;
 
+  /// Membuat kumpulan opsi yang diperlukan oleh halaman catat pengukuran.
   const PengukuranOptions({
     required this.imunisasi,
     required this.vitamin,
@@ -28,11 +33,16 @@ class PengukuranOptions {
     required this.tanggalPengukuran,
   });
 
+  /// Memetakan opsi layanan dan batas nilai dari respons server.
   factory PengukuranOptions.fromJson(Map<String, dynamic> json) {
+    /// Membaca satu daftar opsi dari kunci JSON dan nama labelnya.
     List<PengukuranOption> parseOptions(String key, String nameKey) =>
         (json[key] as List? ?? const [])
             .whereType<Map<String, dynamic>>()
-            .map((item) => PengukuranOption.fromJson(item, nameKey))
+            .map((item) {
+              // Ubah setiap objek layanan menjadi pilihan berlabel.
+              return PengukuranOption.fromJson(item, nameKey);
+            })
             .toList();
 
     final rawLimits = json['batas'] as Map<String, dynamic>? ?? const {};

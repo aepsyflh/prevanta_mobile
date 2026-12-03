@@ -6,6 +6,7 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/kader/models/pengukuran_options.dart';
 
 class PengukuranFormService {
+  /// Memuat daftar layanan serta batas nilai untuk formulir balita.
   Future<PengukuranOptions> getOptions(int balitaId) async {
     final uri = Uri.parse(ApiConfig.kaderPengukuranOptions)
         .replace(queryParameters: {'balita_id': '$balitaId'});
@@ -23,6 +24,7 @@ class PengukuranFormService {
     return PengukuranOptions.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// Mengirim nilai antropometri dan layanan pilihan ke endpoint kader.
   Future<String> simpan({
     required int balitaId,
     required String tanggalPengukuran,
@@ -71,5 +73,6 @@ class PengukuranFormService {
     );
   }
 
+  /// Menormalkan koma desimal agar angka dapat dibaca oleh server.
   String _normalizeDecimal(String value) => value.trim().replaceAll(',', '.');
 }

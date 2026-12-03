@@ -812,8 +812,8 @@ class _MiniMetric extends StatelessWidget {
   /// Menyimpan label, hasil pengukuran, dan satuan untuk kolom metrik.
   const _MiniMetric({required this.label, required this.value, required this.unit});
 
-  @override
   /// Menampilkan nilai antropometri pada satu kolom ringkas.
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -858,8 +858,8 @@ class _MetricDivider extends StatelessWidget {
   /// Membuat pemisah visual antarkolom metrik.
   const _MetricDivider();
 
-  @override
   /// Menggambar garis pemisah dengan ukuran tetap.
+  @override
   Widget build(BuildContext context) => Container(
     width: 1,
     height: 28,
@@ -874,8 +874,8 @@ class _CompactServiceCard extends StatelessWidget {
   /// Membuat kartu dari satu catatan layanan kesehatan.
   const _CompactServiceCard({required this.item});
 
-  @override
   /// Membedakan ikon dan warna badge berdasarkan jenis serta status layanan.
+  @override
   Widget build(BuildContext context) {
     final isVitamin = item.jenis == 'vitamin';
     final isDone = item.status == 'Sudah diberikan';
@@ -984,8 +984,8 @@ class _AvatarBalita extends StatelessWidget {
   /// Menyimpan data profil dan jenis kelamin untuk avatar anak.
   const _AvatarBalita({required this.profil, required this.isBoy});
 
-  @override
   /// Memilih foto profil atau avatar inisial sebagai fallback.
+  @override
   Widget build(BuildContext context) {
     final fotoUrl = profil.fotoProfil != null
         ? ApiConfig.resolveStorageUrl(profil.fotoProfil)
