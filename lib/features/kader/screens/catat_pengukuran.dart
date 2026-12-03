@@ -142,6 +142,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menampilkan navigasi kembali dan kode balita di bagian atas formulir.
   Widget _buildTopBar() => Container(
     height: 52,
     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -149,6 +150,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     child: Row(
       children: [
         TextButton.icon(
+          // Kembali ke profil tanpa menyimpan perubahan formulir.
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.chevron_left, size: 20),
           label: const Text('Kembali ke Profil Balita'),
@@ -166,6 +168,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menyusun bidang antropometri dan pilihan layanan yang tersedia.
   Widget _buildForm(PengukuranOptions options) => Form(
     key: _formKey,
     child: ListView(
@@ -237,6 +240,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
           subtitle: 'Opsional',
           values: options.imunisasi,
           selectedId: _imunisasiId,
+          // Simpan pilihan imunisasi agar ikut dikirim bersama pengukuran.
           onChanged: (value) => setState(() => _imunisasiId = value),
           emptyLabel: 'Tidak ada pilihan imunisasi',
           icon: Icons.vaccines_outlined,
@@ -247,6 +251,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
           subtitle: 'Opsional',
           values: options.vitamin,
           selectedId: _vitaminId,
+          // Simpan pilihan vitamin agar ikut dikirim bersama pengukuran.
           onChanged: (value) => setState(() => _vitaminId = value),
           emptyLabel: 'Tidak ada pilihan vitamin',
           icon: Icons.medication_outlined,
@@ -277,6 +282,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menampilkan identitas dan usia balita yang sedang diukur.
   Widget _buildChildCard() => Container(
     padding: const EdgeInsets.all(14),
     decoration: _cardDecoration(),
@@ -317,6 +323,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menampilkan pengingat singkat untuk pencatatan antropometri.
   Widget _buildInfoBanner() => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
@@ -351,6 +358,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Membuat dropdown layanan opsional dari pilihan API.
   Widget _buildServiceSection({
     required String title,
     required String subtitle,
@@ -396,6 +404,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
                 ),
               ),
               ...values.map(
+                // Ubah setiap jenis layanan menjadi item yang dapat dipilih.
                 (item) => DropdownMenuItem<int?>(
                   value: item.id,
                   child: Text(
@@ -413,6 +422,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ],
   );
 
+  /// Menyusun tombol batal dan simpan di area bawah halaman.
   Widget _buildActions({
     required PengukuranOptions? options,
     required bool isDisabled,
@@ -427,6 +437,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
         Expanded(
           flex: 1,
           child: OutlinedButton(
+            // Tutup halaman saat kader membatalkan input.
             onPressed: _isSaving ? null : () => Navigator.maybePop(context),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.textBody,
@@ -440,6 +451,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
         Expanded(
           flex: 2,
           child: FilledButton.icon(
+            // Kirim form hanya jika data tersedia dan tidak sedang disimpan.
             onPressed: _isSaving || isDisabled || options == null
                 ? null
                 : () => _save(options),
@@ -464,6 +476,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menampilkan kegagalan memuat opsi dan aksi kembali ke profil.
   Widget _buildError(String message) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
@@ -477,6 +490,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
           ),
           const SizedBox(height: 12),
           TextButton(
+            // Kembali ke profil jika opsi formulir tidak dapat dimuat.
             onPressed: () => Navigator.maybePop(context),
             child: const Text('Kembali'),
           ),
@@ -485,6 +499,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Membuat badge kecil untuk menandai kewajiban pengisian.
   Widget _tag(String text, Color background, Color foreground) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
@@ -500,6 +515,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
     ),
   );
 
+  /// Menampilkan pesan validasi usia atau informasi penyimpanan KMS.
   Widget _notice(
     String text,
     Color background,
@@ -532,6 +548,7 @@ class _CatatPengukuranPageState extends State<CatatPengukuranPage> {
   );
 }
 
+/// Menampilkan input angka dengan batas dan validasi khusus antropometri.
 class _NumberField extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -542,6 +559,7 @@ class _NumberField extends StatelessWidget {
   final String helper;
   final String validatorMessage;
 
+  /// Membuat bidang angka dengan satuan, batas, dan pesan bantu.
   const _NumberField({
     required this.title,
     required this.icon,
@@ -553,6 +571,7 @@ class _NumberField extends StatelessWidget {
     required this.validatorMessage,
   });
 
+  /// Memeriksa format angka serta rentang nilai yang diizinkan.
   String? _validate(String? value) {
     final raw = value?.trim() ?? '';
     if (raw.isEmpty) return '$title wajib diisi.';
@@ -565,6 +584,7 @@ class _NumberField extends StatelessWidget {
     return null;
   }
 
+  /// Menampilkan input teks, batas nilai, dan kesalahan validasi.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
@@ -640,10 +660,13 @@ class _NumberField extends StatelessWidget {
   );
 }
 
+/// Menampilkan satuan pengukuran di sisi bidang input angka.
 class _UnitBadge extends StatelessWidget {
   final String unit;
+  /// Membuat badge untuk satuan nilai yang sedang dimasukkan.
   const _UnitBadge({required this.unit});
 
+  /// Menggambar badge satuan dengan warna utama aplikasi.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -661,12 +684,14 @@ class _UnitBadge extends StatelessWidget {
   );
 }
 
+/// Menyediakan dekorasi dasar yang konsisten untuk kartu formulir.
 BoxDecoration _cardDecoration() => BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(14),
   border: Border.all(color: AppColors.borderSoft),
 );
 
+/// Memformat umur balita dari jumlah bulan ke label tahun dan bulan.
 String _ageLabel(int months) => months >= 12
     ? '${months ~/ 12} Tahun${months % 12 == 0 ? '' : ' ${months % 12} Bulan'}'
     : '$months Bulan';
