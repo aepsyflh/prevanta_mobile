@@ -6,6 +6,7 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/kader/models/profil_balita.dart';
 
 class ProfilBalitaService {
+  /// Memuat profil KMS dan riwayat balita dari endpoint sesuai peran pengguna.
   Future<ProfilBalita> getProfil(int balitaId) async {
     final isBidan = AuthService.currentUser?.role.toLowerCase() == 'bidan';
     final primaryUrl = isBidan

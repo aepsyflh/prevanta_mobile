@@ -1,5 +1,6 @@
 import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
 
+/// Menyimpan identitas balita, riwayat kesehatan, dan seri grafik KMS.
 class ProfilBalita {
   final int id;
   final String kode;
@@ -22,6 +23,7 @@ class ProfilBalita {
   /// Inisial nama balita untuk avatar fallback (mis. "MR" dari "Muhammad Rayyan")
   final String? inisial;
 
+  /// Membuat model profil dari nilai yang sudah dinormalisasi.
   const ProfilBalita({
     required this.id,
     required this.kode,
@@ -41,6 +43,7 @@ class ProfilBalita {
     this.inisial,
   });
 
+  /// Mengambil nama panggilan dari bagian kedua nama jika tersedia.
   String get namaPanggilan {
     final names = nama
         .trim()
@@ -50,6 +53,7 @@ class ProfilBalita {
     return names.length > 1 ? names.elementAt(1) : names.first;
   }
 
+  /// Memetakan respons profil server ke model yang dipakai layar kader.
   factory ProfilBalita.fromJson(Map<String, dynamic> json) {
     final rawUrl = json['foto_profil_url']?.toString().trim();
     final rawPath = json['foto_profil']?.toString().trim();
@@ -82,10 +86,12 @@ class ProfilBalita {
       hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
       domisili: '${json['domisili'] ?? '-'}',
       posyandu: '${json['posyandu_nama'] ?? '-'}',
+      // Abaikan item yang bentuknya tidak sesuai sebelum membangun model riwayat.
       pengukuran: (json['pengukuran'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(RiwayatPengukuran.fromJson)
           .toList(),
+      // Konversi data imunisasi dan vitamin menjadi satu daftar riwayat layanan.
       riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(RiwayatLayanan.fromJson)
@@ -97,10 +103,12 @@ class ProfilBalita {
   }
 }
 
+/// Mengubah payload grafik dari API menjadi model yang dapat digambar di KMS.
 Map<String, GrowthChartModel> _parseWebGrowthCharts(dynamic value) {
   if (value is! Map<String, dynamic>) return const {};
 
   return value.map((key, chart) {
+    // Buat model grafik dengan payload kosong sebagai fallback jika tipenya salah.
     return MapEntry(
       key,
       GrowthChartModel.fromJson(
@@ -111,6 +119,7 @@ Map<String, GrowthChartModel> _parseWebGrowthCharts(dynamic value) {
   });
 }
 
+/// Satu catatan imunisasi atau vitamin yang tampil di riwayat profil.
 class RiwayatLayanan {
   final int id;
   final String jenis;
@@ -119,6 +128,7 @@ class RiwayatLayanan {
   final String status;
   final String petugas;
 
+  /// Membuat item riwayat layanan yang telah dibaca dari API.
   const RiwayatLayanan({
     required this.id,
     required this.jenis,
@@ -128,6 +138,7 @@ class RiwayatLayanan {
     required this.petugas,
   });
 
+  /// Membaca satu catatan imunisasi atau vitamin dari respons API.
   factory RiwayatLayanan.fromJson(Map<String, dynamic> json) => RiwayatLayanan(
     id: _toInt(json['id']),
     jenis: '${json['jenis'] ?? 'imunisasi'}',
@@ -138,6 +149,7 @@ class RiwayatLayanan {
   );
 }
 
+/// Satu hasil antropometri beserta status verifikasi dan pertumbuhannya.
 class RiwayatPengukuran {
   final int usiaBulan;
   final String tanggal;
@@ -149,6 +161,7 @@ class RiwayatPengukuran {
   final double? zScore;
   final String status;
 
+  /// Membuat item hasil pengukuran yang siap ditampilkan pada KMS.
   const RiwayatPengukuran({
     required this.usiaBulan,
     required this.tanggal,
@@ -161,6 +174,7 @@ class RiwayatPengukuran {
     required this.status,
   });
 
+  /// Membaca nilai antropometri dan status verifikasi dari respons API.
   factory RiwayatPengukuran.fromJson(Map<String, dynamic> json) =>
       RiwayatPengukuran(
         usiaBulan: _toInt(json['usia_bulan']),
@@ -175,6 +189,8 @@ class RiwayatPengukuran {
       );
 }
 
+/// Mengubah nilai respons menjadi integer atau angka nol jika tidak valid.
 int _toInt(dynamic value) => int.tryParse('$value') ?? 0;
 
+/// Mengubah nilai respons menjadi desimal atau angka nol jika tidak valid.
 double _toDouble(dynamic value) => double.tryParse('$value') ?? 0;
