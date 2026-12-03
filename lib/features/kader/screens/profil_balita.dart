@@ -385,8 +385,8 @@ class _ProfileCard extends StatelessWidget {
   /// Menerima profil anak dan pengukuran terbaru untuk ringkasan KMS.
   const _ProfileCard({required this.profil, required this.latest});
 
-  @override
   /// Menyusun identitas, status, vitals terkini, dan biodata balita.
+  @override
   Widget build(BuildContext context) {
     final isBoy = profil.jenisKelamin.toUpperCase().startsWith('L');
 
@@ -543,8 +543,8 @@ class _QuickVitalCard extends StatelessWidget {
     required this.unit,
   });
 
-  @override
   /// Menampilkan label dan nilai vital dalam kartu ringkas.
+  @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -599,8 +599,8 @@ class _ProfileField extends StatelessWidget {
   /// Menyimpan label dan isi biodata yang akan ditampilkan.
   const _ProfileField({required this.label, required this.value});
 
-  @override
   /// Menampilkan satu label biodata dengan nilai pengganti jika kosong.
+  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -633,8 +633,8 @@ class _RiwayatChip extends StatelessWidget {
   /// Membuat chip dengan status pilihan dan aksi ketuk dari pemanggil.
   const _RiwayatChip({required this.label, required this.isSelected, required this.onTap});
 
-  @override
   /// Menampilkan chip dengan warna yang mengikuti status pilihannya.
+  @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
@@ -668,8 +668,8 @@ class _CompactMeasurementCard extends StatelessWidget {
   /// Membuat kartu dari satu catatan pengukuran balita.
   const _CompactMeasurementCard({required this.item});
 
-  @override
   /// Menampilkan ringkasan pengukuran dan status pertumbuhan pada riwayat.
+  @override
   Widget build(BuildContext context) {
     final statusColor = _statusColor(item.status);
     final hasZScore = item.zScore != 0;
@@ -804,14 +804,16 @@ class _CompactMeasurementCard extends StatelessWidget {
 
 }
 
-/// Widget helper untuk 1 kolom metrik (label + nilai + unit)
+/// Menampilkan satu kolom metrik berisi label, nilai, dan satuan.
 class _MiniMetric extends StatelessWidget {
   final String label;
   final String value;
   final String unit;
+  /// Menyimpan label, hasil pengukuran, dan satuan untuk kolom metrik.
   const _MiniMetric({required this.label, required this.value, required this.unit});
 
   @override
+  /// Menampilkan nilai antropometri pada satu kolom ringkas.
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -853,9 +855,11 @@ class _MiniMetric extends StatelessWidget {
 }
 
 class _MetricDivider extends StatelessWidget {
+  /// Membuat pemisah visual antarkolom metrik.
   const _MetricDivider();
 
   @override
+  /// Menggambar garis pemisah dengan ukuran tetap.
   Widget build(BuildContext context) => Container(
     width: 1,
     height: 28,
@@ -864,12 +868,14 @@ class _MetricDivider extends StatelessWidget {
   );
 }
 
-/// Kartu Riwayat Imunisasi & Vitamin Ringkas
+/// Menampilkan satu catatan imunisasi atau vitamin dalam riwayat layanan.
 class _CompactServiceCard extends StatelessWidget {
   final RiwayatLayanan item;
+  /// Membuat kartu dari satu catatan layanan kesehatan.
   const _CompactServiceCard({required this.item});
 
   @override
+  /// Membedakan ikon dan warna badge berdasarkan jenis serta status layanan.
   Widget build(BuildContext context) {
     final isVitamin = item.jenis == 'vitamin';
     final isDone = item.status == 'Sudah diberikan';
@@ -942,8 +948,10 @@ class _CompactServiceCard extends StatelessWidget {
 class _StatusBadge extends StatelessWidget {
   final String status;
   final double? zScore;
+  /// Menyimpan status pertumbuhan dan Z-score untuk badge profil.
   const _StatusBadge({required this.status, this.zScore});
 
+  /// Menampilkan badge status dan Z-score bila nilainya tersedia.
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(status);
@@ -973,9 +981,11 @@ class _StatusBadge extends StatelessWidget {
 class _AvatarBalita extends StatelessWidget {
   final ProfilBalita profil;
   final bool isBoy;
+  /// Menyimpan data profil dan jenis kelamin untuk avatar anak.
   const _AvatarBalita({required this.profil, required this.isBoy});
 
   @override
+  /// Memilih foto profil atau avatar inisial sebagai fallback.
   Widget build(BuildContext context) {
     final fotoUrl = profil.fotoProfil != null
         ? ApiConfig.resolveStorageUrl(profil.fotoProfil)
@@ -999,6 +1009,7 @@ class _AvatarBalita extends StatelessWidget {
             width: 64,
             height: 64,
             fit: BoxFit.cover,
+            // Ganti foto dengan avatar inisial jika gambar gagal dimuat.
             errorBuilder: (_, _, _) => _fallbackInisial(),
           ),
         ),
@@ -1008,6 +1019,7 @@ class _AvatarBalita extends StatelessWidget {
     return _fallbackInisial();
   }
 
+  /// Membuat avatar lingkaran dari inisial atau huruf jenis kelamin.
   Widget _fallbackInisial() {
     final inisial = profil.inisial;
     return Container(
@@ -1034,8 +1046,10 @@ class _AvatarBalita extends StatelessWidget {
 
 class _EmptyHistory extends StatelessWidget {
   final String message;
+  /// Menyimpan pesan yang ditampilkan saat riwayat belum memiliki data.
   const _EmptyHistory({required this.message});
 
+  /// Menampilkan keadaan kosong dengan pesan yang mudah dibaca.
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
@@ -1054,6 +1068,7 @@ class _EmptyHistory extends StatelessWidget {
   );
 }
 
+/// Menyediakan dekorasi kartu yang konsisten untuk bagian profil balita.
 BoxDecoration _cardDecoration() => BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(16),
@@ -1067,6 +1082,7 @@ BoxDecoration _cardDecoration() => BoxDecoration(
   ],
 );
 
+/// Memetakan status pertumbuhan ke warna badge yang sesuai.
 Color _statusColor(String status) {
   final normalized = status.toLowerCase();
   if (normalized.contains('sangat pendek') || normalized.contains('buruk')) {
@@ -1078,9 +1094,11 @@ Color _statusColor(String status) {
   return const Color(0xFF16A34A);
 }
 
+/// Mengubah usia dalam bulan menjadi label tahun dan bulan.
 String _ageLabel(int months) => months >= 12
     ? '${months ~/ 12} Thn${months % 12 == 0 ? '' : ' ${months % 12} Bln'}'
     : '$months Bulan';
 
+/// Memformat nilai pengukuran dengan koma sebagai pemisah desimal.
 String _format(double value) =>
     value == 0 ? '-' : value.toStringAsFixed(1).replaceAll('.', ',');
