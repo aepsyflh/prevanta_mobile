@@ -591,6 +591,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Menggambar garis dan titik hasil ukur beserta label pada pengukuran terbaru.
   void _drawMeasurements(Canvas canvas, Rect plot) {
     if (chart.points.length > 1) {
       canvas.drawPath(
@@ -623,6 +624,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Membuat balon label yang tetap berada di dalam area plot.
   void _drawCalloutBubble(Canvas canvas, GrowthChartCoordinate point, Rect plot) {
     final dotOffset = _project(point, plot);
 
@@ -691,6 +693,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     );
   }
 
+  /// Menggambar nilai tick serta judul sumbu sesuai ukuran grafik.
   void _drawAxisLabels(Canvas canvas, Size size, Rect plot) {
     final double tickFontSize = isFullscreen ? 11.0 : 9.5;
 
@@ -763,6 +766,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Menempatkan label singkat pada ujung setiap kurva WHO.
   void _drawCurveEndLabels(Canvas canvas, Rect plot) {
     for (final curve in chart.whoCurves) {
       _paintText(
@@ -777,6 +781,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
+  /// Menggambar keadaan kosong jika grafik belum memiliki titik pengukuran.
   void _drawEmptyMessage(Canvas canvas, Rect plot) {
     if (chart.points.isNotEmpty || chart.emptyTitle.isEmpty) return;
     final box = Rect.fromCenter(
@@ -809,6 +814,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     );
   }
 
+  /// Melukis teks dengan perataan, batas lebar, dan gaya yang ditentukan.
   void _paintText(
     Canvas canvas,
     String text,
@@ -842,6 +848,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     painter.paint(canvas, Offset(left, anchor.dy - painter.height / 2));
   }
 
+  /// Memilih warna bidang latar berdasarkan kategori zona pertumbuhan.
   Color _zoneColor(String tone) => switch (tone) {
     'normal' => const Color(0xFFDCFCE7),
     'warning' => const Color(0xFFFEF9C3),
@@ -851,6 +858,7 @@ class _WebGrowthChartPainter extends CustomPainter {
     _ => Colors.transparent,
   };
 
+  /// Memilih warna garis kurva berdasarkan kategori Z-score.
   Color _curveColor(String tone) => switch (tone) {
     'neutral' => const Color(0xFF475569),
     'green' => const Color(0xFF16A34A),
@@ -860,10 +868,12 @@ class _WebGrowthChartPainter extends CustomPainter {
     _ => const Color(0xFF64748B),
   };
 
+  /// Menyediakan label aksesibilitas untuk titik hasil pengukuran.
   @override
   SemanticsBuilderCallback get semanticsBuilder => (Size size) {
     final plot = _chartRect(size);
 
+    // Petakan setiap titik grafik menjadi area semantik yang dapat dipilih.
     return chart.points
         .map((point) {
           final position = _project(point, plot);
@@ -877,6 +887,7 @@ class _WebGrowthChartPainter extends CustomPainter {
         .toList(growable: false);
   };
 
+  /// Gambar ulang hanya jika data grafik atau mode tampilannya berubah.
   @override
   bool shouldRepaint(covariant _WebGrowthChartPainter oldDelegate) =>
       oldDelegate.chart != chart || oldDelegate.isFullscreen != isFullscreen;
