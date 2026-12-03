@@ -382,9 +382,11 @@ class _ProfileCard extends StatelessWidget {
   final ProfilBalita profil;
   final RiwayatPengukuran? latest;
 
+  /// Menerima profil anak dan pengukuran terbaru untuk ringkasan KMS.
   const _ProfileCard({required this.profil, required this.latest});
 
   @override
+  /// Menyusun identitas, status, vitals terkini, dan biodata balita.
   Widget build(BuildContext context) {
     final isBoy = profil.jenisKelamin.toUpperCase().startsWith('L');
 
@@ -534,6 +536,7 @@ class _QuickVitalCard extends StatelessWidget {
   final String value;
   final String unit;
 
+  /// Membuat ringkasan satu nilai antropometri beserta satuannya.
   const _QuickVitalCard({
     required this.label,
     required this.value,
@@ -541,6 +544,7 @@ class _QuickVitalCard extends StatelessWidget {
   });
 
   @override
+  /// Menampilkan label dan nilai vital dalam kartu ringkas.
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -592,9 +596,11 @@ class _QuickVitalCard extends StatelessWidget {
 class _ProfileField extends StatelessWidget {
   final String label;
   final String value;
+  /// Menyimpan label dan isi biodata yang akan ditampilkan.
   const _ProfileField({required this.label, required this.value});
 
   @override
+  /// Menampilkan satu label biodata dengan nilai pengganti jika kosong.
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -619,14 +625,16 @@ class _ProfileField extends StatelessWidget {
   );
 }
 
-/// Chip filter riwayat bersih
+/// Tombol chip untuk memilih jenis riwayat yang ditampilkan.
 class _RiwayatChip extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
+  /// Membuat chip dengan status pilihan dan aksi ketuk dari pemanggil.
   const _RiwayatChip({required this.label, required this.isSelected, required this.onTap});
 
   @override
+  /// Menampilkan chip dengan warna yang mengikuti status pilihannya.
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
@@ -654,12 +662,14 @@ class _RiwayatChip extends StatelessWidget {
   }
 }
 
-/// Kartu Riwayat Pengukuran Elegan — 2 baris: header + metric grid + z-score
+/// Kartu riwayat antropometri berisi tanggal, status, metrik, dan Z-score.
 class _CompactMeasurementCard extends StatelessWidget {
   final RiwayatPengukuran item;
+  /// Membuat kartu dari satu catatan pengukuran balita.
   const _CompactMeasurementCard({required this.item});
 
   @override
+  /// Menampilkan ringkasan pengukuran dan status pertumbuhan pada riwayat.
   Widget build(BuildContext context) {
     final statusColor = _statusColor(item.status);
     final hasZScore = item.zScore != 0;
