@@ -22,6 +22,10 @@ class GrowthChartModel {
   final List<GrowthChartZone> curvedZones;
   final List<GrowthChartCurve> whoCurves;
   final List<GrowthChartLegend> legends;
+  final String pointDensity;
+  final double pointRadius;
+  final double latestPointRadius;
+  final double hitRadius;
 
   /// Membuat model grafik dari metadata dan seri yang sudah dinormalisasi.
   const GrowthChartModel({
@@ -47,14 +51,37 @@ class GrowthChartModel {
     required this.curvedZones,
     required this.whoCurves,
     required this.legends,
+    this.pointDensity = 'medium',
+    this.pointRadius = 2.2,
+    this.latestPointRadius = 3.5,
+    this.hitRadius = 6.0,
   });
 
   /// Menandai apakah grafik memiliki kurva acuan WHO untuk digambar.
   bool get hasWhoCurves => whoCurves.isNotEmpty;
 
+  /// Mengembalikan indeks titik pengukuran terbaru (`isLatest`), atau titik terakhir jika tidak ditandai.
+  int get latestPointIndex {
+    if (points.isEmpty) return -1;
+    final explicitIndex = points.lastIndexWhere((point) => point.isLatest);
+    return explicitIndex >= 0 ? explicitIndex : points.length - 1;
+  }
+
   /// Membaca seri grafik dari payload respons KMS server.
   factory GrowthChartModel.fromJson(String key, Map<String, dynamic> json) {
     final bounds = _growthChartMap(json['chartBounds']);
+    final parsedPoints = _growthChartMaps(json['points'])
+        .map(GrowthChartCoordinate.fromJson)
+        .toList(growable: false);
+    final rawDensity = _growthChartString(json['pointDensity']).trim();
+    final pointDensity = switch (rawDensity) {
+      'sparse' || 'medium' || 'dense' => rawDensity,
+      _ => parsedPoints.length <= 12
+          ? 'sparse'
+          : parsedPoints.length <= 36
+          ? 'medium'
+          : 'dense',
+    };
 
     return GrowthChartModel(
       key: key,
@@ -71,9 +98,7 @@ class GrowthChartModel {
       emptyTitle: _growthChartString(json['emptyTitle']),
       emptyCopy: _growthChartString(json['emptyCopy']),
       bounds: GrowthChartBounds.fromJson(bounds),
-      points: _growthChartMaps(json['points'])
-          .map(GrowthChartCoordinate.fromJson)
-          .toList(growable: false),
+      points: parsedPoints,
       // Konversi label umur horizontal ke tick sumbu X.
       xTicks: _growthChartMaps(json['xTicks'])
           .map((tick) => GrowthChartAxisTick.fromJson(tick, 'x'))
@@ -99,6 +124,31 @@ class GrowthChartModel {
       legends: _growthChartMaps(json['legends'])
           .map(GrowthChartLegend.fromJson)
           .toList(growable: false),
+      pointDensity: pointDensity,
+      pointRadius: _growthChartNumber(
+        json['pointRadius'],
+        switch (pointDensity) {
+          'sparse' => 3.0,
+          'dense' => 1.6,
+          _ => 2.2,
+        },
+      ),
+      latestPointRadius: _growthChartNumber(
+        json['latestPointRadius'],
+        switch (pointDensity) {
+          'sparse' => 4.2,
+          'dense' => 2.7,
+          _ => 3.5,
+        },
+      ),
+      hitRadius: _growthChartNumber(
+        json['hitRadius'],
+        switch (pointDensity) {
+          'sparse' => 7.0,
+          'dense' => 3.8,
+          _ => 6.0,
+        },
+      ),
     );
   }
 }
@@ -128,17 +178,19 @@ class GrowthChartBounds {
       );
 }
 
-/// Menyimpan satu pasangan koordinat grafik dan teks tooltip-nya.
+/// Menyimpan satu pasangan koordinat grafik, teks tooltip, dan penanda terbaru.
 class GrowthChartCoordinate {
   final double x;
   final double y;
   final String tooltip;
+  final bool isLatest;
 
-  /// Membuat titik grafik dengan tooltip opsional.
+  /// Membuat titik grafik dengan tooltip dan penanda terbaru opsional.
   const GrowthChartCoordinate({
     required this.x,
     required this.y,
     this.tooltip = '',
+    this.isLatest = false,
   });
 
   /// Membaca koordinat titik dari objek respons server.
@@ -147,6 +199,7 @@ class GrowthChartCoordinate {
         x: _growthChartNumber(json['x']),
         y: _growthChartNumber(json['y']),
         tooltip: _growthChartString(json['tooltip']),
+        isLatest: json['isLatest'] == true || json['is_latest'] == true,
       );
 
   /// Mengurai string koordinat SVG menjadi titik yang dapat dilukis.

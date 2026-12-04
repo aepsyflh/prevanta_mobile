@@ -4,7 +4,220 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
 
-/// Menampilkan grafik KMS kader, pemilih metrik, status, dan legenda.
+/// Palet warna plot anak yang diselaraskan penuh dengan redesain KMS Web.
+const Color _kChildNavy = Color(0xFF1B2A4A);
+const Color _kChildLatestNavy = Color(0xFF0F294A);
+const Color _kChildActiveMaroon = Color(0xFF8F2845);
+const Color _kTooltipBg = Color(0xF5142038);
+const Color _kTooltipBadgeBg = Color(0xEBB43A5A);
+
+/// Mode kepadatan titik berdasarkan jarak piksel aktual antar titik pada kanvas.
+enum KmsPointDensityMode { sparse, medium, dense, ultraDense }
+
+/// Profil ukuran garis dan titik plot KMS yang adaptif terhadap lebar kanvas.
+class KmsPointVisualMetrics {
+  final KmsPointDensityMode mode;
+  final double pointRadius;
+  final double haloWidth;
+  final double lineWidth;
+  final double latestPointRadius;
+  final double latestHaloWidth;
+  final double activePointRadius;
+  final bool applyMarkerThinning;
+  final double minVisibleSpacing;
+
+  const KmsPointVisualMetrics({
+    required this.mode,
+    required this.pointRadius,
+    required this.haloWidth,
+    required this.lineWidth,
+    required this.latestPointRadius,
+    required this.latestHaloWidth,
+    required this.activePointRadius,
+    required this.applyMarkerThinning,
+    required this.minVisibleSpacing,
+  });
+
+  /// Menghitung profil kepadatan titik berdasarkan jarak Euclidean minimum (`dp`) pada kanvas.
+  factory KmsPointVisualMetrics.fromProjectedPoints(
+    List<Offset> projectedPoints, {
+    bool isFullscreen = false,
+  }) {
+    if (projectedPoints.length <= 1) {
+      return const KmsPointVisualMetrics(
+        mode: KmsPointDensityMode.sparse,
+        pointRadius: 3.0,
+        haloWidth: 1.3,
+        lineWidth: 2.0,
+        latestPointRadius: 4.2,
+        latestHaloWidth: 1.5,
+        activePointRadius: 5.0,
+        applyMarkerThinning: false,
+        minVisibleSpacing: 0.0,
+      );
+    }
+
+    double minDistance = double.infinity;
+    for (int i = 1; i < projectedPoints.length; i++) {
+      final distance = (projectedPoints[i] - projectedPoints[i - 1]).distance;
+      if (distance < minDistance) {
+        minDistance = distance;
+      }
+    }
+
+    if (minDistance < 5.0) {
+      return KmsPointVisualMetrics(
+        mode: KmsPointDensityMode.ultraDense,
+        pointRadius: 1.2,
+        haloWidth: 0.6,
+        lineWidth: 1.4,
+        latestPointRadius: 2.6,
+        latestHaloWidth: 1.2,
+        activePointRadius: 3.6,
+        applyMarkerThinning: !isFullscreen,
+        minVisibleSpacing: isFullscreen ? 0.0 : 4.5,
+      );
+    }
+
+    if (minDistance < 10.0) {
+      return const KmsPointVisualMetrics(
+        mode: KmsPointDensityMode.dense,
+        pointRadius: 1.6,
+        haloWidth: 0.8,
+        lineWidth: 1.4,
+        latestPointRadius: 2.7,
+        latestHaloWidth: 1.2,
+        activePointRadius: 3.8,
+        applyMarkerThinning: false,
+        minVisibleSpacing: 0.0,
+      );
+    }
+
+    if (minDistance < 18.0) {
+      return const KmsPointVisualMetrics(
+        mode: KmsPointDensityMode.medium,
+        pointRadius: 2.2,
+        haloWidth: 1.0,
+        lineWidth: 1.75,
+        latestPointRadius: 3.5,
+        latestHaloWidth: 1.4,
+        activePointRadius: 4.5,
+        applyMarkerThinning: false,
+        minVisibleSpacing: 0.0,
+      );
+    }
+
+    return const KmsPointVisualMetrics(
+      mode: KmsPointDensityMode.sparse,
+      pointRadius: 3.0,
+      haloWidth: 1.3,
+      lineWidth: 2.0,
+      latestPointRadius: 4.2,
+      latestHaloWidth: 1.5,
+      activePointRadius: 5.0,
+      applyMarkerThinning: false,
+      minVisibleSpacing: 0.0,
+    );
+  }
+}
+
+/// Menentukan indeks titik yang digambar secara visual (Opsi 1: thinning di mode `ultraDense` Compact).
+/// Titik pertama, titik aktif (`selectedIndex`), dan titik terbaru (`latestIndex`) selalu dipertahankan.
+List<int> resolveVisibleKmsMarkerIndices(
+  List<Offset> projectedPoints, {
+  required int latestIndex,
+  int? selectedIndex,
+  required KmsPointVisualMetrics metrics,
+}) {
+  final count = projectedPoints.length;
+  if (count == 0) return const [];
+  if (!metrics.applyMarkerThinning || count <= 2) {
+    return List<int>.generate(count, (index) => index, growable: false);
+  }
+
+  final visible = <int>[0];
+  Offset lastDrawn = projectedPoints.first;
+  final Offset? latestOffset =
+      latestIndex >= 0 && latestIndex < count ? projectedPoints[latestIndex] : null;
+
+  for (int i = 1; i < count; i++) {
+    if (i == latestIndex || i == selectedIndex) {
+      continue;
+    }
+
+    final current = projectedPoints[i];
+    if ((current - lastDrawn).distance < metrics.minVisibleSpacing) {
+      continue;
+    }
+
+    if (latestOffset != null &&
+        (current - latestOffset).distance < metrics.minVisibleSpacing * 0.85) {
+      continue;
+    }
+
+    visible.add(i);
+    lastDrawn = current;
+  }
+
+  if (latestIndex >= 0 && latestIndex < count && !visible.contains(latestIndex)) {
+    visible.add(latestIndex);
+  }
+  if (selectedIndex != null &&
+      selectedIndex >= 0 &&
+      selectedIndex < count &&
+      !visible.contains(selectedIndex)) {
+    visible.add(selectedIndex);
+  }
+
+  return visible;
+}
+
+/// Mencari indeks titik pengukuran terdekat dari lokasi sentuhan (memindai seluruh titik).
+int? findNearestKmsPointIndex(
+  Offset tapPosition,
+  List<Offset> projectedPoints, {
+  double maxHitRadius = 24.0,
+}) {
+  int? nearestIndex;
+  double nearestDistance = maxHitRadius;
+
+  for (int i = 0; i < projectedPoints.length; i++) {
+    final distance = (projectedPoints[i] - tapPosition).distance;
+    if (distance <= nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = i;
+    }
+  }
+
+  return nearestIndex;
+}
+
+/// Menentukan area plot sesuai ruang yang tersedia pada mode Compact atau Fullscreen.
+Rect computeKmsChartPlotRect(Size size, {required bool isFullscreen}) =>
+    isFullscreen
+        ? Rect.fromLTRB(52, 18, size.width - 24, size.height - 48)
+        : Rect.fromLTRB(44, 14, size.width - 20, size.height - 44);
+
+/// Memetakan koordinat data grafik ke posisi piksel logis di dalam area plot.
+Offset projectKmsChartPoint(
+  GrowthChartCoordinate point,
+  GrowthChartBounds bounds,
+  Rect plot,
+) {
+  final horizontalSpan = bounds.right - bounds.left;
+  final verticalSpan = bounds.bottom - bounds.top;
+  final horizontalRatio =
+      horizontalSpan == 0 ? 0.5 : (point.x - bounds.left) / horizontalSpan;
+  final verticalRatio =
+      verticalSpan == 0 ? 0.5 : (point.y - bounds.top) / verticalSpan;
+
+  return Offset(
+    plot.left + horizontalRatio * plot.width,
+    plot.top + verticalRatio * plot.height,
+  );
+}
+
+/// Menampilkan grafik KMS bersama (Kader, Bidan, Orang Tua), pemilih metrik, status, dan legenda.
 class KaderGrowthChartCard extends StatelessWidget {
   final String activeChartKey;
   final ValueChanged<String> onChartTabChanged;
@@ -60,22 +273,29 @@ class KaderGrowthChartCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Grafik Pertumbuhan (KMS)',
-                style: TextStyle(
-                  color: Color(0xFF1E293B),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
+              const Flexible(
+                child: Text(
+                  'Grafik Pertumbuhan (KMS)',
+                  style: TextStyle(
+                    color: Color(0xFF1E293B),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (chart != null)
+              if (chart != null) ...[
+                const SizedBox(width: 8),
                 InkWell(
                   // Buka grafik terpilih dalam tampilan layar penuh.
                   onTap: () => _showFullscreenModal(context, chart),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFDF2F4),
                       borderRadius: BorderRadius.circular(8),
@@ -102,6 +322,7 @@ class KaderGrowthChartCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
 
@@ -120,7 +341,7 @@ class KaderGrowthChartCard extends StatelessWidget {
             _buildOneLineStatusPill(),
             const SizedBox(height: 10),
 
-            // Canvas Grafik KMS
+            // Canvas Grafik KMS Interaktif (Tap-to-Inspect)
             Container(
               height: 260,
               width: double.infinity,
@@ -130,15 +351,41 @@ class KaderGrowthChartCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: CustomPaint(
-                painter: _WebGrowthChartPainter(chart, isFullscreen: false),
-                child: const SizedBox.expand(),
+              child: _InteractiveGrowthChartCanvas(
+                chart: chart,
+                isFullscreen: false,
               ),
             ),
 
-            const SizedBox(height: 12),
+            if (chart.points.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.touch_app_rounded,
+                    size: 13,
+                    color: Color(0xFF64748B),
+                  ),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Ketuk titik pada grafik untuk melihat detail pengukuran',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF64748B),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
 
-            // Legenda Sederhana 1 Baris (3 Warna Pokok Standar KMS)
+            const SizedBox(height: 10),
+
+            // Legenda Sederhana 1 Baris (Warna Pokok Standar KMS + Plot Navy)
             const _SimpleKmsLegends(),
           ],
         ],
@@ -150,7 +397,6 @@ class KaderGrowthChartCard extends StatelessWidget {
   Widget _buildMetricChips(List<String> chartKeys, String? activeKey) {
     return Row(
       children: chartKeys.map((key) {
-        // Ubah setiap kunci grafik menjadi chip dengan label dan status aktif.
         final isActive = key == activeKey;
         final label = switch (key) {
           'tb-u' => 'Tinggi (TB)',
@@ -163,17 +409,20 @@ class KaderGrowthChartCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: InkWell(
-              // Laporkan pilihan metrik ke halaman profil kader.
               onTap: () => onChartTabChanged(key),
               borderRadius: BorderRadius.circular(10),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
-                  color: isActive ? const Color(0xFFBE3455) : const Color(0xFFF1F5F9),
+                  color: isActive
+                      ? const Color(0xFFBE3455)
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isActive ? const Color(0xFFBE3455) : const Color(0xFFE2E8F0),
+                    color: isActive
+                        ? const Color(0xFFBE3455)
+                        : const Color(0xFFE2E8F0),
                   ),
                 ),
                 child: Text(
@@ -196,9 +445,11 @@ class KaderGrowthChartCard extends StatelessWidget {
   /// Membuat badge status pertumbuhan untuk area di atas grafik.
   Widget _buildOneLineStatusPill() {
     final status = statusTerkini?.trim() ?? 'Normal';
-    final isNormal = status.toLowerCase().contains('normal') ||
+    final isNormal =
+        status.toLowerCase().contains('normal') ||
         status.toLowerCase().contains('baik');
-    final isDanger = status.toLowerCase().contains('sangat pendek') ||
+    final isDanger =
+        status.toLowerCase().contains('sangat pendek') ||
         status.toLowerCase().contains('gizi buruk');
 
     final Color bgColor = isDanger
@@ -216,7 +467,9 @@ class KaderGrowthChartCard extends StatelessWidget {
 
     final String statusText = isDanger
         ? 'Perlu Perhatian & Pemantauan Khusus'
-        : (isNormal ? 'Tumbuh Normal di Jalur Hijau' : 'Status: $status (Perlu Pemantauan)');
+        : (isNormal
+              ? 'Tumbuh Normal di Jalur Hijau'
+              : 'Status: $status (Perlu Pemantauan)');
 
     return Container(
       width: double.infinity,
@@ -246,11 +499,10 @@ class KaderGrowthChartCard extends StatelessWidget {
     );
   }
 
-  /// Membuka grafik interaktif yang dapat diperbesar pada layar penuh.
+  /// Membuka grafik interaktif yang dapat diperbesar & diketuk pada layar penuh.
   void _showFullscreenModal(BuildContext context, GrowthChartModel chart) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      // Bangun dialog penuh dengan judul grafik dan area zoom.
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
           backgroundColor: const Color(0xFFFBF6F7),
@@ -259,11 +511,10 @@ class KaderGrowthChartCard extends StatelessWidget {
             elevation: 1,
             leading: IconButton(
               icon: const Icon(Icons.close_rounded, color: Color(0xFF1E293B)),
-              // Tutup dialog dan kembali ke kartu grafik profil.
               onPressed: () => Navigator.pop(ctx),
             ),
             title: Text(
-              chart.chartTitle,
+              chart.chartTitle.isNotEmpty ? chart.chartTitle : chart.label,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -287,14 +538,20 @@ class KaderGrowthChartCard extends StatelessWidget {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.swipe_rounded, size: 18, color: Color(0xFFBE3455)),
+                        Icon(
+                          Icons.swipe_rounded,
+                          size: 18,
+                          color: Color(0xFFBE3455),
+                        ),
                         SizedBox(width: 6),
-                        Text(
-                          'Geser kiri-kanan untuk melihat grafik lengkap',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                        Expanded(
+                          child: Text(
+                            'Cubit untuk zoom, geser, atau ketuk titik untuk detail',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF334155),
+                            ),
                           ),
                         ),
                       ],
@@ -316,8 +573,9 @@ class KaderGrowthChartCard extends StatelessWidget {
                           child: SizedBox(
                             width: 900,
                             height: 440,
-                            child: CustomPaint(
-                              painter: _WebGrowthChartPainter(chart, isFullscreen: true),
+                            child: _InteractiveGrowthChartCanvas(
+                              chart: chart,
+                              isFullscreen: true,
                             ),
                           ),
                         ),
@@ -336,23 +594,247 @@ class KaderGrowthChartCard extends StatelessWidget {
   }
 }
 
-/// Legenda Sederhana 1 Baris (Hijau: Normal, Kuning: Waspada, Merah: Perlu Rujukan)
+/// Kanvas grafik KMS interaktif dengan dukungan tap-to-inspect dan tooltip melayang instan.
+class _InteractiveGrowthChartCanvas extends StatefulWidget {
+  final GrowthChartModel chart;
+  final bool isFullscreen;
+
+  const _InteractiveGrowthChartCanvas({
+    required this.chart,
+    required this.isFullscreen,
+  });
+
+  @override
+  State<_InteractiveGrowthChartCanvas> createState() =>
+      _InteractiveGrowthChartCanvasState();
+}
+
+class _InteractiveGrowthChartCanvasState
+    extends State<_InteractiveGrowthChartCanvas> {
+  int? _selectedPointIndex;
+
+  @override
+  void didUpdateWidget(covariant _InteractiveGrowthChartCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chart != widget.chart) {
+      _selectedPointIndex = null;
+    }
+  }
+
+  void _handleTap(TapUpDetails details, Size size) {
+    final points = widget.chart.points;
+    if (points.isEmpty) return;
+
+    final plot = computeKmsChartPlotRect(
+      size,
+      isFullscreen: widget.isFullscreen,
+    );
+    final projected = points
+        .map((point) => projectKmsChartPoint(point, widget.chart.bounds, plot))
+        .toList(growable: false);
+
+    final hitIndex = findNearestKmsPointIndex(
+      details.localPosition,
+      projected,
+      maxHitRadius: widget.isFullscreen ? 26.0 : 24.0,
+    );
+
+    setState(() {
+      if (hitIndex == null || hitIndex == _selectedPointIndex) {
+        _selectedPointIndex = null;
+      } else {
+        _selectedPointIndex = hitIndex;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final points = widget.chart.points;
+        final validSelected =
+            _selectedPointIndex != null &&
+                _selectedPointIndex! >= 0 &&
+                _selectedPointIndex! < points.length
+            ? _selectedPointIndex
+            : null;
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => _handleTap(details, size),
+                child: CustomPaint(
+                  painter: _WebGrowthChartPainter(
+                    widget.chart,
+                    isFullscreen: widget.isFullscreen,
+                    selectedPointIndex: validSelected,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            if (validSelected != null)
+              _buildFloatingTooltip(
+                size: size,
+                selectedIndex: validSelected,
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildFloatingTooltip({
+    required Size size,
+    required int selectedIndex,
+  }) {
+    final point = widget.chart.points[selectedIndex];
+    final isLatest = selectedIndex == widget.chart.latestPointIndex;
+    final plot = computeKmsChartPlotRect(
+      size,
+      isFullscreen: widget.isFullscreen,
+    );
+    final anchor = projectKmsChartPoint(point, widget.chart.bounds, plot);
+
+    final tooltipText = point.tooltip.isNotEmpty
+        ? point.tooltip
+        : '${widget.chart.label}: ${point.y.toStringAsFixed(1)}';
+
+    final double maxTooltipWidth = math.min(
+      widget.isFullscreen ? 310.0 : 230.0,
+      math.max(140.0, size.width - 12),
+    );
+    const double estimatedHeight = 68.0;
+    const double margin = 4.0;
+
+    final double left = (anchor.dx - maxTooltipWidth / 2).clamp(
+      margin,
+      math.max(margin, size.width - maxTooltipWidth - margin),
+    );
+
+    final bool showBelow = anchor.dy < (estimatedHeight + 16);
+    final double top = showBelow
+        ? (anchor.dy + 14).clamp(
+            margin,
+            math.max(margin, size.height - estimatedHeight - margin),
+          )
+        : (anchor.dy - estimatedHeight - 12).clamp(
+            margin,
+            math.max(margin, size.height - estimatedHeight - margin),
+          );
+
+    return Positioned(
+      left: left,
+      top: top,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxTooltipWidth),
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            key: const ValueKey('kms_floating_tooltip'),
+            padding: const EdgeInsets.fromLTRB(10, 7, 8, 8),
+            decoration: BoxDecoration(
+              color: _kTooltipBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.35),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isLatest) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _kTooltipBadgeBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'Terbaru',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      Text(
+                        tooltipText,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: widget.isFullscreen ? 11.5 : 10.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  key: const ValueKey('kms_tooltip_close_button'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _selectedPointIndex = null),
+                  child: const Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Legenda Sederhana 1 Baris (Hijau: Normal, Kuning: Waspada, Merah: Perlu Rujukan, Navy: Titik Pengukuran)
 class _SimpleKmsLegends extends StatelessWidget {
-  /// Membuat legenda empat warna untuk kurva dan titik pengukuran.
   const _SimpleKmsLegends();
 
-  /// Menyusun daftar penjelas warna di bawah grafik.
   @override
   Widget build(BuildContext context) {
     return const Wrap(
-      spacing: 16,
+      spacing: 14,
       runSpacing: 8,
       alignment: WrapAlignment.center,
       children: [
         _LegendDot(color: Color(0xFF86EFAC), label: 'Normal (Hijau)'),
         _LegendDot(color: Color(0xFFFDE047), label: 'Waspada (Kuning)'),
         _LegendDot(color: Color(0xFFFCA5A5), label: 'Perlu Rujukan'),
-        _LegendDot(color: Color(0xFFBE3455), label: 'Titik Pengukuran'),
+        _LegendLineDot(color: _kChildNavy, label: 'Titik Pengukuran'),
       ],
     );
   }
@@ -363,10 +845,8 @@ class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
 
-  /// Menyimpan warna dan teks penjelas untuk satu entri legenda.
   const _LegendDot({required this.color, required this.label});
 
-  /// Menampilkan simbol warna berdampingan dengan labelnya.
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -394,12 +874,62 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+/// Menampilkan simbol garis + titik solid navy ber-halo putih di legenda (selaras plot aktual & Web).
+class _LegendLineDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendLineDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 16,
+          height: 10,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 16,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Container(
+                width: 7.5,
+                height: 7.5,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.2),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Menampilkan pesan ketika data grafik KMS belum tersedia.
 class _EmptyGrowthCharts extends StatelessWidget {
-  /// Membuat tampilan kosong untuk grafik yang belum memiliki seri.
   const _EmptyGrowthCharts();
 
-  /// Menampilkan keterangan bahwa grafik belum tersedia.
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: 24),
@@ -413,41 +943,30 @@ class _EmptyGrowthCharts extends StatelessWidget {
   );
 }
 
-/// Menggambar kurva WHO dan titik antropometri pada grafik KMS kader.
+/// Menggambar kurva WHO dan titik antropometri adaptif pada grafik KMS.
 class _WebGrowthChartPainter extends CustomPainter {
   final GrowthChartModel chart;
   final bool isFullscreen;
+  final int? selectedPointIndex;
 
-  /// Membuat painter dengan ukuran normal atau mode layar penuh.
-  const _WebGrowthChartPainter(this.chart, {this.isFullscreen = false});
+  const _WebGrowthChartPainter(
+    this.chart, {
+    this.isFullscreen = false,
+    this.selectedPointIndex,
+  });
 
-  /// Menentukan area plot sesuai ruang yang tersedia pada mode tampilan.
-  Rect _chartRect(Size size) => isFullscreen
-      ? Rect.fromLTRB(52, 18, size.width - 24, size.height - 48)
-      : Rect.fromLTRB(44, 14, size.width - 20, size.height - 44);
+  Rect _chartRect(Size size) =>
+      computeKmsChartPlotRect(size, isFullscreen: isFullscreen);
 
-  /// Memetakan koordinat data ke posisi piksel di dalam area plot.
-  Offset _project(GrowthChartCoordinate point, Rect plot) {
-    final bounds = chart.bounds;
-    final horizontalRatio =
-        (point.x - bounds.left) / (bounds.right - bounds.left);
-    final verticalRatio = (point.y - bounds.top) / (bounds.bottom - bounds.top);
+  Offset _project(GrowthChartCoordinate point, Rect plot) =>
+      projectKmsChartPoint(point, chart.bounds, plot);
 
-    return Offset(
-      plot.left + horizontalRatio * plot.width,
-      plot.top + verticalRatio * plot.height,
-    );
-  }
-
-  /// Menghubungkan daftar koordinat menjadi jalur gambar.
   Path _pathFor(List<GrowthChartCoordinate> points, Rect plot) {
     final path = Path();
     if (points.isEmpty) return path;
 
-    path.moveTo(
-      _project(points.first, plot).dx,
-      _project(points.first, plot).dy,
-    );
+    final first = _project(points.first, plot);
+    path.moveTo(first.dx, first.dy);
     for (final point in points.skip(1)) {
       final projected = _project(point, plot);
       path.lineTo(projected.dx, projected.dy);
@@ -455,7 +974,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     return path;
   }
 
-  /// Menggambar zona, grid, kurva acuan, pengukuran, dan label grafik.
   @override
   void paint(Canvas canvas, Size size) {
     final chartArea = _chartRect(size);
@@ -491,7 +1009,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     _drawEmptyMessage(canvas, chartArea);
   }
 
-  /// Menggambar garis bantu sumbu X dan Y dari grid atau tick grafik.
   void _drawGrid(Canvas canvas, Rect plot) {
     if (chart.xMinorGrid.isNotEmpty) {
       for (final line in chart.xMinorGrid) {
@@ -575,7 +1092,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
-  /// Menggambar setiap kurva batas Z-score WHO pada area plot.
   void _drawCurves(Canvas canvas, Rect plot) {
     for (final curve in chart.whoCurves) {
       if (curve.points.length < 2) continue;
@@ -584,116 +1100,132 @@ class _WebGrowthChartPainter extends CustomPainter {
         Paint()
           ..color = _curveColor(curve.tone)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = curve.tone == 'median' ? (isFullscreen ? 2.6 : 2.2) : (isFullscreen ? 2.0 : 1.7)
+          ..strokeWidth = curve.tone == 'median'
+              ? (isFullscreen ? 2.6 : 2.2)
+              : (isFullscreen ? 2.0 : 1.7)
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
     }
   }
 
-  /// Menggambar garis dan titik hasil ukur beserta label pada pengukuran terbaru.
+  /// Menggambar garis pertumbuhan penuh & titik plot adaptif (solid navy + halo putih + latest + active).
   void _drawMeasurements(Canvas canvas, Rect plot) {
-    if (chart.points.length > 1) {
+    if (chart.points.isEmpty) return;
+
+    final projectedPoints = chart.points
+        .map((point) => _project(point, plot))
+        .toList(growable: false);
+    final metrics = KmsPointVisualMetrics.fromProjectedPoints(
+      projectedPoints,
+      isFullscreen: isFullscreen,
+    );
+    final latestIndex = chart.latestPointIndex;
+    final visibleIndices = resolveVisibleKmsMarkerIndices(
+      projectedPoints,
+      latestIndex: latestIndex,
+      selectedIndex: selectedPointIndex,
+      metrics: metrics,
+    );
+
+    // 1. Garis pertumbuhan presisi melewati SELURUH titik pengukuran.
+    if (projectedPoints.length > 1) {
+      final path = Path()
+        ..moveTo(projectedPoints.first.dx, projectedPoints.first.dy);
+      for (int i = 1; i < projectedPoints.length; i++) {
+        path.lineTo(projectedPoints[i].dx, projectedPoints[i].dy);
+      }
       canvas.drawPath(
-        _pathFor(chart.points, plot),
+        path,
         Paint()
-          ..color = const Color(0xFFBE3455)
+          ..color = _kChildNavy
           ..style = PaintingStyle.stroke
-          ..strokeWidth = isFullscreen ? 3.2 : 2.6
+          ..strokeWidth = metrics.lineWidth
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round,
       );
     }
 
-    for (final point in chart.points) {
-      final offset = _project(point, plot);
-      canvas.drawCircle(offset, isFullscreen ? 5.8 : 4.8, Paint()..color = Colors.white);
+    final whiteHaloPaint = Paint()..color = Colors.white;
+    final coreNavyPaint = Paint()..color = _kChildNavy;
+
+    // 2. Titik reguler (solid navy + halo putih tipis).
+    for (final index in visibleIndices) {
+      if (index == latestIndex || index == selectedPointIndex) continue;
+      final offset = projectedPoints[index];
       canvas.drawCircle(
         offset,
-        isFullscreen ? 4.2 : 3.4,
+        metrics.pointRadius + metrics.haloWidth,
+        whiteHaloPaint,
+      );
+      canvas.drawCircle(offset, metrics.pointRadius, coreNavyPaint);
+    }
+
+    // 3. Highlight titik pengukuran terbaru (navy dalam + cincin halo lembut) di atas titik reguler.
+    if (latestIndex >= 0 &&
+        latestIndex < projectedPoints.length &&
+        latestIndex != selectedPointIndex) {
+      final latestOffset = projectedPoints[latestIndex];
+      final outerHaloRadius = metrics.latestPointRadius + 2.4;
+
+      canvas.drawCircle(
+        latestOffset,
+        outerHaloRadius,
+        Paint()..color = const Color(0x291B2A4A),
+      );
+      canvas.drawCircle(
+        latestOffset,
+        outerHaloRadius,
         Paint()
-          ..color = const Color(0xFFBE3455)
+          ..color = const Color(0x591B2A4A)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2,
+          ..strokeWidth = 0.9,
+      );
+      canvas.drawCircle(
+        latestOffset,
+        metrics.latestPointRadius + metrics.latestHaloWidth,
+        whiteHaloPaint,
+      );
+      canvas.drawCircle(
+        latestOffset,
+        metrics.latestPointRadius,
+        Paint()..color = _kChildLatestNavy,
       );
     }
 
-    // Callout bubble di titik pengukuran terakhir
-    if (chart.points.isNotEmpty) {
-      _drawCalloutBubble(canvas, chart.points.last, plot);
+    // 4. Sorotan titik aktif yang sedang di-tap (maroon aksentuasi + halo lembut) di lapisan teratas.
+    if (selectedPointIndex != null &&
+        selectedPointIndex! >= 0 &&
+        selectedPointIndex! < projectedPoints.length) {
+      final activeOffset = projectedPoints[selectedPointIndex!];
+      final activeOuterRadius = metrics.activePointRadius + 2.8;
+
+      canvas.drawCircle(
+        activeOffset,
+        activeOuterRadius,
+        Paint()..color = const Color(0x2E8F2845),
+      );
+      canvas.drawCircle(
+        activeOffset,
+        activeOuterRadius,
+        Paint()
+          ..color = const Color(0x738F2845)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+      canvas.drawCircle(
+        activeOffset,
+        metrics.activePointRadius + 1.4,
+        whiteHaloPaint,
+      );
+      canvas.drawCircle(
+        activeOffset,
+        metrics.activePointRadius,
+        Paint()..color = _kChildActiveMaroon,
+      );
     }
   }
 
-  /// Membuat balon label yang tetap berada di dalam area plot.
-  void _drawCalloutBubble(Canvas canvas, GrowthChartCoordinate point, Rect plot) {
-    final dotOffset = _project(point, plot);
-
-    // Ambil label dari tooltip (mis. "78.5 cm • 14 Bln") atau build dari x/y
-    final tooltipText = point.tooltip.isNotEmpty
-        ? point.tooltip
-        : '${point.y.toStringAsFixed(1)} • ${point.x.toInt()} Bln';
-
-    final double bubbleFontSize = isFullscreen ? 11.5 : 9.5;
-    final double bubblePadH = isFullscreen ? 10.0 : 7.0;
-    final double bubblePadV = isFullscreen ? 6.0 : 4.5;
-    final double arrowH = isFullscreen ? 7.0 : 5.0;
-    final double cornerR = isFullscreen ? 8.0 : 6.0;
-
-    // Ukur teks agar bubble pas
-    final tp = TextPainter(
-      text: TextSpan(
-        text: tooltipText,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: bubbleFontSize,
-          fontWeight: FontWeight.w700,
-          height: 1.2,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-    )..layout(maxWidth: 200);
-
-    final bubbleW = tp.width + bubblePadH * 2;
-    final bubbleH = tp.height + bubblePadV * 2;
-
-    // Posisikan bubble di atas titik, clamped agar tidak keluar plot
-    double bubbleLeft = dotOffset.dx - bubbleW / 2;
-    bubbleLeft = bubbleLeft.clamp(plot.left, plot.right - bubbleW);
-    final bubbleTop = (dotOffset.dy - bubbleH - arrowH - (isFullscreen ? 6 : 4))
-        .clamp(plot.top, plot.bottom - bubbleH - arrowH);
-
-    final bubbleRect = Rect.fromLTWH(bubbleLeft, bubbleTop, bubbleW, bubbleH);
-
-    // Shadow tipis
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(bubbleRect.inflate(1), Radius.circular(cornerR + 1)),
-      Paint()..color = const Color(0x22000000),
-    );
-
-    // Bubble fill
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(bubbleRect, Radius.circular(cornerR)),
-      Paint()..color = const Color(0xFFBE3455),
-    );
-
-    // Arrow segitiga kecil di bawah bubble mengarah ke titik
-    final arrowTipX = dotOffset.dx.clamp(bubbleLeft + 8, bubbleLeft + bubbleW - 8);
-    final arrowPath = Path()
-      ..moveTo(arrowTipX - 5, bubbleRect.bottom)
-      ..lineTo(arrowTipX + 5, bubbleRect.bottom)
-      ..lineTo(arrowTipX, bubbleRect.bottom + arrowH)
-      ..close();
-    canvas.drawPath(arrowPath, Paint()..color = const Color(0xFFBE3455));
-
-    // Teks dalam bubble
-    tp.paint(
-      canvas,
-      Offset(bubbleRect.left + bubblePadH, bubbleRect.top + bubblePadV),
-    );
-  }
-
-  /// Menggambar nilai tick serta judul sumbu sesuai ukuran grafik.
   void _drawAxisLabels(Canvas canvas, Size size, Rect plot) {
     final double tickFontSize = isFullscreen ? 11.0 : 9.5;
 
@@ -715,7 +1247,26 @@ class _WebGrowthChartPainter extends CustomPainter {
       );
     }
 
-    for (final tick in chart.xTicks) {
+    // Proteksi tumpuk label sumbu X di layar sempit.
+    final double minXLabelGap = isFullscreen ? 26.0 : 24.0;
+    double? lastPaintedX;
+    for (int i = 0; i < chart.xTicks.length; i++) {
+      final tick = chart.xTicks[i];
+      final x = _project(
+        GrowthChartCoordinate(x: tick.position, y: chart.bounds.bottom),
+        plot,
+      ).dx;
+      final isFirst = i == 0;
+      final isLast = i == chart.xTicks.length - 1;
+
+      if (!isFirst &&
+          lastPaintedX != null &&
+          (x - lastPaintedX).abs() < minXLabelGap) {
+        if (!isLast || (x - lastPaintedX).abs() < minXLabelGap * 0.75) {
+          continue;
+        }
+      }
+
       var label = tick.label;
       if (size.width < 500 && !isFullscreen) {
         label = label.replaceAll(RegExp(r' thn \(\d+\)'), ' thn');
@@ -723,18 +1274,13 @@ class _WebGrowthChartPainter extends CustomPainter {
       _paintText(
         canvas,
         label,
-        Offset(
-          _project(
-            GrowthChartCoordinate(x: tick.position, y: chart.bounds.bottom),
-            plot,
-          ).dx,
-          plot.bottom + 10,
-        ),
+        Offset(x, plot.bottom + 10),
         fontSize: isFullscreen ? 10.5 : (chart.xTicks.length > 8 ? 8.5 : 9.2),
         color: const Color(0xFF334155),
         weight: FontWeight.w700,
         align: TextAlign.center,
       );
+      lastPaintedX = x;
     }
 
     if (chart.xAxisTitle.isNotEmpty) {
@@ -766,7 +1312,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
-  /// Menempatkan label singkat pada ujung setiap kurva WHO.
   void _drawCurveEndLabels(Canvas canvas, Rect plot) {
     for (final curve in chart.whoCurves) {
       _paintText(
@@ -781,7 +1326,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     }
   }
 
-  /// Menggambar keadaan kosong jika grafik belum memiliki titik pengukuran.
   void _drawEmptyMessage(Canvas canvas, Rect plot) {
     if (chart.points.isNotEmpty || chart.emptyTitle.isEmpty) return;
     final box = Rect.fromCenter(
@@ -814,7 +1358,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     );
   }
 
-  /// Melukis teks dengan perataan, batas lebar, dan gaya yang ditentukan.
   void _paintText(
     Canvas canvas,
     String text,
@@ -848,7 +1391,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     painter.paint(canvas, Offset(left, anchor.dy - painter.height / 2));
   }
 
-  /// Memilih warna bidang latar berdasarkan kategori zona pertumbuhan.
   Color _zoneColor(String tone) => switch (tone) {
     'normal' => const Color(0xFFDCFCE7),
     'warning' => const Color(0xFFFEF9C3),
@@ -858,7 +1400,6 @@ class _WebGrowthChartPainter extends CustomPainter {
     _ => Colors.transparent,
   };
 
-  /// Memilih warna garis kurva berdasarkan kategori Z-score.
   Color _curveColor(String tone) => switch (tone) {
     'neutral' => const Color(0xFF475569),
     'green' => const Color(0xFF16A34A),
@@ -868,27 +1409,30 @@ class _WebGrowthChartPainter extends CustomPainter {
     _ => const Color(0xFF64748B),
   };
 
-  /// Menyediakan label aksesibilitas untuk titik hasil pengukuran.
   @override
   SemanticsBuilderCallback get semanticsBuilder => (Size size) {
     final plot = _chartRect(size);
+    final latestIndex = chart.latestPointIndex;
 
-    // Petakan setiap titik grafik menjadi area semantik yang dapat dipilih.
-    return chart.points
-        .map((point) {
-          final position = _project(point, plot);
-          return CustomPainterSemantics(
-            rect: Rect.fromCircle(center: position, radius: 12),
-            properties: SemanticsProperties(
-              label: point.tooltip.isEmpty ? chart.label : point.tooltip,
-            ),
-          );
-        })
-        .toList(growable: false);
+    return List<CustomPainterSemantics>.generate(chart.points.length, (index) {
+      final point = chart.points[index];
+      final position = _project(point, plot);
+      final baseLabel = point.tooltip.isEmpty ? chart.label : point.tooltip;
+      final label = index == latestIndex ? 'Terbaru: $baseLabel' : baseLabel;
+
+      return CustomPainterSemantics(
+        rect: Rect.fromCircle(center: position, radius: 14),
+        properties: SemanticsProperties(
+          label: label,
+          textDirection: TextDirection.ltr,
+        ),
+      );
+    }, growable: false);
   };
 
-  /// Gambar ulang hanya jika data grafik atau mode tampilannya berubah.
   @override
   bool shouldRepaint(covariant _WebGrowthChartPainter oldDelegate) =>
-      oldDelegate.chart != chart || oldDelegate.isFullscreen != isFullscreen;
+      oldDelegate.chart != chart ||
+      oldDelegate.isFullscreen != isFullscreen ||
+      oldDelegate.selectedPointIndex != selectedPointIndex;
 }

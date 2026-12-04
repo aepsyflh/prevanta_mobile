@@ -176,7 +176,7 @@ class _KmsScreenState extends State<KmsScreen> {
           KmsProfileCard(data: data),
           const SizedBox(height: 16),
 
-          // 3. Grafik Pertumbuhan (KMS Digital) WHO (sama dengan Kader jika growth_charts tersedia)
+          // 3. Grafik Pertumbuhan (KMS Digital) WHO (sama dengan Kader/Bidan jika growth_charts tersedia)
           if (data.growthCharts.isNotEmpty)
             KaderGrowthChartCard(
               activeChartKey: _activeChartKey,
@@ -184,6 +184,9 @@ class _KmsScreenState extends State<KmsScreen> {
                 setState(() => _activeChartKey = key);
               },
               charts: data.growthCharts,
+              childName: data.nama,
+              statusTerkini: data.pengukuranTerakhir?.statusPertumbuhan,
+              zScoreTerkini: data.pengukuranTerakhir?.zScore,
             )
           else
             KmsGrowthChartCard(
