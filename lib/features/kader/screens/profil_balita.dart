@@ -330,15 +330,15 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   /// Memilih dan menampilkan riwayat pengukuran/layanan secara terpaginasi (5 per halaman).
   Widget _buildRiwayatSection(ProfilBalita profil) {
+    final verifiedMeasurements =
+        profil.pengukuran.where((m) => m.terverifikasi).toList();
     final displayedMeasurements =
-        profil.pengukuran.take(_riwayatPerPage).toList();
+        verifiedMeasurements.take(_riwayatPerPage).toList();
     final displayedServices =
         profil.riwayatLayanan.take(_riwayatPerPage).toList();
     final pengukuranMeta = profil.pengukuranMeta;
     final layananMeta = profil.riwayatLayananMeta;
-    final totalMeasurements = pengukuranMeta.total > displayedMeasurements.length
-        ? pengukuranMeta.total
-        : profil.pengukuranTotal;
+    final totalMeasurements = verifiedMeasurements.length;
     final totalServices = layananMeta.total > displayedServices.length
         ? layananMeta.total
         : profil.riwayatLayananTotal;
