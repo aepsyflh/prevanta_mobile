@@ -6,6 +6,7 @@ class OrangTuaModel {
   final String? nik;
   final String? jenisKelamin;
   final String? hubunganDenganBalita;
+  final String? alamat;
   final String? fotoProfil;
   final String? fotoProfilUrl;
 
@@ -15,6 +16,7 @@ class OrangTuaModel {
     this.nik,
     this.jenisKelamin,
     this.hubunganDenganBalita,
+    this.alamat,
     this.fotoProfil,
     this.fotoProfilUrl,
   });
@@ -68,6 +70,7 @@ class OrangTuaModel {
       hubunganDenganBalita: _parseNullableString(
         json['hubungan_dengan_balita'],
       ),
+      alamat: _parseNullableString(json['alamat']),
       fotoProfil: _parseNullableString(json['foto_profil']),
       fotoProfilUrl: _parseNullableString(json['foto_profil_url']),
     );
@@ -80,6 +83,7 @@ class OrangTuaModel {
       'nik': nik,
       'jenis_kelamin': jenisKelamin,
       'hubungan_dengan_balita': hubunganDenganBalita,
+      'alamat': alamat,
       'foto_profil': fotoProfil,
       'foto_profil_url': fotoProfilUrl,
     };

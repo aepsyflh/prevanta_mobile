@@ -588,6 +588,8 @@ class ProfilInputField extends StatelessWidget {
   final Widget? suffixIcon;
   final bool obscureText;
   final bool enabled;
+  final int? minLines;
+  final int maxLines;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
@@ -608,6 +610,8 @@ class ProfilInputField extends StatelessWidget {
     this.suffixIcon,
     this.obscureText = false,
     this.enabled = true,
+    this.minLines,
+    this.maxLines = 1,
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
@@ -662,6 +666,8 @@ class ProfilInputField extends StatelessWidget {
           controller: controller,
           obscureText: obscureText,
           enabled: enabled,
+          minLines: obscureText ? 1 : minLines,
+          maxLines: obscureText ? 1 : maxLines,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           autofillHints: autofillHints,
@@ -692,11 +698,20 @@ class ProfilInputField extends StatelessWidget {
               horizontal: 14,
               vertical: 13,
             ),
-            prefixIcon: Icon(
-              prefixIcon,
-              size: 19,
-              color: AppColors.slate500,
-            ),
+            prefixIcon: maxLines > 1
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 36),
+                    child: Icon(
+                      prefixIcon,
+                      size: 19,
+                      color: AppColors.slate500,
+                    ),
+                  )
+                : Icon(
+                    prefixIcon,
+                    size: 19,
+                    color: AppColors.slate500,
+                  ),
             suffixIcon: suffixIcon,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -804,49 +819,6 @@ class ProfilDomisiliInfoBox extends StatelessWidget {
   }
 }
 
-/// Banner Peringatan Amber untuk Kartu Ubah Kata Sandi Opsional.
-class ProfilAmberInfoBox extends StatelessWidget {
-  const ProfilAmberInfoBox({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AnakkuColors.amberSoft,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AnakkuColors.amberBorder, width: 1),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(
-              Icons.info_outline_rounded,
-              size: 17,
-              color: AnakkuColors.amber,
-            ),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              'Biarkan seluruh kolom kata sandi kosong jika Anda tidak ingin mengubah kata sandi saat ini.',
-              style: GoogleFonts.poppins(
-                fontSize: 11.8,
-                fontWeight: FontWeight.w500,
-                color: AnakkuColors.amber,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Pop-up Dialog Konfirmasi Simpan Perubahan (Adaptasi Kompak Mobile dari Versi Web).
 class ProfilConfirmSaveDialog extends StatelessWidget {
   const ProfilConfirmSaveDialog({super.key});
@@ -910,7 +882,7 @@ class ProfilConfirmSaveDialog extends StatelessWidget {
 
               // Deskripsi Ringkas
               Text(
-                'Pastikan data identitas, kontak, foto profil, dan kata sandi Anda sudah sesuai.',
+                'Pastikan data identitas, kontak, alamat, dan foto profil Anda sudah sesuai.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
@@ -1052,12 +1024,13 @@ class ProfilErrorBanner extends StatelessWidget {
   }
 }
 
-/// Section Card 1: Informasi Identitas & Kontak (4 Field Editable + Box Domisili).
+/// Section Card: Informasi Identitas, Kontak, & Alamat Domisili Orang Tua (5 Field Editable + Box Posyandu).
 class ProfilIdentitasSection extends StatelessWidget {
   final TextEditingController namaController;
   final TextEditingController nikController;
   final TextEditingController emailController;
   final TextEditingController noHpController;
+  final TextEditingController alamatController;
   final Map<String, String> serverErrors;
   final bool isSaving;
   final ValueChanged<String> onFieldChanged;
@@ -1068,6 +1041,7 @@ class ProfilIdentitasSection extends StatelessWidget {
     required this.nikController,
     required this.emailController,
     required this.noHpController,
+    required this.alamatController,
     required this.serverErrors,
     required this.isSaving,
     required this.onFieldChanged,
@@ -1197,161 +1171,32 @@ class ProfilIdentitasSection extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          const ProfilDomisiliInfoBox(),
-        ],
-      ),
-    );
-  }
-}
-
-/// Section Card 2: Ubah Kata Sandi (Opsional dengan Verifikasi Sandi Saat Ini).
-class ProfilPasswordSection extends StatelessWidget {
-  final TextEditingController currentPasswordController;
-  final TextEditingController passwordController;
-  final TextEditingController passwordConfirmController;
-  final Map<String, String> serverErrors;
-  final bool isSaving;
-  final bool obscureCurrentPassword;
-  final bool obscurePassword;
-  final bool obscurePasswordConfirm;
-  final VoidCallback onToggleCurrentPassword;
-  final VoidCallback onTogglePassword;
-  final VoidCallback onTogglePasswordConfirm;
-  final ValueChanged<String> onFieldChanged;
-
-  const ProfilPasswordSection({
-    super.key,
-    required this.currentPasswordController,
-    required this.passwordController,
-    required this.passwordConfirmController,
-    required this.serverErrors,
-    required this.isSaving,
-    required this.obscureCurrentPassword,
-    required this.obscurePassword,
-    required this.obscurePasswordConfirm,
-    required this.onToggleCurrentPassword,
-    required this.onTogglePassword,
-    required this.onTogglePasswordConfirm,
-    required this.onFieldChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ProfilSectionCard(
-      icon: Icons.lock_outline_rounded,
-      title: 'Ubah Kata Sandi',
-      subtitle: 'Opsional — Isi hanya jika ingin mengganti sandi.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ProfilAmberInfoBox(),
-          const SizedBox(height: 16),
-
           ProfilInputField(
-            label: 'Kata Sandi Saat Ini',
-            controller: currentPasswordController,
-            hintText: 'Masukkan kata sandi saat ini',
-            helperText: 'Wajib diisi hanya jika Anda ingin mengganti kata sandi.',
-            errorText: serverErrors['current_password'],
-            prefixIcon: Icons.key_outlined,
-            obscureText: obscureCurrentPassword,
-            enabled: !isSaving,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.password],
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(
-                OrangTuaValidators.currentPasswordMaxLength,
-              ),
-            ],
-            onChanged: (_) => onFieldChanged('current_password'),
-            suffixIcon: IconButton(
-              onPressed: onToggleCurrentPassword,
-              icon: Icon(
-                obscureCurrentPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                size: 19,
-                color: AnakkuColors.textMuted,
-              ),
-            ),
-            validator: (value) => OrangTuaValidators.validateCurrentPassword(
-              value,
-              newPassword: passwordController.text,
-              passwordConfirmation: passwordConfirmController.text,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          ProfilInputField(
-            label: 'Kata Sandi Baru',
-            controller: passwordController,
-            hintText: '8–64 karakter',
+            label: 'Alamat Lengkap Domisili',
+            isRequired: true,
+            controller: alamatController,
+            hintText: 'Contoh: Jl. Melati No. 12, RT 02/RW 01, Desa Sukamaju',
             helperText:
-                '8–64 karakter. Disarankan menggunakan kombinasi huruf dan angka.',
-            errorText: serverErrors['password'],
-            prefixIcon: Icons.lock_outline_rounded,
-            obscureText: obscurePassword,
+                'Cantumkan nama jalan, RT/RW, dan desa/kelurahan. Alamat balita Anda otomatis mengikuti alamat ini.',
+            errorText: serverErrors['alamat'],
+            prefixIcon: Icons.location_on_outlined,
             enabled: !isSaving,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.newPassword],
+            minLines: 3,
+            maxLines: 5,
+            keyboardType: TextInputType.streetAddress,
+            textInputAction: TextInputAction.newline,
+            autofillHints: const [AutofillHints.fullStreetAddress],
             inputFormatters: [
               LengthLimitingTextInputFormatter(
-                OrangTuaValidators.passwordMaxLength,
+                OrangTuaValidators.alamatMaxLength,
               ),
             ],
-            onChanged: (_) => onFieldChanged('password'),
-            suffixIcon: IconButton(
-              onPressed: onTogglePassword,
-              icon: Icon(
-                obscurePassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                size: 19,
-                color: AnakkuColors.textMuted,
-              ),
-            ),
-            validator: (value) => OrangTuaValidators.validateNewPassword(
-              value,
-              currentPassword: currentPasswordController.text,
-              passwordConfirmation: passwordConfirmController.text,
-            ),
+            onChanged: (_) => onFieldChanged('alamat'),
+            validator: OrangTuaValidators.validateAlamat,
           ),
           const SizedBox(height: 16),
 
-          ProfilInputField(
-            label: 'Konfirmasi Kata Sandi Baru',
-            controller: passwordConfirmController,
-            hintText: 'Ulangi kata sandi baru',
-            helperText: 'Pastikan sama dengan kata sandi baru.',
-            errorText: serverErrors['password_confirmation'],
-            prefixIcon: Icons.verified_user_outlined,
-            obscureText: obscurePasswordConfirm,
-            enabled: !isSaving,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.newPassword],
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(
-                OrangTuaValidators.passwordMaxLength,
-              ),
-            ],
-            onChanged: (_) => onFieldChanged('password_confirmation'),
-            suffixIcon: IconButton(
-              onPressed: onTogglePasswordConfirm,
-              icon: Icon(
-                obscurePasswordConfirm
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                size: 19,
-                color: AnakkuColors.textMuted,
-              ),
-            ),
-            validator: (value) =>
-                OrangTuaValidators.validatePasswordConfirmation(
-                  value,
-                  currentPassword: currentPasswordController.text,
-                  newPassword: passwordController.text,
-                ),
-          ),
+          const ProfilDomisiliInfoBox(),
         ],
       ),
     );

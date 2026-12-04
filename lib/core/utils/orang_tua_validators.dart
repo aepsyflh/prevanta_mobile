@@ -83,6 +83,8 @@ class OrangTuaValidators {
   static const int emailMaxLength = 100;
   static const int noHpMinLength = 8;
   static const int noHpMaxLength = 13;
+  static const int alamatMinLength = 5;
+  static const int alamatMaxLength = 500;
   static const int currentPasswordMaxLength = 72;
   static const int passwordMinLength = 8;
   static const int passwordMaxLength = 64;
@@ -98,6 +100,8 @@ class OrangTuaValidators {
       raw.trim().replaceAll(RegExp(r'\s+'), ' ');
 
   static String normalizeEmail(String raw) => raw.trim().toLowerCase();
+
+  static String normalizeAlamat(String raw) => raw.trim();
 
   static String? validateNama(String? value) {
     final normalized = normalizeNama(value ?? '');
@@ -151,6 +155,20 @@ class OrangTuaValidators {
         trimmed.length < noHpMinLength ||
         trimmed.length > noHpMaxLength) {
       return 'No. HP / WhatsApp harus terdiri dari $noHpMinLength sampai $noHpMaxLength digit angka.';
+    }
+    return null;
+  }
+
+  static String? validateAlamat(String? value) {
+    final trimmed = normalizeAlamat(value ?? '');
+    if (trimmed.isEmpty) {
+      return 'Alamat lengkap wajib diisi.';
+    }
+    if (trimmed.length < alamatMinLength) {
+      return 'Alamat lengkap minimal $alamatMinLength karakter.';
+    }
+    if (trimmed.length > alamatMaxLength) {
+      return 'Alamat lengkap maksimal $alamatMaxLength karakter.';
     }
     return null;
   }

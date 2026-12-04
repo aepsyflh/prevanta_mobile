@@ -82,16 +82,13 @@ class ProfilOrangTuaService {
   }
 
   /// POST /api/ortu/profil (multipart/form-data)
-  /// Memperbarui 6 field profil orang tua (nama, nik, email, no_hp, foto_profil/hapus_foto,
-  /// serta current_password, password, password_confirmation saat mengubah kata sandi).
+  /// Memperbarui data profil orang tua (nama, nik, email, no_hp, alamat, dan foto_profil/hapus_foto).
   Future<ProfilOrangTuaResult> updateProfil({
     required String nama,
     required String nik,
     required String email,
     required String noHp,
-    String? currentPassword,
-    String? password,
-    String? passwordConfirmation,
+    required String alamat,
     XFile? fotoProfil,
     bool hapusFoto = false,
   }) async {
@@ -118,19 +115,9 @@ class ProfilOrangTuaService {
       request.fields['nik'] = nik.trim();
       request.fields['email'] = OrangTuaValidators.normalizeEmail(email);
       request.fields['no_hp'] = noHp.trim();
+      request.fields['alamat'] = OrangTuaValidators.normalizeAlamat(alamat);
       request.fields['hapus_foto'] =
           (hapusFoto && fotoProfil == null) ? '1' : '0';
-
-      final rawCurrentPassword = currentPassword ?? '';
-      final rawPassword = password ?? '';
-      final rawPasswordConfirmation = passwordConfirmation ?? '';
-      if (rawCurrentPassword.isNotEmpty ||
-          rawPassword.isNotEmpty ||
-          rawPasswordConfirmation.isNotEmpty) {
-        request.fields['current_password'] = rawCurrentPassword;
-        request.fields['password'] = rawPassword;
-        request.fields['password_confirmation'] = rawPasswordConfirmation;
-      }
 
       if (fotoProfil != null) {
         final bytes = await fotoProfil.readAsBytes();

@@ -32,11 +32,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
   final TextEditingController _nikController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _noHpController = TextEditingController();
-  final TextEditingController _currentPasswordController =
-      TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _passwordConfirmController =
-      TextEditingController();
+  final TextEditingController _alamatController = TextEditingController();
 
   UserModel? _initialUser;
   XFile? _pickedImageFile;
@@ -47,9 +43,6 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
   bool _isSaving = false;
   String? _loadError;
 
-  bool _obscureCurrentPassword = true;
-  bool _obscurePassword = true;
-  bool _obscurePasswordConfirm = true;
   Map<String, String> _serverErrors = {};
 
   @override
@@ -68,9 +61,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     _nikController.dispose();
     _emailController.dispose();
     _noHpController.dispose();
-    _currentPasswordController.dispose();
-    _passwordController.dispose();
-    _passwordConfirmController.dispose();
+    _alamatController.dispose();
     super.dispose();
   }
 
@@ -79,9 +70,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     _nikController.text = user.orangTua?.nik ?? '';
     _emailController.text = user.email;
     _noHpController.text = user.noHp ?? '';
-    _currentPasswordController.clear();
-    _passwordController.clear();
-    _passwordConfirmController.clear();
+    _alamatController.text = user.orangTua?.alamat ?? '';
   }
 
   Future<void> _loadProfil({bool isRefresh = false}) async {
@@ -213,9 +202,6 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       _pickedImageBytes = null;
       _hapusFoto = false;
       _serverErrors = {};
-      _obscureCurrentPassword = true;
-      _obscurePassword = true;
-      _obscurePasswordConfirm = true;
     });
 
     _formKey.currentState?.reset();
@@ -226,9 +212,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       _nikController.clear();
       _emailController.clear();
       _noHpController.clear();
-      _currentPasswordController.clear();
-      _passwordController.clear();
-      _passwordConfirmController.clear();
+      _alamatController.clear();
     }
 
     _showSnackBar('Perubahan dibatalkan dan form dikembalikan ke data awal.');
@@ -250,6 +234,13 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
     );
     if (_emailController.text != normalizedEmail) {
       _emailController.text = normalizedEmail;
+    }
+
+    final normalizedAlamat = OrangTuaValidators.normalizeAlamat(
+      _alamatController.text,
+    );
+    if (_alamatController.text != normalizedAlamat) {
+      _alamatController.text = normalizedAlamat;
     }
 
     setState(() => _serverErrors = {});
@@ -276,9 +267,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
       nik: _nikController.text,
       email: _emailController.text,
       noHp: _noHpController.text,
-      currentPassword: _currentPasswordController.text,
-      password: _passwordController.text,
-      passwordConfirmation: _passwordConfirmController.text,
+      alamat: _alamatController.text,
       fotoProfil: _pickedImageFile,
       hapusFoto: _hapusFoto,
     );
@@ -299,9 +288,6 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
         _pickedImageBytes = null;
         _hapusFoto = false;
         _serverErrors = {};
-        _obscureCurrentPassword = true;
-        _obscurePassword = true;
-        _obscurePasswordConfirm = true;
       });
       _formKey.currentState?.reset();
       _populateFormFromUser(result.user!);
@@ -408,7 +394,7 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Kelola identitas akun, kontak, foto profil orang tua, dan keamanan kata sandi Anda.',
+                            'Kelola identitas akun, informasi kontak, alamat domisili, dan foto profil orang tua Anda.',
                             style: AppTextStyles.pageSubtitle.copyWith(
                               height: 1.4,
                             ),
@@ -465,36 +451,9 @@ class _ProfilOrangTuaScreenState extends State<ProfilOrangTuaScreen> {
                                     nikController: _nikController,
                                     emailController: _emailController,
                                     noHpController: _noHpController,
+                                    alamatController: _alamatController,
                                     serverErrors: _serverErrors,
                                     isSaving: _isSaving,
-                                    onFieldChanged: _clearServerError,
-                                  ),
-                                  const SizedBox(height: 18),
-                                  ProfilPasswordSection(
-                                    currentPasswordController:
-                                        _currentPasswordController,
-                                    passwordController: _passwordController,
-                                    passwordConfirmController:
-                                        _passwordConfirmController,
-                                    serverErrors: _serverErrors,
-                                    isSaving: _isSaving,
-                                    obscureCurrentPassword:
-                                        _obscureCurrentPassword,
-                                    obscurePassword: _obscurePassword,
-                                    obscurePasswordConfirm:
-                                        _obscurePasswordConfirm,
-                                    onToggleCurrentPassword: () => setState(
-                                      () => _obscureCurrentPassword =
-                                          !_obscureCurrentPassword,
-                                    ),
-                                    onTogglePassword: () => setState(
-                                      () => _obscurePassword =
-                                          !_obscurePassword,
-                                    ),
-                                    onTogglePasswordConfirm: () => setState(
-                                      () => _obscurePasswordConfirm =
-                                          !_obscurePasswordConfirm,
-                                    ),
                                     onFieldChanged: _clearServerError,
                                   ),
                                   const SizedBox(height: 20),

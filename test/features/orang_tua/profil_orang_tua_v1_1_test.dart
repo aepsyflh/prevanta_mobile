@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
+import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import 'package:prevanta_mobile/features/auth/screens/register.dart';
 import 'package:prevanta_mobile/features/orang_tua/widgets/profil_orang_tua_widgets.dart';
 
@@ -86,6 +87,31 @@ void main() {
       expect(OrangTuaValidators.validateNoHp('08123456789012'), isNotNull);
       expect(OrangTuaValidators.validateNoHp('08123456'), isNull);
       expect(OrangTuaValidators.validateNoHp('0812345670014'), isNull);
+    });
+
+    test('validateAlamat wajib 5–500 karakter & OrangTuaModel mem-parsing alamat', () {
+      expect(OrangTuaValidators.validateAlamat(''), 'Alamat lengkap wajib diisi.');
+      expect(OrangTuaValidators.validateAlamat('   '), 'Alamat lengkap wajib diisi.');
+      expect(
+        OrangTuaValidators.validateAlamat('Jl A'),
+        'Alamat lengkap minimal 5 karakter.',
+      );
+      expect(
+        OrangTuaValidators.validateAlamat(List.filled(501, 'a').join()),
+        'Alamat lengkap maksimal 500 karakter.',
+      );
+      expect(
+        OrangTuaValidators.validateAlamat('Jl. Melati No. 12, RT 02/RW 01, Desa Sukamaju'),
+        isNull,
+      );
+
+      final parsed = OrangTuaModel.fromJson({
+        'id': 1,
+        'nik': '3512015203900001',
+        'alamat': '  Jl. Kenanga No. 8, Desa Rowo Indah  ',
+      });
+      expect(parsed.alamat, 'Jl. Kenanga No. 8, Desa Rowo Indah');
+      expect(parsed.toJson()['alamat'], 'Jl. Kenanga No. 8, Desa Rowo Indah');
     });
 
     test('matriks validasi kata sandi profil v1.1 (opsional & wajib verifikasi)', () {
@@ -230,19 +256,23 @@ void main() {
 
   group('Widget Tests — Profil Orang Tua & Registrasi v1.1', () {
     testWidgets(
-      'ProfilIdentitasSection menyaring angka/simbol pada nama dan membatasi 60 karakter',
+      'ProfilIdentitasSection menyaring nama, memuat field Alamat Lengkap Domisili, dan tanpa Ubah Kata Sandi',
       (WidgetTester tester) async {
         final formKey = GlobalKey<FormState>();
         final namaController = TextEditingController();
         final nikController = TextEditingController(text: '3512015203900001');
         final emailController = TextEditingController(text: 'orangtua@gmail.com');
         final noHpController = TextEditingController(text: '081234567001');
+        final alamatController = TextEditingController(
+          text: 'Jl. Melati No. 12, RT 02/RW 01',
+        );
 
         addTearDown(() {
           namaController.dispose();
           nikController.dispose();
           emailController.dispose();
           noHpController.dispose();
+          alamatController.dispose();
         });
 
         await tester.pumpWidget(
@@ -256,6 +286,7 @@ void main() {
                     nikController: nikController,
                     emailController: emailController,
                     noHpController: noHpController,
+                    alamatController: alamatController,
                     serverErrors: const {},
                     isSaving: false,
                     onFieldChanged: (_) {},
@@ -267,95 +298,37 @@ void main() {
         );
 
         final fields = find.byType(TextFormField);
+        expect(fields, findsNWidgets(5));
+        expect(
+          find.text('Alamat Lengkap Domisili *', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.text('Ubah Kata Sandi'), findsNothing);
+
         await tester.enterText(fields.at(0), '133333Siti   Aminah99!');
         await tester.pump();
         expect(namaController.text, 'Siti Aminah');
 
+        // Alamat terlalu pendek -> gagal validasi
+        await tester.enterText(fields.at(4), 'RT 1');
+        await tester.pump();
+        expect(formKey.currentState!.validate(), isFalse);
+        await tester.pump();
+        expect(find.text('Alamat lengkap minimal 5 karakter.'), findsOneWidget);
+
+        // Perbaiki alamat & uji email invalid
+        await tester.enterText(
+          fields.at(4),
+          'Jl. Melati No. 12, RT 02/RW 01, Desa Sukamaju',
+        );
         await tester.enterText(fields.at(2), '33333@invalid-domain');
         await tester.pump();
         expect(formKey.currentState!.validate(), isFalse);
         await tester.pump();
         expect(find.text('Format email tidak valid.'), findsOneWidget);
-      },
-    );
 
-    testWidgets(
-      'ProfilPasswordSection menampilkan Kata Sandi Saat Ini, batas 64 karakter, dan validasi silang',
-      (WidgetTester tester) async {
-        final formKey = GlobalKey<FormState>();
-        final currentPassController = TextEditingController();
-        final newPassController = TextEditingController();
-        final confirmPassController = TextEditingController();
-
-        addTearDown(() {
-          currentPassController.dispose();
-          newPassController.dispose();
-          confirmPassController.dispose();
-        });
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: ProfilPasswordSection(
-                    currentPasswordController: currentPassController,
-                    passwordController: newPassController,
-                    passwordConfirmController: confirmPassController,
-                    serverErrors: const {},
-                    isSaving: false,
-                    obscureCurrentPassword: true,
-                    obscurePassword: true,
-                    obscurePasswordConfirm: true,
-                    onToggleCurrentPassword: () {},
-                    onTogglePassword: () {},
-                    onTogglePasswordConfirm: () {},
-                    onFieldChanged: (_) {},
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.text('Kata Sandi Saat Ini', findRichText: true), findsOneWidget);
-        expect(find.text('Kata Sandi Baru', findRichText: true), findsOneWidget);
-        expect(
-          find.text('Konfirmasi Kata Sandi Baru', findRichText: true),
-          findsOneWidget,
-        );
-        expect(
-          find.text(
-            '8–64 karakter. Disarankan menggunakan kombinasi huruf dan angka.',
-          ),
-          findsOneWidget,
-        );
-
-        final fields = find.byType(TextFormField);
-        expect(fields, findsNWidgets(3));
-
-        // Uji batas 64 karakter di Kata Sandi Baru & Konfirmasi
-        final overlyLong = List.filled(80, '9').join();
-        await tester.enterText(fields.at(1), overlyLong);
-        await tester.enterText(fields.at(2), overlyLong);
-        await tester.pump();
-
-        expect(newPassController.text.length, 64);
-        expect(confirmPassController.text.length, 64);
-
-        // current_password kosong -> validasi harus gagal
-        expect(formKey.currentState!.validate(), isFalse);
-        await tester.pump();
-        expect(
-          find.text(
-            'Kata sandi saat ini wajib diisi jika ingin mengubah kata sandi.',
-          ),
-          findsOneWidget,
-        );
-
-        // Isi current_password berbeda -> validasi harus lolos
-        await tester.enterText(fields.at(0), 'SandiLama123');
+        // Semua field valid -> lolos
+        await tester.enterText(fields.at(2), 'orangtua@gmail.com');
         await tester.pump();
         expect(formKey.currentState!.validate(), isTrue);
       },
