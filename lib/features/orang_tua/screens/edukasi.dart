@@ -21,6 +21,7 @@ class _EdukasiPageState extends State<EdukasiPage> {
   List<String> _categories = const ['Semua Topik'];
   List<ArticleModel> _articles = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -29,14 +30,22 @@ class _EdukasiPageState extends State<EdukasiPage> {
   }
 
   Future<void> _loadEdukasi() async {
-    setState(() => _isLoading = true);
-    final result = await _edukasiService.getEdukasi();
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final result = await _edukasiService.getEdukasi(role: 'orang_tua');
     if (!mounted) return;
 
     setState(() {
-      if (result.success && result.articles.isNotEmpty) {
+      if (result.success) {
         _categories = result.categories;
         _articles = result.articles;
+        _errorMessage = null;
+      } else {
+        _errorMessage = result.message.isNotEmpty
+            ? result.message
+            : 'Gagal memuat materi edukasi.';
       }
       _isLoading = false;
     });
@@ -106,6 +115,50 @@ class _EdukasiPageState extends State<EdukasiPage> {
                                     strokeWidth: 2.5,
                                     color: AppColors.primaryDark,
                                   ),
+                                ),
+                              )
+                            else if (_errorMessage != null && _articles.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 28,
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: AppColors.slate200),
+                                ),
+                                child: Column(
+                                  children: [
+                                    const Icon(
+                                      Icons.cloud_off_rounded,
+                                      size: 40,
+                                      color: AppColors.slate400,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      _errorMessage!,
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodyRegular.copyWith(
+                                        fontSize: 12.5,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    ElevatedButton(
+                                      onPressed: _loadEdukasi,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primaryDark,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      child: const Text('Coba Lagi'),
+                                    ),
+                                  ],
                                 ),
                               )
                             else

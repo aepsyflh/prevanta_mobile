@@ -30,6 +30,17 @@ class EdukasiResult {
 }
 
 class EdukasiService {
+  final http.Client? httpClient;
+
+  EdukasiService({this.httpClient});
+
+  bool _isOrangTuaRole(String role) {
+    final normalized = role.trim().toLowerCase();
+    return normalized == 'orang_tua' ||
+        normalized == 'orangtua' ||
+        normalized == 'ortu';
+  }
+
   Color _getTagColor(String tag) {
     final lower = tag.toLowerCase();
     if (lower.contains('imunisasi') || lower.contains('vaksin')) {
@@ -83,22 +94,52 @@ class EdukasiService {
     return 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=500';
   }
 
-  /// Mengambil daftar artikel dan kategori materi edukasi dari API
-  Future<EdukasiResult> getEdukasi({String? kategori, String? search}) async {
+  /// Mengambil daftar artikel dan kategori materi edukasi dari API sesuai role.
+  Future<EdukasiResult> getEdukasi({
+    String? kategori,
+    String? search,
+    String? role,
+  }) async {
     try {
-      final token = AuthService.currentToken;
-      final uri = Uri.parse(ApiConfig.edukasi).replace(queryParameters: {
-        if (kategori != null && kategori != 'Semua Topik') 'kategori': kategori,
-        if (search != null && search.isNotEmpty) 'search': search,
-      });
+      if (AuthService.currentToken == null ||
+          AuthService.currentToken!.isEmpty) {
+        await AuthService().restoreSession();
+      }
 
-      final response = await http.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      );
+      final token = AuthService.currentToken;
+      final effectiveRole = role ?? AuthService.currentUser?.role ?? 'kader';
+      final isOrtu = _isOrangTuaRole(effectiveRole);
+      final primaryEndpoint =
+          isOrtu ? ApiConfig.ortuEdukasi : ApiConfig.kaderEdukasi;
+
+      final queryParams = <String, String>{
+        if (kategori != null && kategori != 'Semua Topik') 'kategori': kategori,
+        if (search != null && search.trim().isNotEmpty) 'q': search.trim(),
+      };
+
+      final headers = {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      };
+
+      Future<http.Response> sendGet(String endpoint) {
+        final uri = Uri.parse(endpoint).replace(
+          queryParameters: queryParams.isEmpty ? null : queryParams,
+        );
+        final request = httpClient != null
+            ? httpClient!.get(uri, headers: headers)
+            : http.get(uri, headers: headers);
+        return request.timeout(const Duration(seconds: 15));
+      }
+
+      var response = await sendGet(primaryEndpoint);
+
+      // Fallback jika currentUser belum terisi/berbeda tetapi token valid untuk role lain
+      if (response.statusCode == 403 && role == null) {
+        final fallbackEndpoint =
+            isOrtu ? ApiConfig.kaderEdukasi : ApiConfig.ortuEdukasi;
+        response = await sendGet(fallbackEndpoint);
+      }
 
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
