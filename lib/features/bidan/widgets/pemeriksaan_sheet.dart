@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:prevanta_mobile/core/constants/app_colors.dart';
 
 import '../models/balita_verifikasi.dart';
 import '../models/pemeriksaan_bidan.dart';
 import 'verifikasi_widgets.dart';
 
 /// Membuka popup "Pemeriksaan & Pengesahan Bidan".
-/// Mengembalikan [PemeriksaanBidan] kalau disahkan, null kalau dibatalkan.
-Future<PemeriksaanBidan?> showPemeriksaanSheet(
+/// Mengembalikan [PemeriksaanSheetResult] saat disahkan atau ditolak, null bila dibatalkan.
+Future<PemeriksaanSheetResult?> showPemeriksaanSheet(
   BuildContext context,
   BalitaVerifikasi balita,
 ) {
-  return showModalBottomSheet<PemeriksaanBidan>(
+  return showModalBottomSheet<PemeriksaanSheetResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -66,12 +68,26 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
 
   void _sahkan() {
     Navigator.of(context).pop(
-      PemeriksaanBidan(
-        status: _status,
-        catatan: _catatan.text.trim(),
-        tindakLanjut: Set<String>.of(_selected),
+      PemeriksaanSheetResult.sahkan(
+        PemeriksaanBidan(
+          status: _status,
+          catatan: _catatan.text.trim(),
+          tindakLanjut: Set<String>.of(_selected),
+        ),
       ),
     );
+  }
+
+  Future<void> _konfirmasiTolak() async {
+    final confirmed = await VerifikasiRejectConfirmDialog.show(
+      context,
+      namaBalita: widget.balita.nama,
+      tanggalUkur: widget.balita.tanggalUkur,
+    );
+
+    if (confirmed == true && mounted) {
+      Navigator.of(context).pop(const PemeriksaanSheetResult.tolak());
+    }
   }
 
   IconData _statusIcon(StatusGizi s) {
@@ -176,6 +192,29 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
                 style: TextStyle(fontSize: 12, color: VColors.textMuted),
               ),
             ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            key: const Key('btn_close_pemeriksaan_sheet'),
+            onTap: () => Navigator.of(context).pop(),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 19,
+                color: VColors.textBody,
+              ),
+            ),
           ),
         ),
       ],
@@ -827,20 +866,26 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
               flex: 2,
               child: SizedBox(
                 height: 48,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: VColors.textBody,
-                    side: const BorderSide(color: VColors.border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Batal',
+                child: OutlinedButton.icon(
+                  key: const Key('btn_tolak_pengukuran'),
+                  onPressed: _konfirmasiTolak,
+                  icon: const Icon(Icons.block_rounded, size: 17),
+                  label: const Text(
+                    'Tolak',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFEE2E2),
+                    foregroundColor: const Color(0xFFB91C1C),
+                    side: const BorderSide(color: Color(0xFFFECACA)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),
@@ -852,10 +897,13 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
               child: SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
+                  key: const Key('btn_sahkan_data'),
                   onPressed: _sahkan,
                   icon: const Icon(Icons.verified_user_rounded, size: 18),
                   label: const Text(
                     'Sahkan Data',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
@@ -865,6 +913,7 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
                     backgroundColor: VColors.action,
                     foregroundColor: Colors.white,
                     elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -873,6 +922,186 @@ class _PemeriksaanSheetState extends State<PemeriksaanSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pop-up Dialog Konfirmasi Penolakan Pengukuran (mengadopsi gaya ProfilConfirmSaveDialog & Web).
+class VerifikasiRejectConfirmDialog extends StatelessWidget {
+  final String namaBalita;
+  final String tanggalUkur;
+
+  const VerifikasiRejectConfirmDialog({
+    super.key,
+    required this.namaBalita,
+    required this.tanggalUkur,
+  });
+
+  static Future<bool?> show(
+    BuildContext context, {
+    required String namaBalita,
+    required String tanggalUkur,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => VerifikasiRejectConfirmDialog(
+        namaBalita: namaBalita,
+        tanggalUkur: tanggalUkur,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      elevation: 10,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 330),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Ikon Atas 52x52
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: const Color(0xFFFECACA),
+                    width: 1,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.block_rounded,
+                  size: 26,
+                  color: Color(0xFFB91C1C),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Judul
+              Text(
+                'Tolak dan hapus pengukuran ini?',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Deskripsi Dinamis
+              Text.rich(
+                TextSpan(
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    color: AppColors.textBody,
+                    height: 1.45,
+                  ),
+                  children: [
+                    const TextSpan(text: 'Pengukuran '),
+                    TextSpan(
+                      text: namaBalita,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    if (tanggalUkur.trim().isNotEmpty && tanggalUkur.trim() != '-') ...[
+                      const TextSpan(text: ' pada '),
+                      TextSpan(
+                        text: tanggalUkur,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    ],
+                    const TextSpan(
+                      text:
+                          ' akan dihapus. Kader akan menerima notifikasi dan dapat melakukan pengukuran ulang di bulan yang sama.',
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+
+              // Tombol Aksi 1 Baris Sejajar
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: ElevatedButton(
+                        key: const Key('btn_batal_tolak_dialog'),
+                        onPressed: () => Navigator.of(context).pop(false),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEFEAE3),
+                          foregroundColor: AppColors.textDark,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          'Batal',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 42,
+                      child: ElevatedButton(
+                        key: const Key('btn_konfirmasi_tolak_dialog'),
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF9F1239),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          'Ya, Tolak',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

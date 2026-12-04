@@ -1,20 +1,25 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prevanta_mobile/app/routes/app_routes.dart';
 import 'package:prevanta_mobile/core/constants/app_colors.dart';
 import 'package:prevanta_mobile/core/constants/app_text_styles.dart';
+import 'package:prevanta_mobile/features/auth/models/user_models.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/kader/service/kader_notifikasi_service.dart';
 
 class KaderHeader extends StatelessWidget {
   final double horizontalPadding;
   final String? posyanduName;
   final String? initials;
+  final bool showNotificationBell;
 
   const KaderHeader({
     super.key,
     required this.horizontalPadding,
     this.posyanduName,
     this.initials,
+    this.showNotificationBell = true,
   });
 
   void _showLogoutDialog(BuildContext context) {
@@ -169,99 +174,195 @@ class KaderHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentUser = AuthService.currentUser;
-    final effectiveInitials = initials ??
-        (currentUser?.nama.isNotEmpty == true
-            ? currentUser!.nama.trim()[0].toUpperCase()
-            : 'S');
-    final effectiveLocation = posyanduName ??
-        ( 'Posyandu jambu 77 ');
+    final effectiveLocation = posyanduName ?? 'Posyandu jambu 77 ';
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Logo & Prevanta Title + Alamat di sampingnya (Sesuai Mockup)
-          Row(
-            mainAxisSize: MainAxisSize.min,
+    return ValueListenableBuilder<UserModel?>(
+      valueListenable: AuthService.currentUserNotifier,
+      builder: (context, currentUser, _) {
+        final effectiveInitials = initials ??
+            (currentUser?.nama.isNotEmpty == true
+                ? currentUser!.nama.trim()[0].toUpperCase()
+                : 'S');
+        final isKader =
+            (currentUser?.role ?? '').trim().toLowerCase() == 'kader';
+
+        return Padding(
+          padding:
+              EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEF),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.primaryDark.withValues(alpha: 0.15),
-                    width: 1,
-                  ),
-                ),
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(19),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 28,
-                      height: 28,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Prevanta',
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.favorite_rounded,
-                        color: AppColors.primaryDark,
-                        size: 20,
+              // Logo & Prevanta Title + Alamat di sampingnya (Sesuai Mockup)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDECEF),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.primaryDark.withValues(alpha: 0.15),
+                        width: 1,
+                      ),
+                    ),
+                    child: Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(19),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.contain,
+                          semanticLabel: 'Prevanta',
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
+                            Icons.favorite_rounded,
+                            color: AppColors.primaryDark,
+                            size: 20,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Prevanta',
-                    style: AppTextStyles.h2.copyWith(
-                      color: AppColors.primaryDark,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 2.5),
-                  Row(
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: 12,
-                        color: AppColors.primaryDark,
-                      ),
-                      const SizedBox(width: 3),
                       Text(
-                        effectiveLocation.trim(),
-                        style: AppTextStyles.captionMedium.copyWith(
-                          color: const Color(0xFF64748B),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                        'Prevanta',
+                        style: AppTextStyles.h2.copyWith(
+                          color: AppColors.primaryDark,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
                           height: 1.15,
                         ),
+                      ),
+                      const SizedBox(height: 2.5),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: 12,
+                            color: AppColors.primaryDark,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            effectiveLocation.trim(),
+                            style: AppTextStyles.captionMedium.copyWith(
+                              color: const Color(0xFF64748B),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              height: 1.15,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ],
               ),
+
+              // Kanan: Lonceng Notifikasi (Khusus Kader) + Avatar Profil
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isKader && showNotificationBell) ...[
+                    _buildNotificationBell(context),
+                    const SizedBox(width: 8),
+                  ],
+
+                  // Profile Avatar dengan Inisial & Indikator Online (Klik untuk Logout)
+                  InkWell(
+                    onTap: () => _showLogoutDialog(context),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFDE8EC),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFF7CBD4),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryDark
+                                    .withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              effectiveInitials,
+                              style: AppTextStyles.h3.copyWith(
+                                color: AppColors.primaryDark,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 1.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
+        );
+      },
+    );
+  }
 
-          // Profile Avatar dengan Inisial & Indikator Online (Klik untuk Logout)
-          InkWell(
-            onTap: () => _showLogoutDialog(context),
-            borderRadius: BorderRadius.circular(20),
+  Widget _buildNotificationBell(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: KaderNotifikasiService().unreadCountNotifier,
+      builder: (context, unreadCount, _) {
+        final badgeText = unreadCount > 99 ? '99+' : '$unreadCount';
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: const Key('btn_kader_notifikasi_bell'),
+            onTap: () async {
+              await Navigator.pushNamed(context, AppRoutes.kaderNotifikasi);
+              unawaited(
+                KaderNotifikasiService().fetchNotifications(
+                  silent: true,
+                  force: true,
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(12),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -269,52 +370,65 @@ class KaderHeader extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFDE8EC),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFFF7CBD4),
-                      width: 1.2,
+                      color: AppColors.slate200,
+                      width: 1,
                     ),
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
-                        color: AppColors.primaryDark.withValues(alpha: 0.08),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+                        color: Color(0x060F172A),
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
                       ),
                     ],
                   ),
-                  child: Center(
-                    child: Text(
-                      effectiveInitials,
-                      style: AppTextStyles.h3.copyWith(
-                        color: AppColors.primaryDark,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                  child: const Icon(
+                    Icons.notifications_none_rounded,
+                    size: 20,
+                    color: AppColors.judulhalaman,
+                  ),
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      key: const Key('kader_notifikasi_badge'),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE11D48),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white, width: 1.8),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x40E11D48),
+                            blurRadius: 5,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        badgeText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.0,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 1.8,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:prevanta_mobile/core/config/notification_config.dart';
 import 'package:prevanta_mobile/core/service/local_reminder_service.dart';
 import 'package:prevanta_mobile/core/service/notification_preference_service.dart';
 import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
+import 'package:prevanta_mobile/features/kader/service/kader_notifikasi_service.dart';
 
 /// Top-level background handler FCM (wajib @pragma('vm:entry-point')).
 @pragma('vm:entry-point')
@@ -187,6 +188,10 @@ class PushNotificationService {
     // Sinkronkan ulang jadwal lokal di latar belakang saat ada jadwal baru/diubah/dibatalkan
     if (type == 'jadwal_baru' || type == 'jadwal_diubah' || type == 'jadwal_cancelled') {
       unawaited(syncSchedulesFromApi(force: true));
+    } else if (type == 'pengukuran_ditolak') {
+      unawaited(
+        KaderNotifikasiService().fetchNotifications(silent: true, force: true),
+      );
     }
   }
 
@@ -206,9 +211,15 @@ class PushNotificationService {
     }
 
     final role = AuthService.currentUser?.role;
-    final route = (payload['route']?.toString().trim().isNotEmpty == true)
-        ? payload['route'].toString().trim()
-        : routeForRole(role);
+    final normalizedRole = (role ?? '').trim().toLowerCase();
+    final String route;
+    if (type == 'pengukuran_ditolak' && normalizedRole == 'kader') {
+      route = AppRoutes.kaderNotifikasi;
+    } else if (payload['route']?.toString().trim().isNotEmpty == true) {
+      route = payload['route'].toString().trim();
+    } else {
+      route = routeForRole(role);
+    }
 
     nav.pushNamed(
       route,

@@ -9,6 +9,7 @@ import 'package:prevanta_mobile/core/config/api_config.dart';
 import 'package:prevanta_mobile/core/utils/orang_tua_validators.dart';
 import 'package:prevanta_mobile/features/auth/models/password_reset_models.dart';
 import 'package:prevanta_mobile/features/auth/models/user_models.dart';
+import 'package:prevanta_mobile/features/kader/service/kader_notifikasi_service.dart';
 
 
 class AuthService {
@@ -67,6 +68,7 @@ class AuthService {
   Future<void> clearSession() async {
     currentToken = null;
     currentUser = null;
+    KaderNotifikasiService().clear();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);

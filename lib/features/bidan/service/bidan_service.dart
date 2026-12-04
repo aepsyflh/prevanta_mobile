@@ -7,6 +7,18 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/bidan/models/balita_verifikasi.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 
+class BidanActionResult {
+  final bool success;
+  final String message;
+  final int? statusCode;
+
+  const BidanActionResult({
+    required this.success,
+    required this.message,
+    this.statusCode,
+  });
+}
+
 class BidanService {
   static final BidanService _instance = BidanService._internal();
   factory BidanService() => _instance;
@@ -16,6 +28,13 @@ class BidanService {
   final List<BalitaVerifikasi> _balitaList = [];
 
   List<BalitaVerifikasi> get allBalita => List.unmodifiable(_balitaList);
+
+  @visibleForTesting
+  void setBalitaListForTesting(List<BalitaVerifikasi> items) {
+    _balitaList
+      ..clear()
+      ..addAll(items);
+  }
 
   /// Mengambil data monitoring balita (format BalitaMonitoringItem)
   List<BalitaMonitoringItem> getMonitoringItems() {
@@ -127,7 +146,7 @@ class BidanService {
     // Kirim ke backend Laravel jika online dan pastikan berhasil sebelum update state lokal
     if (AuthService.currentToken != null && targetPengukuranId != null) {
       try {
-        final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi/$targetPengukuranId');
+        final url = Uri.parse(ApiConfig.bidanVerifikasiById(targetPengukuranId));
         final res = await http.post(
           url,
           headers: ApiConfig.headers(token: AuthService.currentToken),
@@ -153,6 +172,72 @@ class BidanService {
     );
 
     return true;
+  }
+
+  /// Menolak dan menghapus pengukuran balita yang belum terverifikasi oleh Bidan.
+  Future<BidanActionResult> tolakPengukuran({
+    required int pengukuranId,
+    http.Client? httpClient,
+  }) async {
+    final token = AuthService.currentToken;
+    if (token == null || token.isEmpty) {
+      return const BidanActionResult(
+        success: false,
+        message: 'Sesi login tidak ditemukan. Silakan masuk kembali.',
+        statusCode: 401,
+      );
+    }
+
+    final client = httpClient ?? http.Client();
+    final shouldCloseClient = httpClient == null;
+
+    try {
+      final url = Uri.parse(ApiConfig.bidanVerifikasiById(pengukuranId));
+      final res = await client
+          .delete(
+            url,
+            headers: ApiConfig.headers(token: token),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      Map<String, dynamic> decoded = {};
+      try {
+        final raw = jsonDecode(res.body);
+        if (raw is Map<String, dynamic>) {
+          decoded = raw;
+        }
+      } catch (_) {}
+
+      final message = decoded['message']?.toString().trim();
+
+      if (res.statusCode == 200 || res.statusCode == 204) {
+        _balitaList.removeWhere((x) => x.pengukuranId == pengukuranId);
+        return BidanActionResult(
+          success: true,
+          message: (message != null && message.isNotEmpty)
+              ? message
+              : 'Pengukuran ditolak dan dihapus. Kader dapat melakukan pengukuran ulang.',
+          statusCode: res.statusCode,
+        );
+      }
+
+      return BidanActionResult(
+        success: false,
+        message: (message != null && message.isNotEmpty)
+            ? message
+            : 'Gagal menolak pengukuran. Silakan coba lagi.',
+        statusCode: res.statusCode,
+      );
+    } catch (_) {
+      return const BidanActionResult(
+        success: false,
+        message: 'Gagal terhubung ke server. Periksa koneksi internet Anda.',
+      );
+    } finally {
+      if (shouldCloseClient) {
+        client.close();
+      }
+    }
   }
 
   /// Ringkasan statistik untuk Dasbor Bidan
@@ -184,7 +269,7 @@ class BidanService {
     if (AuthService.currentToken == null) return;
 
     try {
-      final url = Uri.parse('${ApiConfig.baseUrl}/bidan/verifikasi');
+      final url = Uri.parse(ApiConfig.bidanVerifikasi);
       final res = await http.get(
         url,
         headers: ApiConfig.headers(token: AuthService.currentToken),

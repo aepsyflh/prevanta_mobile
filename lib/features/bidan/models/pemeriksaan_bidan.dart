@@ -13,6 +13,22 @@ class TindakLanjutItem {
   });
 }
 
+/// Aksi akhir yang dipilih Bidan pada bottom sheet pemeriksaan.
+enum PemeriksaanAksi { sahkan, tolak }
+
+/// Hasil terstruktur dari [showPemeriksaanSheet].
+class PemeriksaanSheetResult {
+  final PemeriksaanAksi aksi;
+  final PemeriksaanBidan? data;
+
+  const PemeriksaanSheetResult.sahkan(PemeriksaanBidan this.data)
+      : aksi = PemeriksaanAksi.sahkan;
+
+  const PemeriksaanSheetResult.tolak()
+      : aksi = PemeriksaanAksi.tolak,
+        data = null;
+}
+
 /// Hasil yang dikembalikan popup saat bidan menekan "Sahkan Data".
 class PemeriksaanBidan {
   final StatusGizi status; // klasifikasi akhir pilihan bidan

@@ -9,6 +9,7 @@ import 'package:prevanta_mobile/features/bidan/service/bidan_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
 import '../models/balita_verifikasi.dart';
+import '../models/pemeriksaan_bidan.dart';
 import '../widgets/pemeriksaan_sheet.dart';
 import '../widgets/verifikasi_widgets.dart';
 
@@ -27,13 +28,22 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
 
   int _page = 1;
   String? _expandedId; // hanya 1 kartu terbuka dalam satu waktu (accordion)
+  bool _isLoading = true;
+  bool _isProcessingAction = false;
 
   @override
   void initState() {
     super.initState();
-    _bidanService.syncWithBackend().then((_) {
-      if (mounted) setState(() {});
-    });
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    await _bidanService.syncWithBackend();
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   // ---------- DATA ----------
@@ -51,18 +61,75 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
   List<BalitaVerifikasi> get _filtered => _all;
 
   Future<void> _onPeriksa(BalitaVerifikasi b) async {
+    if (_isProcessingAction) return;
+
     final hasil = await showPemeriksaanSheet(context, b);
     if (hasil == null || !mounted) return;
 
-    final success = await _bidanService.verifikasiBalita(
-      balitaId: b.id,
-      pengukuranId: b.pengukuranId,
-      status: hasil.status,
-      catatan: hasil.catatan,
-      tindakLanjut: hasil.tindakLanjut,
-    );
+    setState(() => _isProcessingAction = true);
 
-    if (mounted) {
+    try {
+      if (hasil.aksi == PemeriksaanAksi.tolak) {
+        final pengukuranId = b.pengukuranId;
+        if (pengukuranId == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('ID pengukuran tidak ditemukan.'),
+              backgroundColor: AppColors.red,
+            ),
+          );
+          return;
+        }
+
+        final result = await _bidanService.tolakPengukuran(
+          pengukuranId: pengukuranId,
+        );
+
+        if (!mounted) return;
+
+        if (result.success) {
+          setState(() {
+            _expandedId = null;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.message),
+              backgroundColor: AppColors.primaryDark,
+            ),
+          );
+        } else {
+          if (result.statusCode == 404 || result.statusCode == 422) {
+            await _bidanService.syncWithBackend();
+            if (mounted) {
+              setState(() {
+                _expandedId = null;
+              });
+            }
+          }
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.message),
+              backgroundColor: AppColors.red,
+            ),
+          );
+        }
+        return;
+      }
+
+      final data = hasil.data;
+      if (data == null) return;
+
+      final success = await _bidanService.verifikasiBalita(
+        balitaId: b.id,
+        pengukuranId: b.pengukuranId,
+        status: data.status,
+        catatan: data.catatan,
+        tindakLanjut: data.tindakLanjut,
+      );
+
+      if (!mounted) return;
+
       if (success) {
         setState(() {
           _expandedId = null;
@@ -70,17 +137,25 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Pengukuran ${b.nama} (${b.tanggalUkur}) berhasil diverifikasi'),
+            content: Text(
+              'Pengukuran ${b.nama} (${b.tanggalUkur}) berhasil diverifikasi',
+            ),
             backgroundColor: AppColors.primaryDark,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Gagal memverifikasi data ke server. Silakan coba lagi.'),
+            content: Text(
+              'Gagal memverifikasi data ke server. Silakan coba lagi.',
+            ),
             backgroundColor: AppColors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessingAction = false);
       }
     }
   }
@@ -109,9 +184,20 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
 
                 // ── Body Scrollable ──
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+                  child: _isLoading && filtered.isEmpty
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primaryDark,
+                          ),
+                        )
+                      : RefreshIndicator(
+                          onRefresh: _loadData,
+                          color: AppColors.primaryDark,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
+                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -227,8 +313,9 @@ class _VerifikasiScreenState extends State<VerifikasiScreen> {
                     const SizedBox(height: 16),
                   ],
                 ),
-              ),
-            ),
+                          ),
+                        ),
+                ),
           ],
         ),
           ),

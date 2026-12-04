@@ -14,6 +14,7 @@ import 'package:prevanta_mobile/features/orang_tua/screens/notifikasi.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/riwayat.dart';
 import 'package:prevanta_mobile/features/kader/screens/create_edukasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/kader_main_navigation_screen.dart';
+import 'package:prevanta_mobile/features/kader/screens/notifikasi.dart';
 import 'package:prevanta_mobile/features/kader/screens/profil_balita.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/kms_screen.dart';
 import 'package:prevanta_mobile/features/orang_tua/screens/profil_orang_tua.dart';
@@ -37,6 +38,7 @@ class AppRoutes {
   static const String kaderJadwal = '/kader/jadwal';
   static const String kaderEdukasi = '/kader/edukasi';
   static const String kaderCreateEdukasi = '/kader/create-edukasi';
+  static const String kaderNotifikasi = '/kader/notifikasi';
 
   // --- Route Role Bidan ---
   static const String bidanDashboard = '/bidan/dashboard';
@@ -81,6 +83,7 @@ class AppRoutes {
         return EditBalitaScreen(balitaId: args?.toString() ?? '');
       },
       kaderCreateEdukasi: (context) => const CreateEdukasiPage(),
+      kaderNotifikasi: (context) => const KaderNotifikasiScreen(),
 
       // Orang Tua
       ortuAnakku: (context) => const AnakkuScreen(),

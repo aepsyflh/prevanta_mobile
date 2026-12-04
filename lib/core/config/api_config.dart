@@ -52,6 +52,10 @@ class ApiConfig {
   static String get kaderJadwal => '$baseUrl/kader/jadwal';
   static String get kaderEdukasi => '$baseUrl/kader/edukasi';
   static String get kaderEdukasiKategori => '$baseUrl/kader/edukasi/kategori';
+  static String get kaderNotifikasi => '$baseUrl/kader/notifikasi';
+  static String get kaderNotifikasiRead => '$kaderNotifikasi/baca';
+  static String kaderNotifikasiById(String notificationId) =>
+      '$kaderNotifikasi/${Uri.encodeComponent(notificationId)}';
 
   // Backward compatibility aliases
   static String get dashboard => kaderDashboard;
@@ -70,6 +74,9 @@ class ApiConfig {
       '$baseUrl/bidan/monitoring-balita/unduh-pdf';
   static String get bidanBalita => '$baseUrl/bidan/balita';
   static String bidanBalitaKms(int balitaId) => '$bidanBalita/$balitaId/kms';
+  static String get bidanVerifikasi => '$baseUrl/bidan/verifikasi';
+  static String bidanVerifikasiById(int pengukuranId) =>
+      '$bidanVerifikasi/$pengukuranId';
 
   // --- Endpoints Orang Tua (/api/ortu/...) ---
   static String get ortuEdukasi => '$baseUrl/orangtua/edukasi';
