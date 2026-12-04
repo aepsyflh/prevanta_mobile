@@ -8,6 +8,7 @@ import 'package:prevanta_mobile/features/kader/screens/catat_pengukuran.dart';
 import 'package:prevanta_mobile/features/kader/service/profil_balita_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_growth_chart_card.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
+import 'package:prevanta_mobile/shared/widgets/prevanta_pagination_bar.dart';
 
 /// Menampilkan identitas, KMS digital, dan riwayat layanan satu balita.
 class KaderProfilBalitaPage extends StatefulWidget {
@@ -28,14 +29,19 @@ class KaderProfilBalitaPage extends StatefulWidget {
 
 /// Mengatur data profil KMS dan state interaksi halaman.
 class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
-  static const int _maxRiwayatCards = 5;
+  static const int _riwayatPerPage = 5;
 
   late final ProfilBalitaService _service;
-  Future<ProfilBalita>? _profilFuture;
+  ProfilBalita? _profil;
   int? _balitaId;
+  bool _isLoading = true;
+  bool _isPageChanging = false;
+  String? _errorMessage;
 
   // Sub-filter Riwayat: 0: Pengukuran, 1: Imunisasi & Vit
   int _selectedRiwayatSubTab = 0;
+  int _pengukuranPage = 1;
+  int _riwayatLayananPage = 1;
 
   String _activeChartKey = 'tb-u';
 
@@ -45,7 +51,7 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     _service = widget.service ?? ProfilBalitaService();
     if (widget.initialBalitaId != null) {
       _balitaId = widget.initialBalitaId;
-      _profilFuture = _service.getProfil(_balitaId!);
+      _loadProfil(id: _balitaId!);
     }
   }
 
@@ -58,7 +64,56 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         (argument is int ? argument : int.tryParse('$argument'));
     if (id != null && id != _balitaId) {
       _balitaId = id;
-      _profilFuture = _service.getProfil(id);
+      _pengukuranPage = 1;
+      _riwayatLayananPage = 1;
+      _loadProfil(id: id);
+    }
+  }
+
+  Future<void> _loadProfil({
+    required int id,
+    int? pengukuranPage,
+    int? riwayatLayananPage,
+    bool isPageChange = false,
+  }) async {
+    final targetPengukuranPage = pengukuranPage ?? _pengukuranPage;
+    final targetLayananPage = riwayatLayananPage ?? _riwayatLayananPage;
+
+    if (mounted) {
+      setState(() {
+        if (isPageChange && _profil != null) {
+          _isPageChanging = true;
+        } else {
+          _isLoading = true;
+        }
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final profil = await _service.getProfil(
+        id,
+        pengukuranPage: targetPengukuranPage,
+        pengukuranPerPage: _riwayatPerPage,
+        riwayatLayananPage: targetLayananPage,
+        riwayatLayananPerPage: _riwayatPerPage,
+      );
+      if (!mounted) return;
+      setState(() {
+        _profil = profil;
+        _pengukuranPage = profil.pengukuranMeta.currentPage;
+        _riwayatLayananPage = profil.riwayatLayananMeta.currentPage;
+        _isLoading = false;
+        _isPageChanging = false;
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _isPageChanging = false;
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -84,30 +139,17 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                 Expanded(
                   child: _balitaId == null
                       ? _buildError('Data balita tidak ditemukan.')
-                      : FutureBuilder<ProfilBalita>(
-                          future: _profilFuture,
-                          // Pilih indikator loading, error, atau profil dari hasil service.
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState ==
-                                ConnectionState.waiting) {
-                              return const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFFBE3455),
-                                ),
-                              );
-                            }
-                            if (snapshot.hasError || !snapshot.hasData) {
-                              return _buildError(
-                                snapshot.error?.toString().replaceFirst(
-                                      'Exception: ',
-                                      '',
-                                    ) ??
-                                    'Profil balita gagal dimuat.',
-                              );
-                            }
-                            return _buildProfile(snapshot.data!, horizontalPadding);
-                          },
-                        ),
+                      : _isLoading && _profil == null
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: Color(0xFFBE3455),
+                              ),
+                            )
+                          : _profil == null
+                              ? _buildError(
+                                  _errorMessage ?? 'Profil balita gagal dimuat.',
+                                )
+                              : _buildProfile(_profil!, horizontalPadding),
                 ),
               ],
             ),
@@ -119,17 +161,17 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   /// Menyusun profil, grafik KMS, tombol catat, dan riwayat balita.
   Widget _buildProfile(ProfilBalita profil, double horizontalPadding) {
-    final latest = profil.pengukuran.isNotEmpty ? profil.pengukuran.first : null;
+    final latest = profil.latestPengukuran ??
+        (profil.pengukuran.isNotEmpty ? profil.pengukuran.first : null);
 
     return RefreshIndicator(
       color: const Color(0xFFBE3455),
-      // Muat ulang profil ketika kader menarik daftar ke bawah.
-      onRefresh: () async {
-        // Mengambil ulang data profil saat pengguna menarik halaman ke bawah.
-        // Ganti Future agar FutureBuilder meminta data terbaru dari service.
-        setState(() => _profilFuture = _service.getProfil(profil.id));
-        await _profilFuture;
-      },
+      // Muat ulang profil dari halaman 1 ketika kader menarik daftar ke bawah.
+      onRefresh: () => _loadProfil(
+        id: profil.id,
+        pengukuranPage: 1,
+        riwayatLayananPage: 1,
+      ),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 32),
@@ -154,8 +196,12 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                     ),
                   );
                   if (saved == true && mounted) {
-                    // Ambil ulang KMS agar hasil pengukuran baru langsung terlihat.
-                    setState(() => _profilFuture = _service.getProfil(profil.id));
+                    // Ambil ulang KMS dari halaman 1 agar hasil pengukuran baru langsung terlihat.
+                    _loadProfil(
+                      id: profil.id,
+                      pengukuranPage: 1,
+                      riwayatLayananPage: 1,
+                    );
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Pengukuran berhasil disimpan.'),
@@ -282,20 +328,20 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
-  /// Memilih dan menampilkan maksimal 5 riwayat terbaru (pengukuran atau imunisasi/vitamin).
+  /// Memilih dan menampilkan riwayat pengukuran/layanan secara terpaginasi (5 per halaman).
   Widget _buildRiwayatSection(ProfilBalita profil) {
     final displayedMeasurements =
-        profil.pengukuran.take(_maxRiwayatCards).toList();
+        profil.pengukuran.take(_riwayatPerPage).toList();
     final displayedServices =
-        profil.riwayatLayanan.take(_maxRiwayatCards).toList();
-    final totalMeasurements =
-        profil.pengukuranTotal > displayedMeasurements.length
-            ? profil.pengukuranTotal
-            : profil.pengukuran.length;
-    final totalServices =
-        profil.riwayatLayananTotal > displayedServices.length
-            ? profil.riwayatLayananTotal
-            : profil.riwayatLayanan.length;
+        profil.riwayatLayanan.take(_riwayatPerPage).toList();
+    final pengukuranMeta = profil.pengukuranMeta;
+    final layananMeta = profil.riwayatLayananMeta;
+    final totalMeasurements = pengukuranMeta.total > displayedMeasurements.length
+        ? pengukuranMeta.total
+        : profil.pengukuranTotal;
+    final totalServices = layananMeta.total > displayedServices.length
+        ? layananMeta.total
+        : profil.riwayatLayananTotal;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,38 +391,41 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         ),
         const SizedBox(height: 10),
 
-        if (_selectedRiwayatSubTab == 0) ...[
+        if (_isPageChanging)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: CircularProgressIndicator(color: Color(0xFFBE3455)),
+            ),
+          )
+        else if (_selectedRiwayatSubTab == 0) ...[
           if (displayedMeasurements.isEmpty)
             const _EmptyHistory(message: 'Belum ada catatan timbangan.')
           else ...[
-            if (totalMeasurements > displayedMeasurements.length)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 14,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Menampilkan ${displayedMeasurements.length} pengukuran terbaru dari $totalMeasurements riwayat',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            // Batasi render maksimal 5 pengukuran terbaru agar ringan di HP spek rendah.
+            // Render maksimal 5 pengukuran untuk halaman aktif.
             ...displayedMeasurements.map(
               (item) => _CompactMeasurementCard(item: item),
             ),
+            if (pengukuranMeta.hasMultiplePages) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: PrevantaPaginationBar(
+                  currentPage: pengukuranMeta.currentPage,
+                  lastPage: pengukuranMeta.lastPage,
+                  totalItems: totalMeasurements,
+                  fromItem: pengukuranMeta.from,
+                  toItem: pengukuranMeta.to,
+                  itemLabel: 'pengukuran',
+                  isLoading: _isPageChanging,
+                  onPageSelected: (targetPage) => _loadProfil(
+                    id: profil.id,
+                    pengukuranPage: targetPage,
+                    riwayatLayananPage: _riwayatLayananPage,
+                    isPageChange: true,
+                  ),
+                ),
+              ),
+            ],
           ],
         ] else ...[
           if (displayedServices.isEmpty)
@@ -384,34 +433,30 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
               message: 'Belum ada catatan imunisasi atau vitamin.',
             )
           else ...[
-            if (totalServices > displayedServices.length)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 14,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Menampilkan ${displayedServices.length} layanan terbaru dari $totalServices riwayat',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            // Batasi render maksimal 5 layanan terbaru agar seragam dan ringan.
+            // Render maksimal 5 layanan untuk halaman aktif.
             ...displayedServices.map(
               (item) => _CompactServiceCard(item: item),
             ),
+            if (layananMeta.hasMultiplePages) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: PrevantaPaginationBar(
+                  currentPage: layananMeta.currentPage,
+                  lastPage: layananMeta.lastPage,
+                  totalItems: totalServices,
+                  fromItem: layananMeta.from,
+                  toItem: layananMeta.to,
+                  itemLabel: 'riwayat layanan',
+                  isLoading: _isPageChanging,
+                  onPageSelected: (targetPage) => _loadProfil(
+                    id: profil.id,
+                    pengukuranPage: _pengukuranPage,
+                    riwayatLayananPage: targetPage,
+                    isPageChange: true,
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ],
@@ -448,9 +493,10 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               // Ulangi permintaan profil setelah kegagalan pemuatan.
-              onPressed: () => setState(
-                // Perbarui Future untuk memulai pemuatan ulang.
-                () => _profilFuture = _service.getProfil(_balitaId!),
+              onPressed: () => _loadProfil(
+                id: _balitaId!,
+                pengukuranPage: _pengukuranPage,
+                riwayatLayananPage: _riwayatLayananPage,
               ),
               child: const Text('Coba Lagi'),
             ),

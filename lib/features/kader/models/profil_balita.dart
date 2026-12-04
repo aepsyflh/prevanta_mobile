@@ -1,5 +1,66 @@
 import 'package:prevanta_mobile/shared/models/growth_chart_model.dart';
 
+/// Metadata paginasi riwayat pengukuran/layanan pada halaman Profil & KMS Balita.
+class KmsPaginationMeta {
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
+  final int from;
+  final int to;
+
+  const KmsPaginationMeta({
+    this.currentPage = 1,
+    this.lastPage = 1,
+    this.perPage = 5,
+    this.total = 0,
+    this.from = 0,
+    this.to = 0,
+  });
+
+  bool get hasMultiplePages => lastPage > 1;
+
+  factory KmsPaginationMeta.fromJson(
+    Map<String, dynamic>? json, {
+    required int fallbackCount,
+    int? fallbackTotal,
+    int fallbackPerPage = 5,
+  }) {
+    final effectiveTotal = fallbackTotal ?? fallbackCount;
+    if (json == null) {
+      final lastPage = effectiveTotal == 0
+          ? 1
+          : ((effectiveTotal + fallbackPerPage - 1) ~/ fallbackPerPage);
+      return KmsPaginationMeta(
+        currentPage: 1,
+        lastPage: lastPage,
+        perPage: fallbackPerPage,
+        total: effectiveTotal,
+        from: fallbackCount > 0 ? 1 : 0,
+        to: fallbackCount,
+      );
+    }
+
+    final currentPage = _toInt(json['current_page']).clamp(1, 999999);
+    final lastPage = _toInt(json['last_page']).clamp(1, 999999);
+    final perPage = _toInt(json['per_page']).clamp(1, 50);
+    final total = json['total'] != null ? _toInt(json['total']) : effectiveTotal;
+    final hasFrom = json['from'] != null;
+    final hasTo = json['to'] != null;
+    final computedFrom = fallbackCount > 0 ? ((currentPage - 1) * perPage) + 1 : 0;
+    final computedTo = fallbackCount > 0 ? computedFrom + fallbackCount - 1 : 0;
+
+    return KmsPaginationMeta(
+      currentPage: currentPage,
+      lastPage: lastPage,
+      perPage: perPage,
+      total: total,
+      from: hasFrom ? _toInt(json['from']) : computedFrom,
+      to: hasTo ? _toInt(json['to']) : computedTo,
+    );
+  }
+}
+
 /// Menyimpan identitas balita, riwayat kesehatan, dan seri grafik KMS.
 class ProfilBalita {
   final int id;
@@ -13,10 +74,13 @@ class ProfilBalita {
   final String hubunganOrangTua;
   final String domisili;
   final String posyandu;
+  final RiwayatPengukuran? latestPengukuran;
   final List<RiwayatPengukuran> pengukuran;
   final int pengukuranTotal;
+  final KmsPaginationMeta pengukuranMeta;
   final List<RiwayatLayanan> riwayatLayanan;
   final int riwayatLayananTotal;
+  final KmsPaginationMeta riwayatLayananMeta;
   final Map<String, GrowthChartModel> webGrowthCharts;
 
   /// URL foto profil dari server (nullable – gunakan fallback inisial jika null)
@@ -26,7 +90,7 @@ class ProfilBalita {
   final String? inisial;
 
   /// Membuat model profil dari nilai yang sudah dinormalisasi.
-  const ProfilBalita({
+  ProfilBalita({
     required this.id,
     required this.kode,
     required this.nama,
@@ -38,15 +102,32 @@ class ProfilBalita {
     required this.hubunganOrangTua,
     required this.domisili,
     required this.posyandu,
+    this.latestPengukuran,
     required this.pengukuran,
     int? pengukuranTotal,
+    KmsPaginationMeta? pengukuranMeta,
     required this.riwayatLayanan,
     int? riwayatLayananTotal,
+    KmsPaginationMeta? riwayatLayananMeta,
     this.webGrowthCharts = const {},
     this.fotoProfil,
     this.inisial,
   }) : pengukuranTotal = pengukuranTotal ?? pengukuran.length,
-       riwayatLayananTotal = riwayatLayananTotal ?? riwayatLayanan.length;
+       pengukuranMeta =
+           pengukuranMeta ??
+           KmsPaginationMeta.fromJson(
+             null,
+             fallbackCount: pengukuran.length,
+             fallbackTotal: pengukuranTotal ?? pengukuran.length,
+           ),
+       riwayatLayananTotal = riwayatLayananTotal ?? riwayatLayanan.length,
+       riwayatLayananMeta =
+           riwayatLayananMeta ??
+           KmsPaginationMeta.fromJson(
+             null,
+             fallbackCount: riwayatLayanan.length,
+             fallbackTotal: riwayatLayananTotal ?? riwayatLayanan.length,
+           );
 
   /// Mengambil nama panggilan dari bagian kedua nama jika tersedia.
   String get namaPanggilan {
@@ -96,6 +177,35 @@ class ProfilBalita {
         ? _toInt(json['riwayat_layanan_total'])
         : parsedLayanan.length;
 
+    final safePengukuranTotal = parsedPengukuranTotal < parsedPengukuran.length
+        ? parsedPengukuran.length
+        : parsedPengukuranTotal;
+    final safeLayananTotal = parsedLayananTotal < parsedLayanan.length
+        ? parsedLayanan.length
+        : parsedLayananTotal;
+
+    final parsedLatest = json['latest_pengukuran'] is Map<String, dynamic>
+        ? RiwayatPengukuran.fromJson(
+            json['latest_pengukuran'] as Map<String, dynamic>,
+          )
+        : (parsedPengukuran.isNotEmpty ? parsedPengukuran.first : null);
+
+    final parsedPengukuranMeta = KmsPaginationMeta.fromJson(
+      json['pengukuran_meta'] is Map<String, dynamic>
+          ? json['pengukuran_meta'] as Map<String, dynamic>
+          : null,
+      fallbackCount: parsedPengukuran.length,
+      fallbackTotal: safePengukuranTotal,
+    );
+
+    final parsedLayananMeta = KmsPaginationMeta.fromJson(
+      json['riwayat_layanan_meta'] is Map<String, dynamic>
+          ? json['riwayat_layanan_meta'] as Map<String, dynamic>
+          : null,
+      fallbackCount: parsedLayanan.length,
+      fallbackTotal: safeLayananTotal,
+    );
+
     return ProfilBalita(
       id: _toInt(json['id']),
       kode: '${json['kode_balita'] ?? '-'}',
@@ -108,16 +218,15 @@ class ProfilBalita {
       hubunganOrangTua: '${json['hubungan_orang_tua'] ?? 'Orang Tua / Wali'}',
       domisili: '${json['domisili'] ?? '-'}',
       posyandu: '${json['posyandu_nama'] ?? '-'}',
+      latestPengukuran: parsedLatest,
       // Abaikan item yang bentuknya tidak sesuai sebelum membangun model riwayat.
       pengukuran: parsedPengukuran,
-      pengukuranTotal: parsedPengukuranTotal < parsedPengukuran.length
-          ? parsedPengukuran.length
-          : parsedPengukuranTotal,
+      pengukuranTotal: safePengukuranTotal,
+      pengukuranMeta: parsedPengukuranMeta,
       // Konversi data imunisasi dan vitamin menjadi satu daftar riwayat layanan.
       riwayatLayanan: parsedLayanan,
-      riwayatLayananTotal: parsedLayananTotal < parsedLayanan.length
-          ? parsedLayanan.length
-          : parsedLayananTotal,
+      riwayatLayananTotal: safeLayananTotal,
+      riwayatLayananMeta: parsedLayananMeta,
       webGrowthCharts: _parseWebGrowthCharts(json['growth_charts']),
       fotoProfil: resolvedFoto,
       inisial: inisial,

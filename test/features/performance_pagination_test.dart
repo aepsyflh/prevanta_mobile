@@ -219,12 +219,77 @@ class _FakeMonitoringService extends MonitoringService {
 }
 
 class _FakeProfilBalitaService extends ProfilBalitaService {
-  final ProfilBalita profil;
+  final List<RiwayatPengukuran> allPengukuran;
+  final List<RiwayatLayanan> allLayanan;
+  final List<int> requestedPengukuranPages = [];
+  final List<int> requestedLayananPages = [];
 
-  _FakeProfilBalitaService(this.profil);
+  _FakeProfilBalitaService({
+    required this.allPengukuran,
+    required this.allLayanan,
+  });
 
   @override
-  Future<ProfilBalita> getProfil(int balitaId) async => profil;
+  Future<ProfilBalita> getProfil(
+    int balitaId, {
+    int pengukuranPage = 1,
+    int pengukuranPerPage = 5,
+    int riwayatLayananPage = 1,
+    int riwayatLayananPerPage = 5,
+  }) async {
+    requestedPengukuranPages.add(pengukuranPage);
+    requestedLayananPages.add(riwayatLayananPage);
+
+    final pengStart = (pengukuranPage - 1) * pengukuranPerPage;
+    final pengSlice =
+        allPengukuran.skip(pengStart).take(pengukuranPerPage).toList();
+    final pengLastPage = allPengukuran.isEmpty
+        ? 1
+        : ((allPengukuran.length + pengukuranPerPage - 1) ~/ pengukuranPerPage);
+
+    final layStart = (riwayatLayananPage - 1) * riwayatLayananPerPage;
+    final laySlice =
+        allLayanan.skip(layStart).take(riwayatLayananPerPage).toList();
+    final layLastPage = allLayanan.isEmpty
+        ? 1
+        : ((allLayanan.length + riwayatLayananPerPage - 1) ~/
+            riwayatLayananPerPage);
+
+    return ProfilBalita(
+      id: balitaId,
+      kode: 'BLT-007',
+      nama: 'Arkan Pratama',
+      nik: '3512011205230066',
+      jenisKelamin: 'L',
+      tanggalLahir: '04 Des 2024',
+      usiaBulan: 24,
+      orangTua: 'Ibu Lina',
+      hubunganOrangTua: 'Ibu',
+      domisili: 'Desa Sukamaju',
+      posyandu: 'Posyandu Jambu 77',
+      latestPengukuran: allPengukuran.isNotEmpty ? allPengukuran.first : null,
+      pengukuran: pengSlice,
+      pengukuranTotal: allPengukuran.length,
+      pengukuranMeta: KmsPaginationMeta(
+        currentPage: pengukuranPage,
+        lastPage: pengLastPage,
+        perPage: pengukuranPerPage,
+        total: allPengukuran.length,
+        from: pengSlice.isEmpty ? 0 : pengStart + 1,
+        to: pengSlice.isEmpty ? 0 : pengStart + pengSlice.length,
+      ),
+      riwayatLayanan: laySlice,
+      riwayatLayananTotal: allLayanan.length,
+      riwayatLayananMeta: KmsPaginationMeta(
+        currentPage: riwayatLayananPage,
+        lastPage: layLastPage,
+        perPage: riwayatLayananPerPage,
+        total: allLayanan.length,
+        from: laySlice.isEmpty ? 0 : layStart + 1,
+        to: laySlice.isEmpty ? 0 : layStart + laySlice.length,
+      ),
+    );
+  }
 }
 
 void main() {
@@ -452,18 +517,18 @@ void main() {
     });
   });
 
-  group('Role Kader & Bidan — Profil & KMS Balita (Maks 5 Riwayat Terbaru)', () {
-    testWidgets('Membatasi Timbangan & Imunisasi/Vit menjadi maksimal 5 card terbaru',
+  group('Role Kader & Bidan — Profil & KMS Balita (Paginasi 5 per Halaman)', () {
+    testWidgets('Mempaginasi Timbangan & Imunisasi/Vit per 5 item dengan kontrol halaman < 1 2 3 ... >',
         (tester) async {
       tester.view.physicalSize = const Size(640, 1100);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
       final pengukuranList = List.generate(
-        10,
+        24,
         (i) => RiwayatPengukuran(
           usiaBulan: 24 - i,
-          tanggal: '0${(i % 9) + 1} Des 2026',
+          tanggal: '${(i + 1).toString().padLeft(2, '0')} Des 2026',
           terverifikasi: true,
           tinggi: 78.5 - (i * 0.5),
           berat: 9.4 - (i * 0.1),
@@ -486,59 +551,70 @@ void main() {
         ),
       );
 
-      final profil = ProfilBalita(
-        id: 7,
-        kode: 'BLT-007',
-        nama: 'Arkan Pratama',
-        nik: '3512011205230066',
-        jenisKelamin: 'L',
-        tanggalLahir: '04 Des 2024',
-        usiaBulan: 24,
-        orangTua: 'Ibu Lina',
-        hubunganOrangTua: 'Ibu',
-        domisili: 'Desa Sukamaju',
-        posyandu: 'Posyandu Jambu 77',
-        pengukuran: pengukuranList,
-        pengukuranTotal: 24,
-        riwayatLayanan: layananList,
-        riwayatLayananTotal: 8,
+      final fakeService = _FakeProfilBalitaService(
+        allPengukuran: pengukuranList,
+        allLayanan: layananList,
       );
 
       await tester.pumpWidget(
         MaterialApp(
           home: KaderProfilBalitaPage(
             initialBalitaId: 7,
-            service: _FakeProfilBalitaService(profil),
+            service: fakeService,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Timbangan (24)'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(find.byKey(const ValueKey('pagination_page_2')));
+      await tester.pumpAndSettle();
 
       expect(find.text('Timbangan (24)'), findsOneWidget);
       expect(
-        find.text('Menampilkan 5 pengukuran terbaru dari 24 riwayat'),
+        find.text('Menampilkan 1–5 dari 24 pengukuran • Hal 1/5'),
         findsOneWidget,
       );
-      // Item ke-5 (usia 20 bln -> 1 Thn 8 Bln) tampil, item ke-6 (usia 19 bln -> 1 Thn 7 Bln) TIDAK tampil
+      // Halaman 1: usia 24..20 (1 Thn 8 Bln tampil, 1 Thn 7 Bln belum tampil)
       expect(find.textContaining('1 Thn 8 Bln'), findsOneWidget);
       expect(find.textContaining('1 Thn 7 Bln'), findsNothing);
 
-      // Pindah ke sub-tab Imunisasi & Vit
+      // Pindah ke halaman 2 -> memuat usia 19..15 (1 Thn 7 Bln tampil)
+      await tester.tap(find.byKey(const ValueKey('pagination_page_2')));
+      await tester.pumpAndSettle();
+
+      expect(fakeService.requestedPengukuranPages, [1, 2]);
+      expect(
+        find.text('Menampilkan 6–10 dari 24 pengukuran • Hal 2/5'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('1 Thn 7 Bln'), findsOneWidget);
+      expect(find.textContaining('1 Thn 8 Bln'), findsNothing);
+
+      // Pindah ke sub-tab Imunisasi & Vit (8 item -> 2 halaman)
+      await tester.ensureVisible(find.text('Imunisasi & Vit (8)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Imunisasi & Vit (8)'));
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Menampilkan 5 layanan terbaru dari 8 riwayat'),
+        find.text('Menampilkan 1–5 dari 8 riwayat layanan • Hal 1/2'),
         findsOneWidget,
       );
       expect(find.text('Layanan Ke-5'), findsOneWidget);
       expect(find.text('Layanan Ke-6'), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('pagination_page_2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pagination_page_2')));
+      await tester.pumpAndSettle();
+
+      expect(fakeService.requestedLayananPages.last, 2);
+      expect(
+        find.text('Menampilkan 6–8 dari 8 riwayat layanan • Hal 2/2'),
+        findsOneWidget,
+      );
+      expect(find.text('Layanan Ke-6'), findsOneWidget);
+      expect(find.text('Layanan Ke-5'), findsNothing);
     });
   });
 }
