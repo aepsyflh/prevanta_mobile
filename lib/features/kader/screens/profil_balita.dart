@@ -11,8 +11,15 @@ import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 
 /// Menampilkan identitas, KMS digital, dan riwayat layanan satu balita.
 class KaderProfilBalitaPage extends StatefulWidget {
+  final ProfilBalitaService? service;
+  final int? initialBalitaId;
+
   /// Membuat halaman profil dengan ID balita yang diterima dari navigasi.
-  const KaderProfilBalitaPage({super.key});
+  const KaderProfilBalitaPage({
+    super.key,
+    this.service,
+    this.initialBalitaId,
+  });
 
   /// Membuat state untuk memuat profil dan mengelola pilihan grafik/riwayat.
   @override
@@ -21,7 +28,9 @@ class KaderProfilBalitaPage extends StatefulWidget {
 
 /// Mengatur data profil KMS dan state interaksi halaman.
 class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
-  final ProfilBalitaService _service = ProfilBalitaService();
+  static const int _maxRiwayatCards = 5;
+
+  late final ProfilBalitaService _service;
   Future<ProfilBalita>? _profilFuture;
   int? _balitaId;
 
@@ -30,12 +39,23 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   String _activeChartKey = 'tb-u';
 
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? ProfilBalitaService();
+    if (widget.initialBalitaId != null) {
+      _balitaId = widget.initialBalitaId;
+      _profilFuture = _service.getProfil(_balitaId!);
+    }
+  }
+
   /// Membaca ID balita dari route lalu meminta data profil ke service.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final argument = ModalRoute.of(context)?.settings.arguments;
-    final id = argument is int ? argument : int.tryParse('$argument');
+    final id = widget.initialBalitaId ??
+        (argument is int ? argument : int.tryParse('$argument'));
     if (id != null && id != _balitaId) {
       _balitaId = id;
       _profilFuture = _service.getProfil(id);
@@ -262,8 +282,21 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
     );
   }
 
-  /// Memilih dan menampilkan riwayat pengukuran atau imunisasi/vitamin.
+  /// Memilih dan menampilkan maksimal 5 riwayat terbaru (pengukuran atau imunisasi/vitamin).
   Widget _buildRiwayatSection(ProfilBalita profil) {
+    final displayedMeasurements =
+        profil.pengukuran.take(_maxRiwayatCards).toList();
+    final displayedServices =
+        profil.riwayatLayanan.take(_maxRiwayatCards).toList();
+    final totalMeasurements =
+        profil.pengukuranTotal > displayedMeasurements.length
+            ? profil.pengukuranTotal
+            : profil.pengukuran.length;
+    final totalServices =
+        profil.riwayatLayananTotal > displayedServices.length
+            ? profil.riwayatLayananTotal
+            : profil.riwayatLayanan.length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -296,14 +329,14 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         Row(
           children: [
             _RiwayatChip(
-              label: 'Timbangan (${profil.pengukuran.length})',
+              label: 'Timbangan ($totalMeasurements)',
               isSelected: _selectedRiwayatSubTab == 0,
               // Pilih daftar riwayat pengukuran antropometri.
               onTap: () => setState(() => _selectedRiwayatSubTab = 0),
             ),
             const SizedBox(width: 8),
             _RiwayatChip(
-              label: 'Imunisasi & Vit (${profil.riwayatLayanan.length})',
+              label: 'Imunisasi & Vit ($totalServices)',
               isSelected: _selectedRiwayatSubTab == 1,
               // Pilih daftar riwayat imunisasi dan vitamin.
               onTap: () => setState(() => _selectedRiwayatSubTab = 1),
@@ -313,17 +346,73 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         const SizedBox(height: 10),
 
         if (_selectedRiwayatSubTab == 0) ...[
-          if (profil.pengukuran.isEmpty)
+          if (displayedMeasurements.isEmpty)
             const _EmptyHistory(message: 'Belum ada catatan timbangan.')
-          else
-            // Bentuk kartu satu per satu dari riwayat pengukuran yang diterima.
-            ...profil.pengukuran.map((item) => _CompactMeasurementCard(item: item)),
+          else ...[
+            if (totalMeasurements > displayedMeasurements.length)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 14,
+                      color: Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Menampilkan ${displayedMeasurements.length} pengukuran terbaru dari $totalMeasurements riwayat',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Batasi render maksimal 5 pengukuran terbaru agar ringan di HP spek rendah.
+            ...displayedMeasurements.map(
+              (item) => _CompactMeasurementCard(item: item),
+            ),
+          ],
         ] else ...[
-          if (profil.riwayatLayanan.isEmpty)
-            const _EmptyHistory(message: 'Belum ada catatan imunisasi atau vitamin.')
-          else
-            // Bentuk kartu satu per satu dari riwayat layanan kesehatan.
-            ...profil.riwayatLayanan.map((item) => _CompactServiceCard(item: item)),
+          if (displayedServices.isEmpty)
+            const _EmptyHistory(
+              message: 'Belum ada catatan imunisasi atau vitamin.',
+            )
+          else ...[
+            if (totalServices > displayedServices.length)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 14,
+                      color: Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Menampilkan ${displayedServices.length} layanan terbaru dari $totalServices riwayat',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            // Batasi render maksimal 5 layanan terbaru agar seragam dan ringan.
+            ...displayedServices.map(
+              (item) => _CompactServiceCard(item: item),
+            ),
+          ],
         ],
       ],
     );
@@ -1008,6 +1097,7 @@ class _AvatarBalita extends StatelessWidget {
             fotoUrl,
             width: 64,
             height: 64,
+            cacheWidth: 180,
             fit: BoxFit.cover,
             // Ganti foto dengan avatar inisial jika gambar gagal dimuat.
             errorBuilder: (_, _, _) => _fallbackInisial(),

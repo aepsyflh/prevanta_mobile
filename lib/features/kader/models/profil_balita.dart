@@ -14,7 +14,9 @@ class ProfilBalita {
   final String domisili;
   final String posyandu;
   final List<RiwayatPengukuran> pengukuran;
+  final int pengukuranTotal;
   final List<RiwayatLayanan> riwayatLayanan;
+  final int riwayatLayananTotal;
   final Map<String, GrowthChartModel> webGrowthCharts;
 
   /// URL foto profil dari server (nullable – gunakan fallback inisial jika null)
@@ -37,11 +39,14 @@ class ProfilBalita {
     required this.domisili,
     required this.posyandu,
     required this.pengukuran,
+    int? pengukuranTotal,
     required this.riwayatLayanan,
+    int? riwayatLayananTotal,
     this.webGrowthCharts = const {},
     this.fotoProfil,
     this.inisial,
-  });
+  }) : pengukuranTotal = pengukuranTotal ?? pengukuran.length,
+       riwayatLayananTotal = riwayatLayananTotal ?? riwayatLayanan.length;
 
   /// Mengambil nama panggilan dari bagian kedua nama jika tersedia.
   String get namaPanggilan {
@@ -74,6 +79,23 @@ class ProfilBalita {
       }
     }
 
+    final parsedPengukuran = (json['pengukuran'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(RiwayatPengukuran.fromJson)
+        .toList();
+
+    final parsedLayanan = (json['riwayat_layanan'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(RiwayatLayanan.fromJson)
+        .toList();
+
+    final parsedPengukuranTotal = json['pengukuran_total'] != null
+        ? _toInt(json['pengukuran_total'])
+        : parsedPengukuran.length;
+    final parsedLayananTotal = json['riwayat_layanan_total'] != null
+        ? _toInt(json['riwayat_layanan_total'])
+        : parsedLayanan.length;
+
     return ProfilBalita(
       id: _toInt(json['id']),
       kode: '${json['kode_balita'] ?? '-'}',
@@ -87,15 +109,15 @@ class ProfilBalita {
       domisili: '${json['domisili'] ?? '-'}',
       posyandu: '${json['posyandu_nama'] ?? '-'}',
       // Abaikan item yang bentuknya tidak sesuai sebelum membangun model riwayat.
-      pengukuran: (json['pengukuran'] as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(RiwayatPengukuran.fromJson)
-          .toList(),
+      pengukuran: parsedPengukuran,
+      pengukuranTotal: parsedPengukuranTotal < parsedPengukuran.length
+          ? parsedPengukuran.length
+          : parsedPengukuranTotal,
       // Konversi data imunisasi dan vitamin menjadi satu daftar riwayat layanan.
-      riwayatLayanan: (json['riwayat_layanan'] as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(RiwayatLayanan.fromJson)
-          .toList(),
+      riwayatLayanan: parsedLayanan,
+      riwayatLayananTotal: parsedLayananTotal < parsedLayanan.length
+          ? parsedLayanan.length
+          : parsedLayananTotal,
       webGrowthCharts: _parseWebGrowthCharts(json['growth_charts']),
       fotoProfil: resolvedFoto,
       inisial: inisial,

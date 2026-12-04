@@ -136,7 +136,10 @@ class AnakSelectorCard extends StatelessWidget {
                               ? DecorationImage(
                                   image: anak.fotoProfil!.startsWith('assets/')
                                       ? AssetImage(anak.fotoProfil!) as ImageProvider
-                                      : NetworkImage(anak.fotoProfil!),
+                                      : ResizeImage(
+                                          NetworkImage(anak.fotoProfil!),
+                                          width: 150,
+                                        ),
                                   fit: BoxFit.cover,
                                 )
                               : null,
@@ -669,12 +672,18 @@ class _MetrikKompak extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                metrik.footerNilai,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
-                  color: tone.fg,
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  metrik.footerNilai,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: tone.fg,
+                  ),
                 ),
               ),
             ],
@@ -826,60 +835,74 @@ class _PemeriksaanLamaCardState extends State<PemeriksaanLamaCard> {
             ),
           ),
 
-          // Dropdown Body
-          AnimatedCrossFade(
-            firstChild: const SizedBox.shrink(),
-            secondChild: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Divider(height: 1, color: AnakkuColors.divider),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1EEEE),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+          // Dropdown Body — conditional build agar subtree detail tidak di-build saat collapsed
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _isExpanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.verified_outlined,
-                          size: 13,
-                          color: AnakkuColors.textMuted,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Verifikasi: ${data.verifikator}',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: AnakkuColors.textMuted,
+                        const Divider(height: 1, color: AnakkuColors.divider),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
                           ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1EEEE),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.verified_outlined,
+                                size: 13,
+                                color: AnakkuColors.textMuted,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Verifikasi: ${data.verifikator}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AnakkuColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _TileRingkas(label: 'TB', metrik: data.tb),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _TileRingkas(label: 'BB', metrik: data.bb),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _TileRingkas(
+                                label: 'LiLA',
+                                metrik: data.lila,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _TileRingkas(label: 'LK', metrik: data.lk),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: _TileRingkas(label: 'TB', metrik: data.tb)),
-                      const SizedBox(width: 6),
-                      Expanded(child: _TileRingkas(label: 'BB', metrik: data.bb)),
-                      const SizedBox(width: 6),
-                      Expanded(child: _TileRingkas(label: 'LiLA', metrik: data.lila)),
-                      const SizedBox(width: 6),
-                      Expanded(child: _TileRingkas(label: 'LK', metrik: data.lk)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            crossFadeState: _isExpanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 200),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),

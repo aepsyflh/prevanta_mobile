@@ -205,6 +205,7 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                                             item.photoUrl!,
                                             width: 48,
                                             height: 48,
+                                            cacheWidth: 150,
                                             fit: BoxFit.cover,
                                             filterQuality: FilterQuality.medium,
                                             errorBuilder: (context, error, stackTrace) =>
@@ -376,10 +377,13 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                   ),
                 ),
 
-                // 2. KONTEN DETAIL BAWAH DIVIDER (DROPDOWN EXPAND/COLLAPSE)
-                AnimatedCrossFade(
-                  firstChild: const SizedBox.shrink(),
-                  secondChild: Column(
+                // 2. KONTEN DETAIL BAWAH DIVIDER (DROPDOWN EXPAND/COLLAPSE — CONDITIONAL BUILD)
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _isExpanded
+                      ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // DIVIDER LINE
@@ -565,11 +569,8 @@ class _BalitaMonitoringCardState extends State<BalitaMonitoringCard> {
                         ],
                       ),
                     ],
-                  ),
-                  crossFadeState: _isExpanded
-                      ? CrossFadeState.showSecond
-                      : CrossFadeState.showFirst,
-                  duration: const Duration(milliseconds: 250),
+                  )
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),

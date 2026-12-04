@@ -51,25 +51,50 @@ class MonitoringMeta {
   final int lastPage;
   final int perPage;
   final int total;
+  final int from;
+  final int to;
 
   const MonitoringMeta({
     required this.currentPage,
     required this.lastPage,
     required this.perPage,
     required this.total,
+    this.from = 0,
+    this.to = 0,
   });
 
   bool get hasNextPage => currentPage < lastPage;
 
-  factory MonitoringMeta.fromJson(Map<String, dynamic>? json) {
+  factory MonitoringMeta.fromJson(
+    Map<String, dynamic>? json, {
+    int itemCount = 0,
+  }) {
     if (json == null) {
-      return const MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0);
+      return MonitoringMeta(
+        currentPage: 1,
+        lastPage: 1,
+        perPage: 10,
+        total: itemCount,
+        from: itemCount > 0 ? 1 : 0,
+        to: itemCount,
+      );
     }
+    final currentPage = MonitoringSummary._asInt(json['current_page']).clamp(1, 999999);
+    final lastPage = MonitoringSummary._asInt(json['last_page']).clamp(1, 999999);
+    final perPage = MonitoringSummary._asInt(json['per_page']).clamp(1, 50);
+    final total = MonitoringSummary._asInt(json['total']);
+    final hasFrom = json.containsKey('from') && json['from'] != null;
+    final hasTo = json.containsKey('to') && json['to'] != null;
+    final computedFrom = itemCount > 0 ? ((currentPage - 1) * perPage) + 1 : 0;
+    final computedTo = itemCount > 0 ? computedFrom + itemCount - 1 : 0;
+
     return MonitoringMeta(
-      currentPage: MonitoringSummary._asInt(json['current_page']),
-      lastPage: MonitoringSummary._asInt(json['last_page']),
-      perPage: MonitoringSummary._asInt(json['per_page']),
-      total: MonitoringSummary._asInt(json['total']),
+      currentPage: currentPage,
+      lastPage: lastPage,
+      perPage: perPage,
+      total: total,
+      from: hasFrom ? MonitoringSummary._asInt(json['from']) : computedFrom,
+      to: hasTo ? MonitoringSummary._asInt(json['to']) : computedTo,
     );
   }
 }
@@ -102,14 +127,14 @@ class MonitoringService {
   /// Mengambil satu halaman data balita dari server.
   ///
   /// [page]    — nomor halaman (mulai 1)
-  /// [perPage] — jumlah per halaman (default 15, max 50 di server)
+  /// [perPage] — jumlah per halaman (default 10, max 50 di server)
   /// [search]  — cari nama / NIK
   /// [gender]  — 'L' | 'P' | null (semua)
   /// [status]  — 'normal' | 'pendek' | 'sangat_pendek' | null (semua)
   /// [role]    — 'kader' | 'bidan'
   Future<MonitoringPage> getMonitoringBalita({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
     String? gender,
     String? status,
@@ -150,14 +175,16 @@ class MonitoringService {
           final data = body['data'] as Map<String, dynamic>;
           final summary = MonitoringSummary.fromJson(
               data['summary'] as Map<String, dynamic>?);
-          final meta =
-              MonitoringMeta.fromJson(data['meta'] as Map<String, dynamic>?);
           final rawBalita = data['balita'] as List<dynamic>? ?? [];
 
           final items = rawBalita
               .map((item) => _mapToBalitaMonitoringItem(
                   item as Map<String, dynamic>))
               .toList();
+          final meta = MonitoringMeta.fromJson(
+            data['meta'] as Map<String, dynamic>?,
+            itemCount: items.length,
+          );
 
           return MonitoringPage(
             success: true,
@@ -171,63 +198,95 @@ class MonitoringService {
 
       // Fallback offline bidan
       if (effectiveRole == 'bidan') {
-        return _buildFallbackResult(BidanService().getMonitoringItems());
+        return _buildFallbackResult(
+          BidanService().getMonitoringItems(),
+          page: page,
+          perPage: perPage,
+        );
       }
 
-      return const MonitoringPage(
+      return MonitoringPage(
         success: false,
         message: 'Gagal memuat data balita',
-        summary: MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
-        balita: [],
-        meta: MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
+        summary: const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
+        balita: const [],
+        meta: MonitoringMeta(currentPage: page, lastPage: 1, perPage: perPage, total: 0),
       );
     } on TimeoutException {
       if (effectiveRole == 'bidan') {
-        return _buildFallbackResult(BidanService().getMonitoringItems());
+        return _buildFallbackResult(
+          BidanService().getMonitoringItems(),
+          page: page,
+          perPage: perPage,
+        );
       }
-      return const MonitoringPage(
+      return MonitoringPage(
         success: false,
         message: 'Koneksi timeout. Periksa jaringan Anda.',
-        summary: MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
-        balita: [],
-        meta: MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
+        summary: const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
+        balita: const [],
+        meta: MonitoringMeta(currentPage: page, lastPage: 1, perPage: perPage, total: 0),
       );
     } catch (e) {
       if (effectiveRole == 'bidan') {
-        return _buildFallbackResult(BidanService().getMonitoringItems());
+        return _buildFallbackResult(
+          BidanService().getMonitoringItems(),
+          page: page,
+          perPage: perPage,
+        );
       }
       return MonitoringPage(
         success: false,
         message: 'Terjadi kesalahan koneksi ($e)',
         summary: const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0),
         balita: const [],
-        meta: const MonitoringMeta(currentPage: 1, lastPage: 1, perPage: 15, total: 0),
+        meta: MonitoringMeta(currentPage: page, lastPage: 1, perPage: perPage, total: 0),
       );
     }
   }
 
-  static MonitoringPage _buildFallbackResult(List<BalitaMonitoringItem> items) {
+  static MonitoringPage _buildFallbackResult(
+    List<BalitaMonitoringItem> items, {
+    int page = 1,
+    int perPage = 10,
+  }) {
     int normal = 0, pendek = 0, sangatPendek = 0;
     for (final it in items) {
-      if (it.statusKey == 'normal') normal++;
-      else if (it.statusKey == 'warning') pendek++;
-      else if (it.statusKey == 'danger') sangatPendek++;
+      if (it.statusKey == 'normal') {
+        normal++;
+      } else if (it.statusKey == 'warning') {
+        pendek++;
+      } else if (it.statusKey == 'danger') {
+        sangatPendek++;
+      }
     }
+
+    final safePerPage = perPage.clamp(1, 50);
+    final total = items.length;
+    final lastPage = total == 0 ? 1 : ((total + safePerPage - 1) ~/ safePerPage);
+    final safePage = page.clamp(1, lastPage);
+    final startIndex = (safePage - 1) * safePerPage;
+    final pagedItems = items.skip(startIndex).take(safePerPage).toList();
+    final from = pagedItems.isEmpty ? 0 : startIndex + 1;
+    final to = pagedItems.isEmpty ? 0 : startIndex + pagedItems.length;
+
     return MonitoringPage(
       success: true,
       message: 'Data lokal offline berhasil dimuat',
       summary: MonitoringSummary(
-        total: items.length,
+        total: total,
         normal: normal,
         pendek: pendek,
         sangatPendek: sangatPendek,
       ),
-      balita: items,
+      balita: pagedItems,
       meta: MonitoringMeta(
-        currentPage: 1,
-        lastPage: 1,
-        perPage: items.length,
-        total: items.length,
+        currentPage: safePage,
+        lastPage: lastPage,
+        perPage: safePerPage,
+        total: total,
+        from: from,
+        to: to,
       ),
     );
   }

@@ -202,6 +202,61 @@ class ImunisasiModel {
   }
 }
 
+class RiwayatPaginationMeta {
+  final int currentPage;
+  final int lastPage;
+  final int perPage;
+  final int total;
+  final int from;
+  final int to;
+
+  const RiwayatPaginationMeta({
+    this.currentPage = 1,
+    this.lastPage = 1,
+    this.perPage = 10,
+    this.total = 0,
+    this.from = 0,
+    this.to = 0,
+  });
+
+  bool get hasMultiplePages => lastPage > 1;
+
+  factory RiwayatPaginationMeta.fromJson(
+    Map<String, dynamic>? json, {
+    required int fallbackCount,
+    int fallbackPerPage = 10,
+  }) {
+    if (json == null) {
+      return RiwayatPaginationMeta(
+        currentPage: 1,
+        lastPage: 1,
+        perPage: fallbackPerPage,
+        total: fallbackCount,
+        from: fallbackCount > 0 ? 1 : 0,
+        to: fallbackCount,
+      );
+    }
+
+    final currentPage = (int.tryParse('${json['current_page']}') ?? 1).clamp(1, 999999);
+    final lastPage = (int.tryParse('${json['last_page']}') ?? 1).clamp(1, 999999);
+    final perPage = (int.tryParse('${json['per_page']}') ?? fallbackPerPage).clamp(1, 50);
+    final total = int.tryParse('${json['total']}') ?? fallbackCount;
+    final parsedFrom = int.tryParse('${json['from']}');
+    final parsedTo = int.tryParse('${json['to']}');
+    final computedFrom = fallbackCount > 0 ? ((currentPage - 1) * perPage) + 1 : 0;
+    final computedTo = fallbackCount > 0 ? computedFrom + fallbackCount - 1 : 0;
+
+    return RiwayatPaginationMeta(
+      currentPage: currentPage,
+      lastPage: lastPage,
+      perPage: perPage,
+      total: total,
+      from: parsedFrom ?? computedFrom,
+      to: parsedTo ?? computedTo,
+    );
+  }
+}
+
 class RiwayatDashboardModel {
   final String posyanduNama;
   final int notifCount;
@@ -209,7 +264,9 @@ class RiwayatDashboardModel {
   final AnakRingkasModel? anakAktif;
   final List<AnakRingkasModel> daftarAnak;
   final List<PemeriksaanModel> pengukuran;
+  final RiwayatPaginationMeta pengukuranMeta;
   final List<ImunisasiModel> imunisasi;
+  final RiwayatPaginationMeta imunisasiMeta;
   final String diperbaruiLabel;
 
   const RiwayatDashboardModel({
@@ -219,7 +276,9 @@ class RiwayatDashboardModel {
     this.anakAktif,
     required this.daftarAnak,
     required this.pengukuran,
+    this.pengukuranMeta = const RiwayatPaginationMeta(),
     required this.imunisasi,
+    this.imunisasiMeta = const RiwayatPaginationMeta(),
     required this.diperbaruiLabel,
   });
 
@@ -254,6 +313,30 @@ class RiwayatDashboardModel {
             ? AnakRingkasModel.fromJson(rawAnakAktif)
             : (daftarAnak.isNotEmpty ? daftarAnak.first : null);
 
+    final pengukuran = rawPengukuran
+        .whereType<Map<String, dynamic>>()
+        .map(PemeriksaanModel.fromJson)
+        .toList();
+
+    final imunisasi = rawImunisasi
+        .whereType<Map<String, dynamic>>()
+        .map(ImunisasiModel.fromJson)
+        .toList();
+
+    final pengukuranMeta = RiwayatPaginationMeta.fromJson(
+      data['pengukuran_meta'] is Map<String, dynamic>
+          ? data['pengukuran_meta'] as Map<String, dynamic>
+          : null,
+      fallbackCount: pengukuran.length,
+    );
+
+    final imunisasiMeta = RiwayatPaginationMeta.fromJson(
+      data['imunisasi_meta'] is Map<String, dynamic>
+          ? data['imunisasi_meta'] as Map<String, dynamic>
+          : null,
+      fallbackCount: imunisasi.length,
+    );
+
     return RiwayatDashboardModel(
       posyanduNama:
           (data['posyandu_nama'] ?? 'Posyandu Terpadu Prevanta').toString(),
@@ -261,14 +344,10 @@ class RiwayatDashboardModel {
       statusPendampingan: (data['status_pendampingan'] ?? 'Normal').toString(),
       anakAktif: parsedAnakAktif,
       daftarAnak: daftarAnak,
-      pengukuran: rawPengukuran
-          .whereType<Map<String, dynamic>>()
-          .map(PemeriksaanModel.fromJson)
-          .toList(),
-      imunisasi: rawImunisasi
-          .whereType<Map<String, dynamic>>()
-          .map(ImunisasiModel.fromJson)
-          .toList(),
+      pengukuran: pengukuran,
+      pengukuranMeta: pengukuranMeta,
+      imunisasi: imunisasi,
+      imunisasiMeta: imunisasiMeta,
       diperbaruiLabel: (data['diperbarui_label'] ?? '-').toString(),
     );
   }

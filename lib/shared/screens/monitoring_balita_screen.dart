@@ -12,6 +12,7 @@ import 'package:prevanta_mobile/features/kader/screens/edit_balita.dart';
 import 'package:prevanta_mobile/features/kader/service/monitoring_service.dart';
 import 'package:prevanta_mobile/features/kader/widgets/kader_header.dart';
 import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
+import 'package:prevanta_mobile/shared/widgets/prevanta_pagination_bar.dart';
 
 /// Halaman Monitoring Balita reusable untuk role Kader maupun Bidan.
 ///
@@ -21,12 +22,14 @@ import 'package:prevanta_mobile/features/widgets/monitoring_balita_card.dart';
 class SharedMonitoringBalitaScreen extends StatefulWidget {
   final String role; // 'kader' | 'bidan'
   final bool isNestedInMainNav;
+  final MonitoringService? service;
 
   /// Menyimpan role agar layar dapat menyesuaikan fitur yang ditampilkan.
   const SharedMonitoringBalitaScreen({
     super.key,
     required this.role,
     this.isNestedInMainNav = false,
+    this.service,
   });
 
   /// Membuat state yang mengelola data, filter, dan pagination monitoring.
@@ -37,6 +40,7 @@ class SharedMonitoringBalitaScreen extends StatefulWidget {
 
 class _SharedMonitoringBalitaScreenState
     extends State<SharedMonitoringBalitaScreen> {
+  static const int _perPage = 10;
   final int _selectedNavIndex = 1;
 
   /// Menentukan apakah layar berjalan dalam mode Kader.
@@ -48,25 +52,28 @@ class _SharedMonitoringBalitaScreenState
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
 
-  // Pagination state
-  final MonitoringService _service = MonitoringService();
+  // Page-based pagination state (maksimal 10 card di memori pada satu waktu)
+  late final MonitoringService _service;
   final List<BalitaMonitoringItem> _balitaList = [];
   MonitoringSummary _summary =
       const MonitoringSummary(total: 0, normal: 0, pendek: 0, sangatPendek: 0);
   int _currentPage = 1;
   int _lastPage = 1;
+  int _totalFiltered = 0;
+  int _fromItem = 0;
+  int _toItem = 0;
   bool _isLoading = true;
-  bool _isLoadingMore = false;
+  bool _isPageChanging = false;
   bool _hasError = false;
 
   final ScrollController _scrollController = ScrollController();
 
-  /// Memuat halaman pertama dan memasang listener untuk scroll bertahap.
+  /// Memuat halaman pertama daftar balita (maksimal 10 card).
   @override
   void initState() {
     super.initState();
-    _loadPage(reset: true);
-    _scrollController.addListener(_onScroll);
+    _service = widget.service ?? MonitoringService();
+    _loadPage(page: 1);
   }
 
   /// Membersihkan timer, controller pencarian, dan controller scroll.
@@ -92,56 +99,50 @@ class _SharedMonitoringBalitaScreenState
     }
   }
 
-  /// Mengambil halaman balita; reset mengosongkan daftar dan mulai dari awal.
-  Future<void> _loadPage({bool reset = false}) async {
-    if (reset) {
-      if (!mounted) return;
-      setState(() {
+  /// Mengambil satu halaman balita (maks 10 item) dan mengganti isi list agar RAM tetap ringan.
+  Future<void> _loadPage({int page = 1, bool isPageChange = false}) async {
+    if (!mounted) return;
+    setState(() {
+      if (isPageChange && _balitaList.isNotEmpty) {
+        _isPageChanging = true;
+      } else {
         _isLoading = true;
-        _hasError = false;
-        _currentPage = 1;
-        _balitaList.clear();
-      });
-    } else {
-      if (_isLoadingMore || _currentPage >= _lastPage) return;
-      setState(() => _isLoadingMore = true);
-    }
-
-    final page = reset ? 1 : _currentPage + 1;
+      }
+      _hasError = false;
+    });
 
     final result = await _service.getMonitoringBalita(
       page: page,
-      perPage: 15,
+      perPage: _perPage,
       search: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
       status: _statusParam,
       role: _isKader ? 'kader' : 'bidan',
     );
 
     if (!mounted) return;
+
+    final items = result.balita.take(_perPage).toList();
     setState(() {
-      if (reset) {
-        _isLoading = false;
-        _summary = result.summary;
-        _balitaList.clear();
-      } else {
-        _isLoadingMore = false;
-      }
-      _balitaList.addAll(result.balita);
+      _isLoading = false;
+      _isPageChanging = false;
+      _summary = result.summary;
+      _balitaList
+        ..clear()
+        ..addAll(items);
       _currentPage = result.meta.currentPage;
       _lastPage = result.meta.lastPage;
-      _hasError = !result.success && result.balita.isEmpty;
+      _totalFiltered = result.meta.total;
+      _fromItem = result.meta.from;
+      _toItem = result.meta.to;
+      _hasError = !result.success && items.isEmpty;
     });
-  }
 
-  /// Meminta halaman berikutnya ketika posisi scroll mendekati bagian bawah.
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final current = _scrollController.offset;
-    if (current >= maxScroll - 200 &&
-        !_isLoadingMore &&
-        _currentPage < _lastPage) {
-      _loadPage();
+    if (isPageChange && result.success && _scrollController.hasClients) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
@@ -151,7 +152,7 @@ class _SharedMonitoringBalitaScreenState
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (_searchQuery != v) {
         _searchQuery = v;
-        _loadPage(reset: true);
+        _loadPage(page: 1);
       }
     });
   }
@@ -162,7 +163,7 @@ class _SharedMonitoringBalitaScreenState
     final newStatus = key == 'semua' ? 'Semua' : key;
     if (_filterStatus == newStatus) return;
     setState(() => _filterStatus = newStatus);
-    _loadPage(reset: true);
+    _loadPage(page: 1);
   }
 
   /// Menyediakan label dan warna untuk chip filter status pertumbuhan.
@@ -188,7 +189,7 @@ class _SharedMonitoringBalitaScreenState
                 const KaderHeader(horizontalPadding: 16),
                 Expanded(
                   child: RefreshIndicator(
-                    onRefresh: () => _loadPage(reset: true),
+                    onRefresh: () => _loadPage(page: 1),
                     color: AppColors.primaryDark,
                     child: CustomScrollView(
                       controller: _scrollController,
@@ -246,7 +247,7 @@ class _SharedMonitoringBalitaScreenState
                                               onTap: () {
                                                 _searchController.clear();
                                                 _searchQuery = '';
-                                                _loadPage(reset: true);
+                                                _loadPage(page: 1);
                                               },
                                               child: const Icon(
                                                 Icons.cancel_rounded,
@@ -349,7 +350,10 @@ class _SharedMonitoringBalitaScreenState
                                             color: const Color(0xFFE8EDEE)),
                                       ),
                                       child: Text(
-                                        '${_summary.total} Balita',
+                                        (_filterStatus == 'Semua' &&
+                                                _searchQuery.trim().isEmpty)
+                                            ? '${_summary.total} Balita'
+                                            : '$_totalFiltered Balita',
                                         style: AppTextStyles.captionSemiBold
                                             .copyWith(
                                           fontSize: 11,
@@ -366,7 +370,7 @@ class _SharedMonitoringBalitaScreenState
                         ),
 
                         // ── BODY: Loading / Error / Empty / List ──
-                        if (_isLoading)
+                        if (_isLoading || _isPageChanging)
                           const SliverToBoxAdapter(
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 48),
@@ -465,7 +469,10 @@ class _SharedMonitoringBalitaScreenState
                                             ),
                                           );
                                           if (result == true && mounted) {
-                                            _loadPage(reset: true);
+                                            _loadPage(
+                                              page: _currentPage,
+                                              isPageChange: true,
+                                            );
                                           }
                                         }
                                       : null,
@@ -474,33 +481,34 @@ class _SharedMonitoringBalitaScreenState
                             ),
                           ),
 
-                        // ── FOOTER: load more indicator + info ──
+                        // ── FOOTER: pagination bernomor + info jumlah ──
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.only(
-                                top: 12, bottom: 80, left: 16, right: 16),
-                            child: Column(
-                              children: [
-                                if (_isLoadingMore)
-                                  const Padding(
-                                    padding: EdgeInsets.only(bottom: 12),
-                                    child: CircularProgressIndicator(
-                                        color: AppColors.primaryDark,
-                                        strokeWidth: 2),
-                                  ),
-                                if (!_isLoading)
-                                  Text(
-                                    _currentPage < _lastPage
-                                        ? 'Menampilkan ${_balitaList.length} dari ${_summary.total} balita • Scroll untuk muat lebih'
-                                        : 'Menampilkan ${_balitaList.length} dari ${_summary.total} balita terdaftar',
-                                    style: AppTextStyles.captionRegular
-                                        .copyWith(
-                                            fontSize: 12,
-                                            color: AppColors.textMuted),
-                                    textAlign: TextAlign.center,
-                                  ),
-                              ],
+                            padding: EdgeInsets.only(
+                              top: 12,
+                              bottom: _isKader
+                                  ? (widget.isNestedInMainNav ? 156 : 96)
+                                  : (widget.isNestedInMainNav ? 104 : 84),
+                              left: 16,
+                              right: 16,
                             ),
+                            child: (!_isLoading && !_hasError && _balitaList.isNotEmpty)
+                                ? PrevantaPaginationBar(
+                                    currentPage: _currentPage,
+                                    lastPage: _lastPage,
+                                    totalItems: _totalFiltered > 0
+                                        ? _totalFiltered
+                                        : _balitaList.length,
+                                    fromItem: _fromItem,
+                                    toItem: _toItem,
+                                    itemLabel: 'balita',
+                                    isLoading: _isPageChanging,
+                                    onPageSelected: (targetPage) => _loadPage(
+                                      page: targetPage,
+                                      isPageChange: true,
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
                           ),
                         ),
                       ],
@@ -540,7 +548,7 @@ class _SharedMonitoringBalitaScreenState
                       HapticFeedback.lightImpact();
                       await Navigator.pushNamed(
                           context, AppRoutes.kaderTambahBalita);
-                      _loadPage(reset: true);
+                      _loadPage(page: 1);
                     },
                     borderRadius: BorderRadius.circular(24),
                     splashColor: Colors.white.withValues(alpha: 0.25),
