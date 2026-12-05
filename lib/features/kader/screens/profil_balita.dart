@@ -161,8 +161,11 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
 
   /// Menyusun profil, grafik KMS, tombol catat, dan riwayat balita.
   Widget _buildProfile(ProfilBalita profil, double horizontalPadding) {
-    final latest = profil.latestPengukuran ??
-        (profil.pengukuran.isNotEmpty ? profil.pengukuran.first : null);
+    final verifiedMeasurements =
+        profil.pengukuran.where((m) => m.terverifikasi).toList();
+    final latest = (profil.latestPengukuran?.terverifikasi == true)
+        ? profil.latestPengukuran
+        : (verifiedMeasurements.isNotEmpty ? verifiedMeasurements.first : null);
 
     return RefreshIndicator(
       color: const Color(0xFFBE3455),
@@ -204,7 +207,9 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Pengukuran berhasil disimpan.'),
+                        content: Text(
+                          'Pengukuran berhasil disimpan dan menunggu verifikasi Bidan.',
+                        ),
                         backgroundColor: AppColors.greenDark,
                       ),
                     );
@@ -338,7 +343,13 @@ class _KaderProfilBalitaPageState extends State<KaderProfilBalitaPage> {
         profil.riwayatLayanan.take(_riwayatPerPage).toList();
     final pengukuranMeta = profil.pengukuranMeta;
     final layananMeta = profil.riwayatLayananMeta;
-    final totalMeasurements = verifiedMeasurements.length;
+    final hasUnverifiedInPage =
+        verifiedMeasurements.length != profil.pengukuran.length;
+    final totalMeasurements = hasUnverifiedInPage
+        ? verifiedMeasurements.length
+        : (pengukuranMeta.total > displayedMeasurements.length
+            ? pengukuranMeta.total
+            : profil.pengukuranTotal);
     final totalServices = layananMeta.total > displayedServices.length
         ? layananMeta.total
         : profil.riwayatLayananTotal;

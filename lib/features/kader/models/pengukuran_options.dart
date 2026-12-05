@@ -23,6 +23,9 @@ class PengukuranOptions {
   final Map<String, ({double min, double max})> batas;
   final bool sudahDiukurBulanIni;
   final String tanggalPengukuran;
+  final String? tanggalMinimal;
+  final String? tanggalMaksimal;
+  final Set<String> bulanTercatat;
 
   /// Membuat kumpulan opsi yang diperlukan oleh halaman catat pengukuran.
   const PengukuranOptions({
@@ -31,7 +34,27 @@ class PengukuranOptions {
     required this.batas,
     required this.sudahDiukurBulanIni,
     required this.tanggalPengukuran,
+    this.tanggalMinimal,
+    this.tanggalMaksimal,
+    this.bulanTercatat = const {},
   });
+
+  /// Memeriksa apakah bulan dari [date] sudah memiliki catatan pengukuran balita.
+  bool isMonthRecorded(DateTime date) {
+    final monthKey =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}';
+    if (bulanTercatat.isNotEmpty) {
+      return bulanTercatat.contains(monthKey);
+    }
+    if (!sudahDiukurBulanIni) {
+      return false;
+    }
+    final defaultDate = DateTime.tryParse(tanggalPengukuran);
+    if (defaultDate == null) {
+      return true;
+    }
+    return date.year == defaultDate.year && date.month == defaultDate.month;
+  }
 
   /// Memetakan opsi layanan dan batas nilai dari respons server.
   factory PengukuranOptions.fromJson(Map<String, dynamic> json) {
@@ -57,12 +80,25 @@ class PengukuranOptions {
       }
     }
 
+    final rawMonths = (json['bulan_tercatat'] as List? ?? const [])
+        .map((item) => '$item'.trim())
+        .where((item) => item.isNotEmpty)
+        .toSet();
+
+    final rawMinDate = json['tanggal_minimal']?.toString().trim();
+    final rawMaxDate = json['tanggal_maksimal']?.toString().trim();
+
     return PengukuranOptions(
       imunisasi: parseOptions('imunisasi', 'nama_imunisasi'),
       vitamin: parseOptions('vitamin', 'nama_vitamin'),
       batas: limits,
       sudahDiukurBulanIni: json['sudah_diukur_bulan_ini'] == true,
       tanggalPengukuran: '${json['tanggal_pengukuran'] ?? ''}',
+      tanggalMinimal:
+          (rawMinDate != null && rawMinDate.isNotEmpty) ? rawMinDate : null,
+      tanggalMaksimal:
+          (rawMaxDate != null && rawMaxDate.isNotEmpty) ? rawMaxDate : null,
+      bulanTercatat: rawMonths,
     );
   }
 }

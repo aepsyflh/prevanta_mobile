@@ -210,16 +210,23 @@ class KmsPageModel {
         : json;
 
     final rawPengukuran = data['pengukuran_terakhir'];
+    final parsedLatest = rawPengukuran is Map<String, dynamic>
+        ? KmsMeasurementModel.fromJson(rawPengukuran)
+        : null;
+    final verifiedLatest =
+        (parsedLatest != null && parsedLatest.isVerified) ? parsedLatest : null;
+
     final rawRiwayat = data['riwayat_pengukuran'] ?? data['pengukuran'];
     List<KmsMeasurementModel> riwayatList = [];
     if (rawRiwayat is List) {
       riwayatList = rawRiwayat
           .whereType<Map<String, dynamic>>()
           .map(KmsMeasurementModel.fromJson)
+          .where((m) => m.isVerified)
           .toList();
     }
-    if (riwayatList.isEmpty && rawPengukuran is Map<String, dynamic>) {
-      riwayatList = [KmsMeasurementModel.fromJson(rawPengukuran)];
+    if (riwayatList.isEmpty && verifiedLatest != null) {
+      riwayatList = [verifiedLatest];
     }
 
     final rawImunisasi = data['imunisasi_vitamin'] is List
@@ -277,9 +284,7 @@ class KmsPageModel {
           (data['posyandu_nama'] ?? 'Posyandu Terpadu').toString(),
       notifCount: int.tryParse('${data['notif_count'] ?? 0}') ?? 0,
       fotoProfil: (data['foto_profil_url'] ?? data['foto_profil'])?.toString(),
-      pengukuranTerakhir: rawPengukuran is Map<String, dynamic>
-          ? KmsMeasurementModel.fromJson(rawPengukuran)
-          : null,
+      pengukuranTerakhir: verifiedLatest,
       riwayatPengukuran: riwayatList,
       imunisasiVitaminList: rawImunisasi
           .whereType<Map<String, dynamic>>()
