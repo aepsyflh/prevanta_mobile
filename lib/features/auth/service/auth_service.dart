@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:prevanta_mobile/core/service/push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,8 +14,18 @@ import 'package:prevanta_mobile/features/kader/service/kader_notifikasi_service.
 
 
 class AuthService {
+  static const FlutterSecureStorage _defaultSecureStorage =
+      FlutterSecureStorage(
+        aOptions: AndroidOptions(resetOnError: true),
+      );
+
   final http.Client? _httpClient;
-  AuthService({this._httpClient});
+  final FlutterSecureStorage _secureStorage;
+
+  AuthService({
+    this._httpClient,
+    FlutterSecureStorage? secureStorage,
+  }) : _secureStorage = secureStorage ?? _defaultSecureStorage;
 
   // Sesi statis dalam memori + ValueNotifier untuk sinkronisasi UI real-time
   static String? currentToken;
@@ -24,7 +35,7 @@ class AuthService {
     currentUserNotifier.value = user;
   }
 
-  // Key untuk SharedPreferences
+  // Key penyimpanan sesi (token terenkripsi di FlutterSecureStorage, profil non-sensitif di SharedPreferences)
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
 
@@ -44,14 +55,17 @@ class AuthService {
     }
   }
 
-  /// Simpan sesi token dan data user ke SharedPreferences
+  /// Simpan token terenkripsi ke FlutterSecureStorage dan data user ke SharedPreferences
   Future<void> _saveSession(String token, UserModel user) async {
     try {
+      await _secureStorage.write(key: _tokenKey, value: token);
+    } catch (_) {}
+
+    try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_tokenKey, token);
+      await prefs.remove(_tokenKey); // Pastikan tidak ada salinan plaintext lama
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   /// Perbarui data user aktif di memori, ValueNotifier UI, dan SharedPreferences
@@ -60,15 +74,17 @@ class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userKey, jsonEncode(user.toJson()));
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
-  /// Bersihkan data sesi dari SharedPreferences dan memori
+  /// Bersihkan data sesi dari FlutterSecureStorage, SharedPreferences, dan memori
   Future<void> clearSession() async {
     currentToken = null;
     currentUser = null;
     KaderNotifikasiService().clear();
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
@@ -76,18 +92,34 @@ class AuthService {
     } catch (_) {}
   }
 
-  /// Memulihkan sesi pengguna dari SharedPreferences (Auto-Login)
+  /// Memulihkan sesi pengguna (Auto-Login) dengan migrasi otomatis token lama dari SharedPreferences
   Future<bool> restoreSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedToken = prefs.getString(_tokenKey);
+      String? savedToken;
+      try {
+        savedToken = await _secureStorage.read(key: _tokenKey);
+      } catch (_) {}
+
+      // Migrasi satu kali jika pengguna lama masih menyimpan token di SharedPreferences
+      if (savedToken == null || savedToken.isEmpty) {
+        final legacyToken = prefs.getString(_tokenKey);
+        if (legacyToken != null && legacyToken.isNotEmpty) {
+          savedToken = legacyToken;
+          try {
+            await _secureStorage.write(key: _tokenKey, value: legacyToken);
+            await prefs.remove(_tokenKey);
+          } catch (_) {}
+        }
+      }
+
       final savedUserJson = prefs.getString(_userKey);
 
       if (savedToken != null && savedToken.isNotEmpty && savedUserJson != null) {
         currentToken = savedToken;
         final Map<String, dynamic> userMap = jsonDecode(savedUserJson);
         currentUser = UserModel.fromJson(userMap);
-        unawaited(PushNotificationService.instance.syncDeviceTokenWithServer(  ));
+        unawaited(PushNotificationService.instance.syncDeviceTokenWithServer());
         unawaited(PushNotificationService.instance.syncSchedulesFromApi());
         return true;
       }

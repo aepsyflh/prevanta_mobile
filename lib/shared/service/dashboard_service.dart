@@ -12,10 +12,12 @@ class DashboardService {
     final url = Uri.parse(endpoint);
 
     try {
-      final response = await http.get(
-        url,
-        headers: ApiConfig.headers(token: AuthService.currentToken),
-      );
+      final response = await http
+          .get(
+            url,
+            headers: ApiConfig.headers(token: AuthService.currentToken),
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(response.body);

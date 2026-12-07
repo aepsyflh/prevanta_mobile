@@ -3,14 +3,14 @@ import 'package:flutter/foundation.dart'
 
 class ApiConfig {
   static const String _envBaseUrl = String.fromEnvironment('API_URL');
-  static const String _productionBaseUrl = 'https://prevanta.my.id/api';
+  static const String productionBaseUrl = 'https://prevanta.my.id/api';
 
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) {
       return _envBaseUrl;
     }
     if (kReleaseMode) {
-      return _productionBaseUrl;
+      return productionBaseUrl;
     }
     //url emulator android
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

@@ -8,7 +8,7 @@ import 'package:prevanta_mobile/features/auth/service/auth_service.dart';
 import 'package:prevanta_mobile/features/auth/widgets/splash_widgets.dart';
 
 /// Splash screen elegan Prevanta dengan animasi bertahap, visual depth,
-/// dan pengecekan sesi otomatis (Auto-Login via SharedPreferences).
+/// dan pengecekan sesi otomatis (Auto-Login via FlutterSecureStorage & SharedPreferences).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -34,9 +34,12 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _badgeOpacity;
   late final Animation<double> _exitOpacity;
 
-  // ── Loading dots state ───────────────────────────────────────────
+  // ── Loading dots & sequence timers ───────────────────────────────
   int _activeDot = 0;
   Timer? _dotsTimer;
+  final List<Timer> _sequenceTimers = [];
+  final List<Completer<bool>> _sequenceCompleters = [];
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -109,33 +112,45 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  Future<bool> _wait(Duration duration) {
+    if (_isDisposed || !mounted) return Future.value(false);
+    final completer = Completer<bool>();
+    late final Timer timer;
+    timer = Timer(duration, () {
+      _sequenceTimers.remove(timer);
+      _sequenceCompleters.remove(completer);
+      if (!completer.isCompleted) {
+        completer.complete(!_isDisposed && mounted);
+      }
+    });
+    _sequenceTimers.add(timer);
+    _sequenceCompleters.add(completer);
+    return completer.future;
+  }
+
   Future<void> _startSequence() async {
     final sessionCheckFuture = AuthService().restoreSession();
 
-    await Future.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
+    if (!await _wait(const Duration(milliseconds: 150))) return;
     _logoController.forward();
 
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
+    if (!await _wait(const Duration(milliseconds: 400))) return;
     _textController.forward();
 
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
+    if (!await _wait(const Duration(milliseconds: 400))) return;
     _badgeController.forward();
 
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
+    if (!await _wait(const Duration(milliseconds: 300))) return;
     _startDotsAnimation();
 
-    await Future.delayed(const Duration(milliseconds: 1600));
-    if (!mounted) return;
+    if (!await _wait(const Duration(milliseconds: 1600))) return;
 
     final hasSession = await sessionCheckFuture;
+    if (!mounted || _isDisposed) return;
 
     _dotsTimer?.cancel();
     await _exitController.forward();
-    if (!mounted) return;
+    if (!mounted || _isDisposed) return;
 
     if (hasSession && AuthService.isAuthenticated) {
       unawaited(AuthService().getProfile());
@@ -163,12 +178,23 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _isDisposed = true;
+    for (final timer in _sequenceTimers) {
+      timer.cancel();
+    }
+    _sequenceTimers.clear();
+    for (final completer in _sequenceCompleters) {
+      if (!completer.isCompleted) {
+        completer.complete(false);
+      }
+    }
+    _sequenceCompleters.clear();
+    _dotsTimer?.cancel();
     _logoController.dispose();
     _textController.dispose();
     _badgeController.dispose();
     _dotsController.dispose();
     _exitController.dispose();
-    _dotsTimer?.cancel();
     super.dispose();
   }
 

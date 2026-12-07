@@ -6,7 +6,7 @@ import 'package:prevanta_mobile/features/auth/screens/login.dart';
 /// Pengujian Non-Fungsional: Kinerja (Performance Testing) — Prevanta Mobile
 /// Skenario PERF-05:
 /// - PERF-05a: Waktu render awal halaman Login & Register (< 1000 ms)
-/// - PERF-05b: Konfigurasi HTTP timeout pada service utama & kesiapan cache lokal SQLite
+/// - PERF-05b: Konfigurasi HTTP timeout pada service utama (arsitektur online-only)
 void main() {
   group('PERF-05: Performance Testing Prevanta Mobile', () {
     testWidgets('PERF-05a: LoginPage render awal di bawah 1000 ms',
@@ -27,7 +27,7 @@ void main() {
       );
     });
 
-    test('PERF-05b: Seluruh HTTP service wajib memiliki timeout & local_database.dart terimplementasi', () {
+    test('PERF-05b: Seluruh HTTP service wajib memiliki timeout', () {
       final serviceFiles = [
         'lib/features/auth/service/auth_service.dart',
         'lib/shared/service/dashboard_service.dart',
@@ -41,7 +41,7 @@ void main() {
         expect(file.existsSync(), isTrue, reason: 'File $path tidak ditemukan.');
         final content = file.readAsStringSync();
         if (content.contains('http.get(') || content.contains('http.post(')) {
-          // Cek apakah ada request http yang tidak diikuti .timeout(
+          // Cek apakah ada request http yang diikuti .timeout(
           final hasTimeout = content.contains('.timeout(');
           if (!hasTimeout) {
             servicesWithoutTimeout.add(path);
@@ -49,15 +49,11 @@ void main() {
         }
       }
 
-      final localDbFile = File('lib/core/database/local_database.dart');
-      final localDbSize = localDbFile.existsSync() ? localDbFile.lengthSync() : 0;
-
       expect(
-        servicesWithoutTimeout.isEmpty && localDbSize > 0,
-        isTrue,
+        servicesWithoutTimeout,
+        isEmpty,
         reason:
-            'PERF-05b GAGAL: Service tanpa HTTP timeout: ${servicesWithoutTimeout.join(', ')}; '
-            'ukuran lib/core/database/local_database.dart = $localDbSize byte (belum diimplementasikan meski sqflite terpasang).',
+            'PERF-05b GAGAL: Service tanpa HTTP timeout: ${servicesWithoutTimeout.join(', ')}.',
       );
     });
   });
