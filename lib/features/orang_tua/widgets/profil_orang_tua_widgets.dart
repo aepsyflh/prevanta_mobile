@@ -1175,7 +1175,7 @@ class ProfilIdentitasSection extends StatelessWidget {
             label: 'Alamat Lengkap Domisili',
             isRequired: true,
             controller: alamatController,
-            hintText: 'Contoh: Jl. Melati No. 12, RT 02/RW 01, Desa Sukamaju',
+            hintText: 'Contoh: Jl. Melati No. 12, RT 02/RW 01, Desa Rowo Indah',
             helperText:
                 'Cantumkan nama jalan, RT/RW, dan desa/kelurahan. Alamat balita Anda otomatis mengikuti alamat ini.',
             errorText: serverErrors['alamat'],

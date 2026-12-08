@@ -84,6 +84,16 @@ class _CreateEdukasiPageState extends State<CreateEdukasiPage> {
       return;
     }
 
+    if (_selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gambar sampul materi edukasi wajib diunggah'),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     final result = await _edukasiService.createEdukasi(

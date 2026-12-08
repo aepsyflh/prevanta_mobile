@@ -24,7 +24,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _nikController = TextEditingController();
-  final _alamatController = TextEditingController();
   final _ortuSearchController = TextEditingController();
   final _tanggalLahirController = TextEditingController();
 
@@ -126,7 +125,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
   void dispose() {
     _namaController.dispose();
     _nikController.dispose();
-    _alamatController.dispose();
     _ortuSearchController.dispose();
     _tanggalLahirController.dispose();
     super.dispose();
@@ -155,6 +153,7 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
                   'nik': e['nik']?.toString() ?? '',
                   'hubungan': e['hubungan_dengan_balita']?.toString() ?? '',
                   'no_hp': e['no_hp']?.toString() ?? '',
+                  'alamat': e['alamat']?.toString() ?? '',
                 },
               )
               .toList();
@@ -285,7 +284,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
         request.fields['nik'] = _nikController.text.trim();
         request.fields['tanggal_lahir'] = tanggalLahir;
         request.fields['jenis_kelamin'] = _selectedGender!;
-        request.fields['alamat'] = _alamatController.text.trim();
         request.files.add(
           await http.MultipartFile.fromPath('foto_profil', _selectedImage!.path),
         );
@@ -305,7 +303,6 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
             'nik': _nikController.text.trim(),
             'tanggal_lahir': tanggalLahir,
             'jenis_kelamin': _selectedGender,
-            'alamat': _alamatController.text.trim(),
           }),
         );
       }
@@ -715,24 +712,45 @@ class _TambahBalitaScreenState extends State<TambahBalitaScreen> {
         if (_selectedOrtu != null) _buildSelectedOrtuCard(),
         const SizedBox(height: 16),
 
-        // Alamat
-        _buildFieldLabel('Alamat Domisili', isRequired: true),
+        // Preview Alamat Domisili (otomatis mengikuti Orang Tua terpilih)
+        _buildFieldLabel('Alamat Domisili (Otomatis dari Orang Tua)'),
         const SizedBox(height: 8),
-        TextFormField(
-          controller: _alamatController,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Alamat lengkap tempat tinggal',
-            alignLabelWithHint: true,
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          validator: (v) {
-            if (v == null || v.trim().isEmpty) return 'Alamat wajib diisi';
-            return null;
-          },
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.location_on_outlined,
+                size: 18,
+                color: AppColors.primaryDark,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  (_selectedOrtu?['alamat']?.trim().isNotEmpty ?? false)
+                      ? _selectedOrtu!['alamat']!
+                      : 'Pilih orang tua terlebih dahulu untuk menampilkan alamat domisili.',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: (_selectedOrtu?['alamat']?.trim().isNotEmpty ?? false)
+                        ? const Color(0xFF1E293B)
+                        : AppColors.slate500,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         _buildHintRow(
-          'Pastikan RW/RT dicantumkan dengan jelas untuk penugasan kunjungan kader.',
+          'Alamat balita otomatis mengikuti alamat domisili pada akun Orang Tua.',
         ),
       ],
     );

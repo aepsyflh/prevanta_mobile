@@ -20,6 +20,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _nikController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _noHpController = TextEditingController();
+  final TextEditingController _alamatController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -39,6 +40,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _nikController.dispose();
     _emailController.dispose();
     _noHpController.dispose();
+    _alamatController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -63,11 +65,19 @@ class _RegisterPageState extends State<RegisterPage> {
       _namaController.text = normalizedNama;
     }
 
+
     final normalizedEmail = OrangTuaValidators.normalizeEmail(
       _emailController.text,
     );
     if (_emailController.text != normalizedEmail) {
       _emailController.text = normalizedEmail;
+    }
+
+    final normalizedAlamat = OrangTuaValidators.normalizeAlamat(
+      _alamatController.text,
+    );
+    if (_alamatController.text != normalizedAlamat) {
+      _alamatController.text = normalizedAlamat;
     }
 
     if (!_formKey.currentState!.validate() || _isLoading) {
@@ -106,6 +116,7 @@ class _RegisterPageState extends State<RegisterPage> {
       noHp: _noHpController.text,
       jenisKelamin: _selectedJenisKelamin!,
       hubunganDenganBalita: _selectedHubungan!,
+      alamat: _alamatController.text,
       password: _passwordController.text,
       passwordConfirmation: _confirmPasswordController.text,
     );
@@ -175,6 +186,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     nikController: _nikController,
                     emailController: _emailController,
                     noHpController: _noHpController,
+                    alamatController: _alamatController,
                     passwordController: _passwordController,
                     confirmPasswordController: _confirmPasswordController,
                     selectedHubungan: _selectedHubungan,

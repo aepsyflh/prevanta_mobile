@@ -285,7 +285,7 @@ class _SharedDashboardScreenState extends State<SharedDashboardScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Versi 1.0.0 • Kementerian Kesehatan RI & Puskesmas Sukamaju',
+            'Versi 1.0.0 • Kementerian Kesehatan RI & Puskesmas Pembantu Rowo Indah',
             style: AppTextStyles.captionRegular.copyWith(
               fontSize: 10,
               color: AppColors.textMuted,

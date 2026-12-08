@@ -1159,7 +1159,7 @@ class VerifikasiFooterPanel extends StatelessWidget {
     super.key,
     this.onModeKader,
     this.onKeluar,
-    this.versiText = 'Versi Sistem Kader 2.4 • Desa Sukamaju',
+    this.versiText = 'Versi Sistem Kader 2.4 • Desa Rowo Indah',
     this.horizontalPadding = 16,
   });
 

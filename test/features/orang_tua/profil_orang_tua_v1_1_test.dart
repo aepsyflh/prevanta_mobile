@@ -387,16 +387,16 @@ void main() {
         await tester.pump();
 
         final fields = find.byType(TextFormField);
-        expect(fields, findsNWidgets(6));
+        expect(fields, findsNWidgets(7));
 
         // Nama (index 0): angka & simbol tersaring otomatis
         await tester.enterText(fields.at(0), 'Budi123 Santoso!');
-        // Kata sandi (index 4): maks 64 karakter
-        await tester.enterText(fields.at(4), List.filled(75, 'p').join());
+        // Kata sandi (index 5): maks 64 karakter
+        await tester.enterText(fields.at(5), List.filled(75, 'p').join());
         await tester.pump();
 
         final namaField = tester.widget<TextFormField>(fields.at(0));
-        final passField = tester.widget<TextFormField>(fields.at(4));
+        final passField = tester.widget<TextFormField>(fields.at(5));
         expect(namaField.controller!.text, 'Budi Santoso');
         expect(passField.controller!.text.length, 64);
       },

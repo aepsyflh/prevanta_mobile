@@ -182,6 +182,7 @@ class AuthService {
     required String noHp,
     required String jenisKelamin,
     required String hubunganDenganBalita,
+    required String alamat,
     required String password,
     required String passwordConfirmation,
   }) async {
@@ -198,6 +199,7 @@ class AuthService {
           'no_hp': noHp.trim(),
           'jenis_kelamin': jenisKelamin.toLowerCase().contains('laki') ? 'laki-laki' : 'perempuan',
           'hubungan_dengan_balita': hubunganDenganBalita.toLowerCase().contains('wali') ? 'wali' : 'orangtua',
+          'alamat': OrangTuaValidators.normalizeAlamat(alamat),
           'password': password,
           'password_confirmation': passwordConfirmation,
         }),

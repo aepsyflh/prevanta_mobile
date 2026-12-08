@@ -129,6 +129,7 @@ class RegisterFormSheet extends StatelessWidget {
   final TextEditingController nikController;
   final TextEditingController emailController;
   final TextEditingController noHpController;
+  final TextEditingController alamatController;
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
   final String? selectedHubungan;
@@ -152,6 +153,7 @@ class RegisterFormSheet extends StatelessWidget {
     required this.nikController,
     required this.emailController,
     required this.noHpController,
+    required this.alamatController,
     required this.passwordController,
     required this.confirmPasswordController,
     required this.selectedHubungan,
@@ -388,6 +390,27 @@ class RegisterFormSheet extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 5. Alamat Lengkap Domisili
+                  _buildFieldLabel('Alamat Lengkap Domisili'),
+                  TextFormField(
+                    controller: alamatController,
+                    keyboardType: TextInputType.streetAddress,
+                    maxLines: 3,
+                    minLines: 2,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        OrangTuaValidators.alamatMaxLength,
+                      ),
+                    ],
+                    style: GoogleFonts.inter(fontSize: 13.5, color: const Color(0xFF1E293B)),
+                    decoration: _buildInputDecoration(
+                      hintText: 'Contoh: Jl. Melati No. 12, RT 02/RW 01, Desa Rowo Indah',
+                      prefixIcon: Icons.location_on_outlined,
+                    ).copyWith(alignLabelWithHint: true),
+                    validator: OrangTuaValidators.validateAlamat,
                   ),
                 ],
               ),
